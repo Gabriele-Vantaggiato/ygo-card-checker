@@ -30,11 +30,12 @@ import {
   ydkeSectionsToUrl,
 } from '../../services/ydke.service';
 import { type LabDeck, type ReferenceDeck, deckErrors } from '../../core/duel-lab/deck-engine';
+import { planAnchor } from '../../core/duel-lab/anchor-planner';
 import { ProtocolCatalogService } from '../../core/duel-lab/protocol-catalog.service';
 import {
   type ProtocolSnapshot,
   resolveGoal,
-  blueprintForGoal,
+  observedMonsterGoal,
   deckFromSections,
   suggestedMarkers,
 } from '../../core/duel-lab/protocol-analysis';
@@ -200,10 +201,10 @@ export class IntentWorkspacePage {
       this.transferredGoal.set(goalId);
       this.transferredSections.set(sections);
       this.deckSelection.set(deck.id);
-      const isBlueprint =
-        goalId !== null &&
-        !!data.cards.get(goalId) &&
-        !!blueprintForGoal(data.cards.get(goalId)!, data.cards);
+      const anchor = goalId !== null ? data.cards.get(goalId) : undefined;
+      const importedPlan = anchor
+        ? planAnchor(anchor, data.cards, data.profiles, data.opponents)
+        : null;
       const imported =
         markerValue === null ? null : markerValue === '' ? [] : markerValue.split(',').map(Number);
       if (
@@ -214,7 +215,8 @@ export class IntentWorkspacePage {
         throw Error('Marker Adaptive non validi.');
       this.selectedStarters.set(
         imported === null
-          ? suggestedMarkers(sections, data.profiles, isBlueprint)
+          ? (importedPlan?.markers.filter((id) => sections.main.includes(id)) ??
+              suggestedMarkers(sections, data.profiles))
           : [...new Set(imported)],
       );
       this.request.set(
@@ -251,13 +253,14 @@ export class IntentWorkspacePage {
       source: ProtocolSnapshot['source'] = 'saved';
     let markers = this.selectedStarters();
     if (goalText) {
-      const goal = resolveGoal(goalText, data.cards);
+      const goal = resolveGoal(goalText, data.cards, data.aliases);
       if (!goal)
         throw Error(
-          'Carta obiettivo HAT non trovata o ambigua. Usa il nome inglese completo, il passcode o C5.',
+          'Carta obiettivo HAT non trovata o ambigua. Usa il nome italiano/inglese completo, il passcode o C5.',
         );
       goalId = goal.id;
-      const blueprint = blueprintForGoal(goal, data.cards);
+      const plan = planAnchor(goal, data.cards, data.profiles, data.opponents);
+      const blueprint = plan.deck;
       if (!blueprint) {
         this.notice.set(
           this.tr(
@@ -268,7 +271,7 @@ export class IntentWorkspacePage {
         await this.router.navigate(['/adaptive-lab'], { queryParams: { seed: goalId } });
         return;
       }
-      // Only a supported blueprint, not a general natural-language deck optimizer.
+      // Enforce explicit exclusion rather than silently ignoring it.
       if (
         /\bsenza utopia\b|\bwithout utopia\b/i.test(prompt) &&
         [...blueprint.main, ...blueprint.extra].some((id) =>
@@ -283,7 +286,7 @@ export class IntentWorkspacePage {
         'intent:' + crypto.randomUUID(),
       );
       source = 'blueprint';
-      markers = suggestedMarkers(blueprint, data.profiles, true);
+      markers = plan.markers;
       this.transferredDeck.set(deck);
       this.transferredGoal.set(goalId);
       this.transferredSections.set(blueprint);
@@ -305,7 +308,8 @@ export class IntentWorkspacePage {
     });
     this.opponentChoice.set(this.opponents()[0]?.id ?? '');
     this.goalPolicy.set(
-      goalId !== null && !/\b(?:senza|disattiva) (?:la )?cpu orientata\b/i.test(prompt),
+      observedMonsterGoal(data.cards.get(goalId ?? -1)) !== null &&
+        !/\b(?:senza|disattiva) (?:la )?cpu orientata\b/i.test(prompt),
     );
     this.notice.set(
       this.tr(

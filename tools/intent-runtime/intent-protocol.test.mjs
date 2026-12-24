@@ -18,6 +18,7 @@ import {
   simulateOpeningHands,
   mainDeckSnapshot,
 } from '../../src/app/features/intent-runtime/intent-simulator.ts';
+import { planAnchor } from '../../src/app/core/duel-lab/anchor-planner.ts';
 import { interpretIntentAction } from '../../src/app/features/intent-runtime/intent-actions.ts';
 const read = (f) =>
   JSON.parse(
@@ -109,4 +110,30 @@ test('Works for a legal reference deck without a boss, does not invent a prototy
     () => buildProtocol({ main: [], extra: [], side: [] }, data, { ...opts, goalId: null }),
     /Deck non valido/,
   );
+});
+
+test('Italian goal, names containing and, and generic anchor snapshot remain distinct from proven combo access', () => {
+  const aliases = read('card-knowledge/search-dictionary.json').italian;
+  const action = interpretIntentAction(
+    'Costruisci un deck HAT attorno a "Mago Nero", analizza debolezze',
+  );
+  assert.equal(action.goal, 'Mago Nero');
+  assert.equal(resolveGoal(action.goal, cards, aliases).id, 46986414);
+  assert.equal(
+    interpretIntentAction(
+      'Costruisci un deck HAT attorno a "Grapha, Dragon Lord of Dark World", analizza',
+    ).goal,
+    'Grapha, Dragon Lord of Dark World',
+  );
+  const dm = cards.get(46986414);
+  const plan = planAnchor(dm, cards, profiles, opponents);
+  const snap = buildProtocol(
+    plan.deck,
+    { ...data, aliases },
+    { ...opts, goalId: dm.id, markers: plan.markers },
+  );
+  assert.equal(snap.planKind, 'evidence');
+  assert.equal(snap.access, null);
+  assert.ok(snap.planNotes.length > 1);
+  assert.ok(isProtocolSnapshot(snap));
 });

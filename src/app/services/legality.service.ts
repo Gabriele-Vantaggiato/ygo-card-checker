@@ -4,6 +4,7 @@ import { map } from 'rxjs/operators';
 import { LegalityReason, LegalityResult, LegalityVerdict, YgoCard } from '../models/ygo-card.model';
 import { BanlistStatus, YgoFormat } from '../models/ygo-format.model';
 import { MECHANIC_LABEL, bannedMechanicFor } from '../utils/format-mechanics.utils';
+import { NON_COMPETITIVE_CARD_IDS } from '../models/noncompetitive-card-ids';
 import { BanlistService } from './banlist.service';
 
 @Injectable({ providedIn: 'root' })
@@ -100,6 +101,10 @@ export class LegalityService {
       });
     }
 
+    if (NON_COMPETITIVE_CARD_IDS.has(card.id)) {
+      inPool = false;
+      reasons.push({ key: 'reason.noncompetitiveCollectible' });
+    }
     reasons.push(this.banlistReason(banlistStatus));
 
     return {

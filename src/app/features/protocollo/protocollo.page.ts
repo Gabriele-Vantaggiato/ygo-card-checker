@@ -1,3 +1,4 @@
+import { observedMonsterGoal } from '../../core/duel-lab/protocol-analysis';
 import { ArenaGestureDirective, type ArenaDrag } from './arena-gesture.directive';
 import {
   sameAddress,
@@ -493,8 +494,8 @@ export class ProtocolloPage {
         seat: this.seat(),
         seed: Number(this.seed()) >>> 0,
         cpuProfile: this.cpu(),
-        goalId: this.goal(),
-        goalPolicy: !!this.goal(),
+        goalId: observedMonsterGoal(this.data()?.cards.get(this.goal() ?? -1)),
+        goalPolicy: observedMonsterGoal(this.data()?.cards.get(this.goal() ?? -1)) !== null,
         ...(this.opening().length ? { opening: this.opening() } : {}),
       };
       const r = await this.bridge.start(setup);

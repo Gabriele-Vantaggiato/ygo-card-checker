@@ -80,7 +80,10 @@ describe('CheckerStore search', () => {
               }),
           },
         },
-        { provide: CardSearchFacade, useValue: { searchCombined$, searchByName$, browseFormat$ } },
+        {
+          provide: CardSearchFacade,
+          useValue: { searchCombined$, searchByName$, browseFormat$, detail$: () => of(card) },
+        },
         {
           provide: I18nService,
           useValue: {
@@ -150,6 +153,19 @@ describe('CheckerStore search', () => {
     expect(store.suggestions()).toEqual([card]);
   }));
 
+  it('navigates the second page and preserves the same query', fakeAsync(() => {
+    const store = setup();
+    selectedFormat$.next(hatFormat);
+    tick(150);
+    searchCombined$.and.returnValue(of({ cards: [card], totalRows: 120, hasMore: true }));
+    store.applySearch('dragon', {});
+    tick(150);
+    store.nextPage();
+    tick(150);
+    expect(searchCombined$).toHaveBeenCalledWith('dragon', {}, 'it', 50, 50);
+    expect(store.totalRows()).toBe(120);
+    expect(store.pageOffset()).toBe(50);
+  }));
   it('reloads the default browse list for the new format while idle', fakeAsync(() => {
     const store = setup();
     selectedFormat$.next(hatFormat);

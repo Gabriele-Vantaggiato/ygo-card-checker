@@ -91,16 +91,43 @@
             · Alias {{ f[0] }}
           }
           @if (f[1] !== null) {
-            · {{ t('Mask origine', 'Origin mask') }} {{ hex(f[1]) }}
+            · {{ t('Origine', 'Origin') }}
+            @if (bit(f[1], 1)) {
+              OCG
+            }
+            @if (bit(f[1], 2)) {
+              TCG
+            }
+            ({{ hex(f[1]) }})
           }
         </p>
-        @if (f[11].length) {
-          <div class="chips">
-            <span class="muted">Setcodes</span>
-            @for (code of f[11]; track code) {
-              <span class="chip">{{ hex(code) }}</span>
+        @if (families().length) {
+          <h5 class="text-xs font-semibold mt-2">
+            {{ t('Archetipi e famiglie del motore', 'Engine archetypes and families') }}
+          </h5>
+          <div class="chips mt-1">
+            @for (family of families(); track family.code) {
+              <a
+                class="chip hover:bg-primary/10"
+                routerLink="/search"
+                [queryParams]="{ q: '', setcode: family.code }"
+                [title]="
+                  family.direct
+                    ? t('Setcode registrato', 'Registered setcode')
+                    : t('Famiglia superiore', 'Parent family')
+                "
+                >{{ family.label }} <small>{{ hex(family.code) }}</small></a
+              >
             }
           </div>
+          <p class="muted mt-1">
+            {{
+              t(
+                'Clicca una famiglia per cercarne tutte le carte; comprende le sottofamiglie native.',
+                'Click any family to search its cards, including native subfamilies.'
+              )
+            }}
+          </p>
         }
       </div>
       <div class="group">

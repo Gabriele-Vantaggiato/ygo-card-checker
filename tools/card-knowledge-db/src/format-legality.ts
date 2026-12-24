@@ -1,7 +1,5 @@
-// Official non-duel prize cards plus the event-restricted attendance promo. See docs/FORMAT_EXCLUSIONS.md.
-export const NON_COMPETITIVE_CARD_IDS: ReadonlySet<number> = new Set([
-  111000561, 501000000, 501000001, 501000002, 501000003, 501000004, 501000006, 501000007,
-]);
+import { NON_COMPETITIVE_CARD_IDS } from '../../../src/app/models/noncompetitive-card-ids';
+export { NON_COMPETITIVE_CARD_IDS } from '../../../src/app/models/noncompetitive-card-ids';
 
 export type BanlistStatus = 'Forbidden' | 'Limited' | 'Semi-Limited' | 'Unlimited';
 export type LegalityVerdict = 'legal' | 'restricted' | 'not-legal';

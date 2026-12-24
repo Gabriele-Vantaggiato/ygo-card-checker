@@ -343,6 +343,8 @@
   "reason.notInPool": "TCG release ({date}) is after the format cutoff ({cutoff})",
   "reason.notInPoolBefore": "TCG release ({date}) is before the format card pool start ({start})",
   "reason.noTcgDate": "No TCG release date available",
+  "reason.noncompetitiveCollectible": "Collectible not allowed in competitive duels.",
+  "reason.notInIndexedPool": "Card is not playable in the local index for this format.",
   "reason.speedDuel": "Speed Duel exclusive card (not in the TCG)",
   "reason.rushDuel": "Rush Duel exclusive card (not in the TCG)",
   "reason.forbidden": "Forbidden on the format banlist",

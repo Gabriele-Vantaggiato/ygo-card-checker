@@ -1,208 +1,496 @@
-<div
-  data-testid="filters-backdrop"
-  class="fixed inset-0 z-40 bg-black/50"
-  (click)="close.emit()"
-></div>
-
-<div
-  class="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-base-100 p-4 shadow-xl sm:inset-x-auto sm:right-0 sm:top-0 sm:bottom-0 sm:max-h-none sm:w-96 sm:rounded-none sm:rounded-l-2xl"
-  role="dialog"
+<dialog
+  #panel
+  class="fixed inset-0 w-full h-full max-w-none max-h-none m-0 p-0 border-0 bg-transparent overflow-hidden"
   [attr.aria-label]="'search.advancedFilters.title' | translate"
+  (cancel)="$event.preventDefault(); close.emit()"
 >
-  <div class="flex items-center justify-between mb-4">
-    <h2 class="text-sm font-bold uppercase tracking-wide">
-      {{ 'search.advancedFilters.title' | translate }}
-    </h2>
-    <button
-      type="button"
-      data-testid="filters-close-button"
-      class="btn btn-ghost btn-sm btn-square"
-      [attr.aria-label]="'search.advancedFilters.close' | translate"
-      (click)="close.emit()"
-    >
-      ✕
-    </button>
-  </div>
+  <div
+    data-testid="filters-backdrop"
+    class="fixed inset-0 z-40 bg-black/50"
+    (click)="close.emit()"
+  ></div>
 
-  <div class="flex flex-col gap-4">
-    <section class="flex flex-col gap-2">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
-        {{ 'search.filters.title' | translate }}
-      </h3>
-      <div class="grid gap-2 sm:grid-cols-2">
-        <label class="text-xs font-semibold normal-case tracking-normal"
-          >{{ 'search.filters.type' | translate }}
-          <select
-            class="select select-sm w-full"
-            [value]="filters().type ?? ''"
-            (change)="setField('type', $any($event.target).value)"
-          >
-            <option value="">{{ 'search.filters.any' | translate }}</option>
-            @for (type of searchTypes; track type) {
-              <option [value]="type">{{ type }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="text-xs font-semibold normal-case tracking-normal"
-          >{{ 'search.filters.race' | translate }}
-          <select
-            class="select select-sm w-full"
-            [value]="filters().race ?? ''"
-            (change)="setField('race', $any($event.target).value)"
-          >
-            <option value="">{{ 'search.filters.any' | translate }}</option>
-            @for (race of searchRaces; track race) {
-              <option [value]="race">{{ race }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="text-xs font-semibold normal-case tracking-normal"
-          >{{ 'search.filters.attribute' | translate }}
-          <select
-            class="select select-sm w-full"
-            [value]="filters().attribute ?? ''"
-            (change)="setField('attribute', $any($event.target).value)"
-          >
-            <option value="">{{ 'search.filters.any' | translate }}</option>
-            @for (attribute of searchAttributes; track attribute) {
-              <option [value]="attribute">{{ attribute }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="text-xs font-semibold normal-case tracking-normal"
-          >{{ 'search.filters.archetype' | translate }}
-          <input
-            class="input input-sm w-full"
-            [value]="filters().archetype ?? ''"
-            (input)="setField('archetype', $any($event.target).value)"
-          />
-        </label>
-      </div>
-    </section>
-
-    <section class="flex flex-col gap-2">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
-        {{ 'search.advancedFilters.categorySection' | translate }}
-      </h3>
-      <label class="text-xs font-semibold normal-case tracking-normal"
-        >{{ 'search.advancedFilters.categoryTag' | translate }}
-        <select
-          data-testid="category-tag-select"
-          class="select select-sm w-full"
-          [value]="filters().categoryTag ?? ''"
-          (change)="setField('categoryTag', $any($event.target).value)"
-        >
-          <option value="">{{ 'search.filters.any' | translate }}</option>
-          @for (option of nativeOptions(); track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
-          }
-          @for (option of searchCategoryTags; track option.value) {
-            <option [value]="option.value">{{ option.labelKey | translate }}</option>
-          }
-        </select>
-      </label>
-    </section>
-
-    <section class="flex flex-col gap-2">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
-        {{ 'search.advancedFilters.statsSection' | translate }}
-      </h3>
-      <div class="grid gap-2">
-        <div class="text-xs font-semibold normal-case tracking-normal">
-          {{ 'search.advancedFilters.level' | translate }}
-          <div class="flex gap-2">
-            <input
-              class="input input-sm w-full"
-              type="number"
-              min="0"
-              step="1"
-              [attr.aria-label]="'search.advancedFilters.min' | translate"
-              [placeholder]="'search.advancedFilters.min' | translate"
-              [value]="filters().levelMin ?? ''"
-              (input)="setField('levelMin', $any($event.target).value)"
-            />
-            <input
-              class="input input-sm w-full"
-              type="number"
-              min="0"
-              step="1"
-              [attr.aria-label]="'search.advancedFilters.max' | translate"
-              [placeholder]="'search.advancedFilters.max' | translate"
-              [value]="filters().levelMax ?? ''"
-              (input)="setField('levelMax', $any($event.target).value)"
-            />
-          </div>
-        </div>
-
-        <div class="text-xs font-semibold normal-case tracking-normal">
-          {{ 'search.advancedFilters.atk' | translate }}
-          <div class="flex gap-2">
-            <input
-              class="input input-sm w-full"
-              type="number"
-              min="0"
-              step="1"
-              [attr.aria-label]="'search.advancedFilters.min' | translate"
-              [placeholder]="'search.advancedFilters.min' | translate"
-              [value]="filters().atkMin ?? ''"
-              (input)="setField('atkMin', $any($event.target).value)"
-            />
-            <input
-              class="input input-sm w-full"
-              type="number"
-              min="0"
-              step="1"
-              [attr.aria-label]="'search.advancedFilters.max' | translate"
-              [placeholder]="'search.advancedFilters.max' | translate"
-              [value]="filters().atkMax ?? ''"
-              (input)="setField('atkMax', $any($event.target).value)"
-            />
-          </div>
-        </div>
-
-        <div class="text-xs font-semibold normal-case tracking-normal">
-          {{ 'search.advancedFilters.def' | translate }}
-          <div class="flex gap-2">
-            <input
-              class="input input-sm w-full"
-              type="number"
-              min="0"
-              step="1"
-              [attr.aria-label]="'search.advancedFilters.min' | translate"
-              [placeholder]="'search.advancedFilters.min' | translate"
-              [value]="filters().defMin ?? ''"
-              (input)="setField('defMin', $any($event.target).value)"
-            />
-            <input
-              class="input input-sm w-full"
-              type="number"
-              min="0"
-              step="1"
-              [attr.aria-label]="'search.advancedFilters.max' | translate"
-              [placeholder]="'search.advancedFilters.max' | translate"
-              [value]="filters().defMax ?? ''"
-              (input)="setField('defMax', $any($event.target).value)"
-            />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="flex justify-end gap-2 pt-2 border-t border-base-300">
+  <div
+    class="absolute inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-base-100 p-4 shadow-xl sm:inset-x-auto sm:right-0 sm:top-0 sm:bottom-0 sm:max-h-none sm:w-[27rem] sm:rounded-none sm:rounded-l-2xl"
+    data-testid="filters-drawer"
+  >
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-bold uppercase tracking-wide">
+        {{ 'search.advancedFilters.title' | translate }}
+      </h2>
       <button
         type="button"
-        class="btn btn-ghost btn-sm"
-        [disabled]="!hasActive()"
-        (click)="reset()"
+        data-testid="filters-close-button"
+        class="btn btn-ghost btn-sm btn-square"
+        [attr.aria-label]="'search.advancedFilters.close' | translate"
+        (click)="close.emit()"
       >
-        {{ 'search.filters.reset' | translate }}
-      </button>
-      <button type="button" class="btn btn-primary btn-sm" (click)="close.emit()">
-        {{ 'search.advancedFilters.close' | translate }}
+        ✕
       </button>
     </div>
+
+    <div class="flex flex-col gap-4">
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="flex items-center gap-2 text-xs font-semibold"
+          ><input
+            type="checkbox"
+            class="checkbox checkbox-sm"
+            data-testid="legal-only-filter"
+            [checked]="filters().legalOnly === 'yes'"
+            (change)="setField('legalOnly', $any($event.target).checked ? 'yes' : '')"
+          />{{ t('Solo giocabili nel formato', 'Playable in selected format only') }}</label
+        ><label class="text-xs font-semibold"
+          >{{ t('Ordina per', 'Sort by')
+          }}<select
+            class="select select-sm w-full"
+            data-testid="sort-filter"
+            [value]="filters().sort ?? ''"
+            (change)="setField('sort', $any($event.target).value)"
+          >
+            <option value="">{{ t('Nome', 'Name') }}</option>
+            <option value="atk">ATK ↓</option>
+            <option value="def">DEF ↓</option>
+            <option value="level">
+              {{ t('Livello / Rango / Link', 'Level / Rank / Link') }} ↓
+            </option>
+          </select></label
+        >
+      </div>
+      <p class="text-xs opacity-70">
+        {{
+          t(
+            'Conteggi: giocabili nel formato / totale catalogo. Le famiglie native esprimono le appartenenze reali; le etichette importate possono essere parziali.',
+            'Counts: playable in format / total catalog. Native families express actual membership; imported labels may be incomplete.'
+          )
+        }}
+      </p>
+      <label class="text-xs font-semibold"
+        >{{ t('Ricerca trasversale per parole del nome', 'Cross-family name discovery')
+        }}<input
+          class="input input-sm w-full"
+          type="search"
+          data-testid="name-terms-filter"
+          [value]="filters().nameTerms ?? ''"
+          (change)="applyNameDiscovery($any($event.target).value)"
+          (keydown.enter)="applyNameDiscovery($any($event.target).value)"
+          [placeholder]="
+            t(
+              'Es. Eyes Dragon (non è una famiglia di ruling)',
+              'E.g. Eyes Dragon (not a ruling family)'
+            )
+          "
+      /></label>
+      <section class="flex flex-col gap-2 border-t border-base-300 pt-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
+          {{ t('Famiglie native e meccaniche', 'Native families and mechanics') }}
+        </h3>
+        <label class="text-xs font-semibold" for="search-setcode"
+          >{{ t('Famiglia / setcode MDPro4', 'MDPro4 family / setcode') }} ·
+          {{ facets()?.sets?.length ?? 0 }}</label
+        >
+        <input
+          type="search"
+          class="input input-sm w-full"
+          [value]="setQuery()"
+          (input)="setQuery.set($any($event.target).value)"
+          [placeholder]="t('Cerca HERO, Mondo Oscuro…', 'Find HERO, Dark World…')"
+          [attr.aria-label]="t('Cerca famiglia', 'Find family')"
+        />
+        <select
+          id="search-setcode"
+          class="select select-sm w-full"
+          [value]="filters().setcode ?? ''"
+          (change)="chipFamily($any($event.target).value)"
+        >
+          <option value="">{{ 'search.filters.any' | translate }}</option>
+          @for (option of setOptions(); track option.value) {
+            <option [value]="option.value" [selected]="filters().setcode === option.value">
+              {{ facetLabel(option) }}
+            </option>
+          }
+        </select>
+        <p class="text-xs opacity-70">
+          {{
+            t(
+              'Include le sottofamiglie native. I conteggi distinguono formato e catalogo.',
+              'Includes native subfamilies; use these options for rulings. Counts distinguish format and catalog.'
+            )
+          }}
+        </p>
+
+        @if (setQuery()) {
+          <div class="grid grid-cols-2 gap-1.5">
+            @for (option of setOptions().slice(0, 12); track option.value) {
+              <button
+                type="button"
+                class="btn btn-sm h-auto min-h-10 justify-start whitespace-normal text-left"
+                [class.btn-primary]="filters().setcode === option.value"
+                [attr.aria-pressed]="filters().setcode === option.value"
+                (click)="chipFamily(option.value)"
+              >
+                <img
+                  class="size-6 object-contain"
+                  [src]="icon('yugipedia', 'genres-type')"
+                  alt=""
+                  (error)="iconMissing($event)"
+                />{{ facetLabel(option) }}
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="flex flex-col gap-2 border-t border-base-300 pt-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
+          {{ t('Tipo carta', 'Card type') }}
+        </h3>
+        <div class="grid grid-cols-4 gap-1.5">
+          @for (chip of typeChips; track chip.value) {
+            <button
+              type="button"
+              class="btn btn-sm h-auto min-h-14 flex-col gap-0.5 p-1 text-[10px]"
+              [class.btn-primary]="
+                (filters().nativeType ?? '') === (chip.value ? 'mdpro:type:' + chip.value : '')
+              "
+              [attr.aria-pressed]="
+                (filters().nativeType ?? '') === (chip.value ? 'mdpro:type:' + chip.value : '')
+              "
+              [attr.data-testid]="'native-type-chip-' + chip.value"
+              (click)="chipType(chip.value)"
+            >
+              <img
+                class="size-7 object-contain"
+                [src]="icon('pixel', chip.icon)"
+                alt=""
+                (error)="iconMissing($event)"
+              />{{ t(chip.it, chip.en) }}
+            </button>
+          }
+        </div>
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
+          {{ t('Attributo', 'Attribute') }}
+        </h3>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button
+            type="button"
+            class="btn btn-sm h-auto min-h-12"
+            [class.btn-primary]="!filters().attribute"
+            (click)="setField('attribute', '')"
+          >
+            {{ t('Tutti', 'All') }}
+          </button>
+          @for (attribute of searchAttributes(); track attribute) {
+            <button
+              type="button"
+              class="btn btn-sm h-auto min-h-12 flex-col gap-0.5 p-1 text-[10px]"
+              [class.btn-primary]="filters().attribute === attribute"
+              [attr.aria-pressed]="filters().attribute === attribute"
+              (click)="setField('attribute', attribute)"
+            >
+              <img
+                class="size-7 object-contain"
+                [src]="icon('attribute-orbs', attribute.toLowerCase())"
+                alt=""
+                (error)="iconMissing($event)"
+              />{{ attribute }}
+            </button>
+          }
+        </div>
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
+          {{ t('Effetti', 'Effects') }}
+        </h3>
+        <div class="grid grid-cols-3 gap-1.5">
+          @for (chip of categoryChips; track chip.value) {
+            <button
+              type="button"
+              class="btn btn-sm h-auto min-h-12 flex-col gap-0.5 p-1 text-[10px]"
+              [class.btn-primary]="filters().nativeCategory === 'mdpro:category:' + chip.value"
+              [attr.aria-pressed]="filters().nativeCategory === 'mdpro:category:' + chip.value"
+              (click)="
+                setField(
+                  'nativeCategory',
+                  filters().nativeCategory === 'mdpro:category:' + chip.value
+                    ? ''
+                    : 'mdpro:category:' + chip.value
+                )
+              "
+            >
+              <img
+                class="size-6 object-contain"
+                [src]="icon('yugipedia', chip.icon)"
+                alt=""
+                (error)="iconMissing($event)"
+              />{{ t(chip.it, chip.en) }}
+            </button>
+          }
+        </div>
+      </section>
+      <section class="flex flex-col gap-2">
+        <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+          {{ 'search.filters.title' | translate }}
+        </h3>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label class="text-xs font-semibold normal-case tracking-normal"
+            >{{ 'search.filters.type' | translate }}
+            <select
+              class="select select-sm w-full"
+              [value]="filters().type ?? ''"
+              (change)="setField('type', $any($event.target).value)"
+            >
+              <option value="">{{ 'search.filters.any' | translate }}</option>
+              @for (type of searchTypes(); track type) {
+                <option [value]="type" [selected]="filters().type === type">{{ type }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="text-xs font-semibold normal-case tracking-normal"
+            >{{ 'search.filters.race' | translate }}
+            <select
+              class="select select-sm w-full"
+              [value]="filters().race ?? ''"
+              (change)="setField('race', $any($event.target).value)"
+            >
+              <option value="">{{ 'search.filters.any' | translate }}</option>
+              @for (race of searchRaces(); track race) {
+                <option [value]="race" [selected]="filters().race === race">{{ race }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="text-xs font-semibold normal-case tracking-normal"
+            >{{ 'search.filters.attribute' | translate }}
+            <select
+              class="select select-sm w-full"
+              [value]="filters().attribute ?? ''"
+              (change)="setField('attribute', $any($event.target).value)"
+            >
+              <option value="">{{ 'search.filters.any' | translate }}</option>
+              @for (attribute of searchAttributes(); track attribute) {
+                <option [value]="attribute" [selected]="filters().attribute === attribute">
+                  {{ attribute }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <div class="text-xs font-semibold tracking-normal">
+            <label for="search-archetype"
+              >{{ t('Etichetta catalogo', 'Catalog label') }} ·
+              {{ facets()?.archetypes?.length ?? 0 }}</label
+            >
+            <input
+              type="search"
+              class="input input-sm w-full mt-1"
+              [value]="archetypeQuery()"
+              (input)="archetypeQuery.set($any($event.target).value)"
+              [placeholder]="t('Cerca archetipo', 'Find archetype')"
+              [attr.aria-label]="t('Cerca archetipo', 'Find archetype')"
+            />
+            <select
+              id="search-archetype"
+              class="select select-sm w-full mt-1"
+              [value]="filters().archetype ?? ''"
+              (change)="setField('archetype', $any($event.target).value)"
+            >
+              <option value="">{{ 'search.filters.any' | translate }}</option>
+              @for (option of archetypeOptions(); track option.value) {
+                <option [value]="option.value" [selected]="filters().archetype === option.value">
+                  {{ facetLabel(option) }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-2 border-t border-base-300 pt-3">
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label class="text-xs font-semibold"
+            >{{ t('Tipo nativo', 'Native type')
+            }}<select
+              class="select select-sm w-full"
+              data-testid="native-type-filter"
+              [value]="filters().nativeType ?? ''"
+              (change)="setField('nativeType', $any($event.target).value)"
+            >
+              <option value="">{{ 'search.filters.any' | translate }}</option>
+              @for (option of nativeTypes(); track option.value) {
+                <option [value]="option.value" [selected]="filters().nativeType === option.value">
+                  {{ option.label }}
+                </option>
+              }
+            </select></label
+          >
+          <label class="text-xs font-semibold"
+            >{{ t('Categoria nativa', 'Native effect category')
+            }}<select
+              class="select select-sm w-full"
+              data-testid="native-category-filter"
+              [value]="filters().nativeCategory ?? ''"
+              (change)="setField('nativeCategory', $any($event.target).value)"
+            >
+              <option value="">{{ 'search.filters.any' | translate }}</option>
+              @for (option of nativeCategories(); track option.value) {
+                <option
+                  [value]="option.value"
+                  [selected]="filters().nativeCategory === option.value"
+                >
+                  {{ option.label }}
+                </option>
+              }
+            </select></label
+          >
+        </div>
+        <label class="text-xs font-semibold"
+          >{{ t('Scale Pendulum', 'Pendulum scales') }}
+          <div class="flex gap-2">
+            <input
+              type="number"
+              min="0"
+              max="13"
+              class="input input-sm w-full"
+              [value]="filters().scaleMin ?? ''"
+              (input)="setField('scaleMin', $any($event.target).value)"
+              [placeholder]="t('Min', 'Min')"
+              aria-label="Scale min"
+            /><input
+              type="number"
+              min="0"
+              max="13"
+              class="input input-sm w-full"
+              [value]="filters().scaleMax ?? ''"
+              (input)="setField('scaleMax', $any($event.target).value)"
+              [placeholder]="t('Max', 'Max')"
+              aria-label="Scale max"
+            /></div
+        ></label>
+      </section>
+      <section class="flex flex-col gap-2 border-t border-base-300 pt-3">
+        <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+          {{ 'search.advancedFilters.categorySection' | translate }}
+        </h3>
+        <label class="text-xs font-semibold normal-case tracking-normal"
+          >{{ 'search.advancedFilters.categoryTag' | translate }}
+          <select
+            data-testid="category-tag-select"
+            class="select select-sm w-full"
+            [value]="filters().categoryTag ?? ''"
+            (change)="setField('categoryTag', $any($event.target).value)"
+          >
+            <option value="">{{ 'search.filters.any' | translate }}</option>
+            @if (filters().categoryTag?.startsWith('mdpro:')) {
+              <option [value]="filters().categoryTag" selected>
+                {{ t('Filtro nativo precedente', 'Legacy native filter') }}
+              </option>
+            }
+            @for (option of searchCategoryTags; track option.value) {
+              <option [value]="option.value" [selected]="filters().categoryTag === option.value">
+                {{ option.labelKey | translate }}
+              </option>
+            }
+          </select>
+        </label>
+      </section>
+
+      <section class="flex flex-col gap-2">
+        <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+          {{ 'search.advancedFilters.statsSection' | translate }}
+        </h3>
+        <div class="grid gap-2">
+          <div class="text-xs font-semibold normal-case tracking-normal">
+            {{ t('Livello / Rango / Link', 'Level / Rank / Link') }}
+            <div class="flex gap-2">
+              <input
+                class="input input-sm w-full"
+                type="number"
+                min="0"
+                step="1"
+                [attr.aria-label]="'search.advancedFilters.min' | translate"
+                [placeholder]="'search.advancedFilters.min' | translate"
+                [value]="filters().levelMin ?? ''"
+                (input)="setField('levelMin', $any($event.target).value)"
+              />
+              <input
+                class="input input-sm w-full"
+                type="number"
+                min="0"
+                step="1"
+                [attr.aria-label]="'search.advancedFilters.max' | translate"
+                [placeholder]="'search.advancedFilters.max' | translate"
+                [value]="filters().levelMax ?? ''"
+                (input)="setField('levelMax', $any($event.target).value)"
+              />
+            </div>
+          </div>
+
+          <div class="text-xs font-semibold normal-case tracking-normal">
+            {{ 'search.advancedFilters.atk' | translate }}
+            <div class="flex gap-2">
+              <input
+                class="input input-sm w-full"
+                type="number"
+                min="0"
+                step="1"
+                [attr.aria-label]="'search.advancedFilters.min' | translate"
+                [placeholder]="'search.advancedFilters.min' | translate"
+                [value]="filters().atkMin ?? ''"
+                (input)="setField('atkMin', $any($event.target).value)"
+              />
+              <input
+                class="input input-sm w-full"
+                type="number"
+                min="0"
+                step="1"
+                [attr.aria-label]="'search.advancedFilters.max' | translate"
+                [placeholder]="'search.advancedFilters.max' | translate"
+                [value]="filters().atkMax ?? ''"
+                (input)="setField('atkMax', $any($event.target).value)"
+              />
+            </div>
+          </div>
+
+          <div class="text-xs font-semibold normal-case tracking-normal">
+            {{ 'search.advancedFilters.def' | translate }}
+            <div class="flex gap-2">
+              <input
+                class="input input-sm w-full"
+                type="number"
+                min="0"
+                step="1"
+                [attr.aria-label]="'search.advancedFilters.min' | translate"
+                [placeholder]="'search.advancedFilters.min' | translate"
+                [value]="filters().defMin ?? ''"
+                (input)="setField('defMin', $any($event.target).value)"
+              />
+              <input
+                class="input input-sm w-full"
+                type="number"
+                min="0"
+                step="1"
+                [attr.aria-label]="'search.advancedFilters.max' | translate"
+                [placeholder]="'search.advancedFilters.max' | translate"
+                [value]="filters().defMax ?? ''"
+                (input)="setField('defMax', $any($event.target).value)"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-base-300">
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          [disabled]="!hasActive()"
+          (click)="reset()"
+        >
+          {{ 'search.filters.reset' | translate }}
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="close.emit()">
+          {{ 'search.advancedFilters.close' | translate }}
+        </button>
+      </div>
+    </div>
   </div>
-</div>
+</dialog>

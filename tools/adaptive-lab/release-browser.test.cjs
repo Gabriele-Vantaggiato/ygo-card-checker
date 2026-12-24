@@ -67,13 +67,14 @@ async function scenario(browser, base, mobile) {
     await p.goto(base + '/intent');
     const whatsNew = p.getByRole('dialog', { name: 'Novità di questa versione' });
     await whatsNew.waitFor();
-    assert.equal(await whatsNew.locator('img[src*="/assets/changelog/"]').count(), 3);
+    assert.equal(await whatsNew.locator('img[src*="/assets/changelog/"]').count(), 5);
     for (const img of await whatsNew.locator('img[src*="/assets/changelog/"]').all()) {
       await img.scrollIntoViewIfNeeded();
       await img.evaluate((e) => e.decode());
       assert.ok(await img.evaluate((e) => e.naturalWidth > 0));
     }
     await whatsNew.getByRole('button', { name: 'Inizia a esplorare' }).click();
+    await whatsNew.waitFor({ state: 'hidden' });
     await p.reload();
     await layout('Intent Lab');
     assert.equal(await whatsNew.isVisible(), false);
@@ -145,6 +146,96 @@ async function scenario(browser, base, mobile) {
     await layout('Deck Studio');
     await p.goto(base + '/search');
     await layout('Ricerca carte');
+    const results = p.locator('app-card-search');
+    await results.getByText('1–50 / 6083 carte', { exact: true }).waitFor();
+    await results.getByRole('button', { name: 'Pagina successiva' }).click();
+    await results.getByText('51–100 / 6083 carte', { exact: true }).waitFor();
+    await results.getByRole('button', { name: 'Pagina precedente' }).click();
+    await results.getByText('1–50 / 6083 carte', { exact: true }).waitFor();
+    await p.getByTestId('filters-toggle-button').filter({ visible: true }).click();
+    const filters = p.locator('app-card-search-filters-panel');
+    await filters.getByText('Etichetta catalogo · 662', { exact: true }).waitFor();
+    await filters.getByText('Famiglia / setcode MDPro4 · 614', { exact: true }).waitFor();
+    await filters.getByTestId('legal-only-filter').check();
+    await filters.getByLabel('Cerca famiglia', { exact: true }).fill('HERO');
+    await filters.locator('#search-setcode').selectOption('8');
+    await filters.getByTestId('native-type-chip-64').click();
+    await filters.getByTestId('sort-filter').selectOption('atk');
+    await results.getByText('1–48 / 48 carte', { exact: true }).waitFor();
+    if (!mobile && process.env.CAPTURE_SEARCH_PREVIEW) {
+      await filters
+        .getByTestId('filters-drawer')
+        .screenshot({ path: process.env.CAPTURE_SEARCH_PREVIEW, type: 'jpeg', quality: 90 });
+    }
+    await filters.getByTestId('filters-close-button').click();
+    await filters.getByTestId('filters-drawer').waitFor({ state: 'hidden' });
+    const first = results.locator('app-card-search-result-row').first();
+    assert.match(await first.innerText(), /ATK 3500/);
+    await first.getByRole('button').first().click();
+    await p.getByRole('heading', { name: 'Dati e proprietà del motore', exact: true }).waitFor();
+    await p.getByText('Archetipi e famiglie del motore', { exact: true }).waitFor();
+    assert.match(await p.locator('#checker-detail').innerText(), /0x8/);
+    await p.getByTestId('filters-toggle-button').filter({ visible: true }).click();
+    await p
+      .locator('app-card-search-filters-panel')
+      .getByRole('button', { name: /Azzera|Reset|Ripristina/ })
+      .click();
+    await p.locator('app-card-search-filters-panel').getByTestId('filters-close-button').click();
+    await filters.getByTestId('filters-drawer').waitFor({ state: 'hidden' });
+    await results.getByText('1–50 / 6083 carte', { exact: true }).waitFor();
+    const input = p.locator('input.checker-search-input').filter({ visible: true });
+    await input.click();
+    await input.pressSequentially('69757518');
+    await input.press('Enter');
+    await results
+      .getByText('1–1 / 1 carte', { exact: true })
+      .waitFor()
+      .catch(async (e) => {
+        console.log(
+          'SEARCH DEBUG',
+          p.url(),
+          await input.inputValue(),
+          (await results.innerText()).slice(0, 1200),
+        );
+        throw e;
+      });
+    await results.locator('app-card-search-result-row').first().getByRole('button').first().click();
+    await p.getByRole('heading', { name: /Numero C5|Number C5/ }).waitFor();
+    assert.match(await p.locator('#checker-detail').innerText(), /69757518/);
+    await p.goto(base + '/adaptive-lab?seed=46986414');
+    await p
+      .locator('.lab-goal')
+      .getByRole('heading', { name: 'Dark Magician', exact: true })
+      .waitFor();
+    await p.getByTestId('anchor-plan-kind').waitFor();
+    assert.match(await p.getByTestId('anchor-plan-kind').innerText(), /40 carte/);
+    assert.match(await p.getByTestId('anchor-plan-notes').innerText(), /Ancient Rules/);
+    if (!mobile && process.env.CAPTURE_RELEASE_PREVIEWS) {
+      await p.getByTestId('anchor-plan-notes').screenshot({
+        path: path.join(process.env.CAPTURE_RELEASE_PREVIEWS, 'adaptive-mago.jpg'),
+        type: 'jpeg',
+        quality: 90,
+      });
+    }
+    assert.match(await p.getByTestId('anchor-plan-notes').innerText(), /Summoner[’']s Art/);
+    await p.locator('#lab-anchor').fill('Mago Nero');
+    await p
+      .locator('.lab-search-card')
+      .filter({ hasText: 'Dark Magician' })
+      .first()
+      .getByRole('button', { name: 'Parti da qui' })
+      .click();
+    await p.getByTestId('anchor-plan-kind').waitFor();
+    assert.match(await p.getByTestId('anchor-plan-kind').innerText(), /40 carte/);
+    await p.goto(base + '/intent');
+    await p.getByRole('button', { name: 'Adaptive · Mago Nero', exact: true }).click();
+    await p.getByRole('button', { name: 'Esegui richiesta', exact: true }).click();
+    await p.getByRole('heading', { name: 'Dark Magician', exact: true }).waitFor();
+    assert.ok((await p.locator('main').innerText()).includes('40 Main / 7 Extra'));
+    assert.ok((await p.locator('main').innerText()).includes('Curtain / Ancient Rules'));
+    await p.goto(base + '/search?q=&nameTerms=Eyes%20Dragon&legalOnly=yes');
+    await results.getByText('1–20 / 20 carte', { exact: true }).waitFor();
+
     assert.deepEqual(errors, []);
     console.log(
       'PASS ' +

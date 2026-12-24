@@ -177,7 +177,9 @@ export class DecklistSearchSidebarComponent {
   readonly searchLegality = signal<Map<number, LegalityResult>>(new Map());
 
   readonly sortedSearchResults = computed(() =>
-    sortYgoCardsByPlayability(this.searchResults(), this.searchLegality()),
+    this.advancedFilters().sort
+      ? this.searchResults()
+      : sortYgoCardsByPlayability(this.searchResults(), this.searchLegality()),
   );
 
   readonly searchResultsLabel = computed(() =>
@@ -258,7 +260,7 @@ export class DecklistSearchSidebarComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((format) => {
-        if (format && !this.hasQueryOrFilters()) {
+        if (format && (!this.hasQueryOrFilters() || this.advancedFilters().legalOnly === 'yes')) {
           this.trigger$.next('submit');
         }
       });
@@ -279,6 +281,8 @@ export class DecklistSearchSidebarComponent {
       }
       return this.cardSearch.browseFormat$(formatId, this.i18n.lang(), this.searchLimit, offset);
     }
+    const formatId = this.formatStore.selectedFormat()?.id;
+    const tail = filters.legalOnly === 'yes' && formatId ? ([formatId] as const) : ([] as const);
     if (mode === 'live') {
       return this.cardSearch.searchByName$(
         query,
@@ -286,6 +290,7 @@ export class DecklistSearchSidebarComponent {
         this.i18n.lang(),
         this.searchLimit,
         offset,
+        ...tail,
       );
     }
     return this.cardSearch.searchCombined$(
@@ -294,6 +299,7 @@ export class DecklistSearchSidebarComponent {
       this.i18n.lang(),
       this.searchLimit,
       offset,
+      ...tail,
     );
   }
 

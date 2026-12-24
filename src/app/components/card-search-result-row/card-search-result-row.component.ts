@@ -52,7 +52,9 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
         <div class="flex-1 min-w-0 py-0.5">
           <p class="text-sm font-semibold leading-snug line-clamp-2">{{ card().name }}</p>
           @if (!compact()) {
-            <p class="text-xs text-base-content/60 truncate mt-0.5">{{ card().type }}</p>
+            <p class="text-xs text-base-content/75 truncate mt-0.5">{{ card().type }} @if(card().attribute){· {{card().attribute}}} @if(card().race){· {{card().race}}}</p>
+            @if(card().archetype){<p class="text-[11px] text-primary/80 truncate">{{ card().archetype }}</p>}
+            @if(card().atk!==undefined){<p class="text-[11px] text-base-content/70 tabular-nums">@if(card().level!==undefined){{{ card().type.includes('XYZ')?'R':'Lv' }} {{card().level}} · }ATK {{card().atk===-1?'?':card().atk}} @if(card().def!==undefined){ / DEF {{card().def===-1?'?':card().def}} }</p>}
           }
           @if (legality(); as result) {
             <span class="mt-1 inline-flex flex-wrap items-center gap-1.5">

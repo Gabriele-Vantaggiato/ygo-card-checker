@@ -11,9 +11,23 @@ import { RouterLink } from '@angular/router';
 import { I18nService } from '../../services/i18n.service';
 
 // Change the release ID when shipping a new set of notes, not on ordinary hot reloads.
-const RELEASE_ID = '2026.12.24';
+const RELEASE_ID = '2026.12.24.2';
 const SEEN_KEY = 'ygo.release-notes.seen';
 const sections = [
+  {
+    title: 'Ricerca avanzata / Advanced Search',
+    route: '/search',
+    image: 'search.jpg',
+    it: 'Novità: 662 etichette del catalogo e 614 famiglie/setcode, inclusi i codici senza etichetta. Cerca anche con i nomi italiani o il passcode; combina famiglia, tipo, categoria effetto, scale, statistiche e legalità HAT. Sfoglia tutti i risultati a pagine e apri le famiglie cliccabili dal dettaglio. Conteggi per formato, ricerca trasversale e filtri con icone dal bridge locale. Il catalogo resta consultabile senza API esterna.',
+    en: 'New: 662 catalog labels and 614 families/setcodes, including codes without a label. Search using Italian or English names and passcodes; combine family, type, effect category, scales, stats and HAT legality. Browse all result pages and open clickable families from details. Format-aware counts, cross-family name discovery and icons via the local bridge; browsing works without the external API.',
+  },
+  {
+    title: 'Adaptive: ogni carta / Any-card Adaptive',
+    route: '/adaptive-lab',
+    image: 'adaptive-mago.jpg',
+    it: 'Il planner analizza tutte le 6.083 carte HAT: 5.888 prototipi legali, ricette specializzate, liste di riferimento, varianti motivate e ipotesi esplorative; 195 casi ancora da approfondire. Prova Mago Nero: cerca, avvia e confronta le mani. Il motore dichiara i casi senza una base affidabile, invece di inventare una combo.',
+    en: 'The planner evaluates all 6,083 HAT cards: 5,888 legal drafts covering specialized recipes, reference lists, evidence-based variants and exploratory hypotheses; 195 cases need further work. Try Dark Magician and compare openings. The engine reports cases without a reliable base instead of inventing combos.',
+  },
   {
     title: 'Adaptive Deck Lab',
     route: '/adaptive-lab',
@@ -72,6 +86,7 @@ const sections = [
         <form method="dialog">
           <button
             type="submit"
+            (click)="seen()"
             class="btn btn-ghost btn-circle btn-sm"
             [attr.aria-label]="it() ? 'Chiudi changelog' : 'Close changelog'"
           >
@@ -110,20 +125,32 @@ const sections = [
               <figure>
                 <img
                   [src]="'/assets/changelog/' + section.image"
-                  [alt]="(it() ? 'Anteprima del caso C5: ' : 'C5 preview: ') + section.title"
+                  [alt]="(it() ? 'Anteprima: ' : 'Preview: ') + section.title"
                   loading="lazy"
                 />
                 <figcaption>
                   {{
-                    it()
-                      ? 'Schermata reale · esempio C5, seed 64'
-                      : 'Actual screenshot · C5 example, seed 64'
+                    section.image === 'adaptive-mago.jpg'
+                      ? it()
+                        ? 'Schermata reale · Mago Nero'
+                        : 'Actual screenshot · Dark Magician'
+                      : section.image === 'search.jpg'
+                        ? it()
+                          ? 'Schermata reale · famiglie Eyes nel formato HAT'
+                          : 'Actual screenshot · Eyes families in HAT'
+                        : it()
+                          ? 'Schermata reale · esempio C5, seed 64'
+                          : 'Actual screenshot · C5 example, seed 64'
                   }}
                 </figcaption>
               </figure>
             }
             @if (section.route !== '/protocollo/replay?cpu=1') {
-              <a [routerLink]="section.route" (click)="close()" class="btn btn-xs btn-outline"
+              <a
+                [routerLink]="section.route"
+                [queryParams]="section.image === 'adaptive-mago.jpg' ? { seed: 46986414 } : {}"
+                (click)="close()"
+                class="btn btn-xs btn-outline"
                 >{{ it() ? 'Apri sezione' : 'Open section' }} &#8594;</a
               >
             }
@@ -144,7 +171,7 @@ const sections = [
             : 'Read again any time from Settings → What’s new.'
         }}</span>
         <form method="dialog">
-          <button class="btn btn-primary" type="submit">
+          <button class="btn btn-primary" type="submit" (click)="seen()">
             {{ it() ? 'Inizia a esplorare' : 'Start exploring' }}
           </button>
         </form>
@@ -311,7 +338,10 @@ export class ReleaseNotesComponent {
   }
   close(): void {
     const dialog = this.modal().nativeElement;
-    if (dialog.open) dialog.close();
+    if (dialog.open) {
+      this.seen();
+      dialog.close();
+    }
   }
   protected seen(): void {
     try {

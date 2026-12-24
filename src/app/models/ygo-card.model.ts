@@ -49,6 +49,8 @@ export interface YgoCard {
   misc_info?: MiscInfo[];
   card_sets?: CardSet[];
   card_prices?: CardPrice[];
+  /** Local catalog fallback: effect text is English and live prices/printings are unavailable. */
+  local_catalog?: boolean;
 }
 
 export interface CardInfoMeta {

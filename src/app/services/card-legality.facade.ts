@@ -3,13 +3,32 @@ import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { LegalityResult, YgoCard } from '../models/ygo-card.model';
 import { YgoFormat } from '../models/ygo-format.model';
+import { CardKnowledgeIndexService } from './card-knowledge-index.service';
 import { LegalityService } from './legality.service';
 
 @Injectable({ providedIn: 'root' })
 export class CardLegalityFacade {
   private readonly legalityService = inject(LegalityService);
+  private readonly index = inject(CardKnowledgeIndexService);
 
   evaluate$(card: YgoCard, format: YgoFormat): Observable<LegalityResult> {
+    if (card.local_catalog) {
+      return this.index.formatLegality$.pipe(
+        map((index) => {
+          const cap = index?.maxCopies[String(card.id)]?.[format.id];
+          const eligible = index?.playable[String(card.id)]?.includes(format.id) ?? false;
+          const status = cap === 1 ? 'Limited' : cap === 2 ? 'Semi-Limited' : 'Unlimited';
+          const result = this.legalityService.evaluate(card, format, status);
+          if (!eligible)
+            return {
+              ...result,
+              verdict: 'not-legal',
+              reasons: [...result.reasons, { key: 'reason.notInIndexedPool' }],
+            };
+          return result;
+        }),
+      );
+    }
     if (this.legalityService.needsLocalBanlist(format)) {
       return this.legalityService.evaluateWithLocalBanlist$(card, format);
     }

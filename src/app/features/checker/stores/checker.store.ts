@@ -23,13 +23,14 @@ import {
 import { I18nService } from '../../../services/i18n.service';
 import { CardKnowledgeService } from '../../../services/card-knowledge.service';
 import { CardLegalityFacade } from '../../../services/card-legality.facade';
-import { CardSearchFacade } from '../../../services/card-search.facade';
-import { YgoApiService } from '../../../services/ygo-api.service';
+import { CardSearchFacade, CardSearchPage } from '../../../services/card-search.facade';
 import { FormatStore } from '../../../core/stores/format.store';
 import { sortYgoCardsByPlayability } from '../../../utils/card-sort.utils';
 
 interface SearchState {
   suggestions: YgoCard[];
+  totalRows: number;
+  hasMore: boolean;
   suggestionLegality: Map<number, LegalityResult>;
   loading: boolean;
   legalityLoading: boolean;
@@ -48,6 +49,8 @@ interface RelatedState {
 
 const EMPTY_SEARCH: SearchState = {
   suggestions: [],
+  totalRows: 0,
+  hasMore: false,
   suggestionLegality: new Map(),
   loading: false,
   legalityLoading: false,
@@ -69,19 +72,20 @@ const MAX_HISTORY = 8;
 const ADVANCED_SEARCH_LIMIT = 50;
 const LIVE_TYPE_DEBOUNCE_MS = 280;
 
-type SearchTrigger = 'live' | 'submit';
+type SearchTrigger = 'live' | 'submit' | 'page';
 
 @Injectable()
 export class CheckerStore {
   private readonly destroyRef = inject(DestroyRef);
   private readonly formatStore = inject(FormatStore);
-  private readonly ygoApi = inject(YgoApiService);
   private readonly cardLegality = inject(CardLegalityFacade);
   private readonly knowledgeService = inject(CardKnowledgeService);
   private readonly cardSearch = inject(CardSearchFacade);
   private readonly i18n = inject(I18nService);
 
   private readonly trigger$ = new Subject<SearchTrigger>();
+  readonly pageOffset = signal(0);
+  private lastMode: 'live' | 'submit' = 'submit';
   private readonly cardPick$ = new Subject<YgoCard>();
   private readonly cardCache = new Map<number, YgoCard>();
 
@@ -102,6 +106,18 @@ export class CheckerStore {
   readonly selectedFormat = this.formatStore.selectedFormat;
 
   readonly suggestions = computed(() => this.searchState().suggestions);
+  readonly totalRows = computed(() => this.searchState().totalRows);
+  readonly hasMore = computed(() => this.searchState().hasMore);
+  nextPage() {
+    if (this.searchLoading() || !this.hasMore()) return;
+    this.pageOffset.update((n) => n + ADVANCED_SEARCH_LIMIT);
+    this.trigger$.next('page');
+  }
+  previousPage() {
+    if (this.searchLoading() || this.pageOffset() === 0) return;
+    this.pageOffset.update((n) => Math.max(0, n - ADVANCED_SEARCH_LIMIT));
+    this.trigger$.next('page');
+  }
   readonly searchLoading = computed(() => this.searchState().loading);
   readonly suggestionLegalityLoading = computed(() => this.searchState().legalityLoading);
   readonly suggestionLegality = computed(() => this.searchState().suggestionLegality);
@@ -160,7 +176,6 @@ export class CheckerStore {
   }
 
   selectCard(card: YgoCard): void {
-    this.searchQuery.set(card.name);
     this.cardPick$.next(card);
   }
 
@@ -169,8 +184,8 @@ export class CheckerStore {
   }
 
   openCardById(cardId: number): void {
-    this.ygoApi
-      .getCardById$(cardId, this.i18n.lang())
+    this.cardSearch
+      .detail$(cardId, this.i18n.lang())
       .pipe(defaultIfEmpty(null), take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe((card) => {
         if (card) {
@@ -205,61 +220,50 @@ export class CheckerStore {
   private bindSearch(): void {
     this.trigger$
       .pipe(
-        tap(() => {
-          this.searchState.set({
-            ...EMPTY_SEARCH,
-            loading: true,
-          });
-        }),
-        switchMap((mode) => {
+        switchMap((trigger) => {
+          if (trigger !== 'page') {
+            this.pageOffset.set(0);
+            this.lastMode = trigger;
+          }
+          const offset = this.pageOffset(),
+            mode = this.lastMode;
+          this.searchState.set({ ...EMPTY_SEARCH, loading: true });
           const delay$: Observable<unknown> =
-            mode === 'live' ? timer(LIVE_TYPE_DEBOUNCE_MS) : of(null);
+            trigger === 'live' ? timer(LIVE_TYPE_DEBOUNCE_MS) : of(null);
           return delay$.pipe(
             switchMap(() =>
-              this.searchSuggestions$(this.searchQuery().trim(), this.advancedFilters(), mode),
+              this.searchSuggestions$(
+                this.searchQuery().trim(),
+                this.advancedFilters(),
+                mode,
+                offset,
+              ),
             ),
-            defaultIfEmpty([] as YgoCard[]),
-            map((suggestions) => ({ suggestions, error: null as string | null })),
+            defaultIfEmpty({ cards: [], totalRows: 0, hasMore: false } as CardSearchPage),
+            switchMap((page) => {
+              const suggestions = page.cards;
+              this.searchState.set({
+                ...EMPTY_SEARCH,
+                suggestions,
+                totalRows: page.totalRows,
+                hasMore: page.hasMore,
+                legalityLoading: suggestions.length > 0,
+              });
+              return this.evaluateSuggestions$(suggestions).pipe(
+                map((evaluated) => ({
+                  ...evaluated,
+                  totalRows: page.totalRows,
+                  hasMore: page.hasMore,
+                  loading: false,
+                  legalityLoading: false,
+                  error: null,
+                })),
+              );
+            }),
+            catchError(() => of({ ...EMPTY_SEARCH, error: this.i18n.t('error.api') })),
           );
         }),
-        switchMap(({ suggestions, error }) => {
-          if (suggestions.length === 0) {
-            return of({
-              suggestions,
-              suggestionLegality: new Map<number, LegalityResult>(),
-              error,
-            });
-          }
-
-          this.searchState.set({
-            ...this.searchState(),
-            suggestions,
-            loading: false,
-            legalityLoading: true,
-            error,
-          });
-
-          return this.evaluateSuggestions$(suggestions).pipe(
-            map((evaluated) => ({ ...evaluated, error })),
-          );
-        }),
-        tap({
-          next: ({ suggestions, suggestionLegality, error }) => {
-            this.searchState.set({
-              suggestions,
-              suggestionLegality,
-              loading: false,
-              legalityLoading: false,
-              error,
-            });
-          },
-          error: () => {
-            this.searchState.set({
-              ...EMPTY_SEARCH,
-              error: this.i18n.t('error.api'),
-            });
-          },
-        }),
+        tap((state) => this.searchState.set(state)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
@@ -273,8 +277,9 @@ export class CheckerStore {
         filter((format) => !!format),
         filter(
           () =>
-            this.searchQuery().trim().length === 0 &&
-            !hasActiveAdvancedFilters(this.advancedFilters()),
+            (this.searchQuery().trim().length === 0 &&
+              !hasActiveAdvancedFilters(this.advancedFilters())) ||
+            this.advancedFilters().legalOnly === 'yes',
         ),
         tap(() => this.trigger$.next('submit')),
         takeUntilDestroyed(this.destroyRef),
@@ -285,25 +290,32 @@ export class CheckerStore {
   private searchSuggestions$(
     query: string,
     filters: AdvancedCardSearchFilters,
-    mode: SearchTrigger,
-  ) {
-    if (!query && !hasActiveAdvancedFilters(filters)) {
-      const formatId = this.selectedFormat()?.id;
-      if (!formatId) {
-        return of([] as YgoCard[]);
-      }
-      return this.cardSearch
-        .browseFormat$(formatId, this.i18n.lang(), ADVANCED_SEARCH_LIMIT, 0)
-        .pipe(map((page) => page.cards));
-    }
-    if (mode === 'live') {
-      return this.cardSearch
-        .searchByName$(query, filters, this.i18n.lang(), ADVANCED_SEARCH_LIMIT, 0)
-        .pipe(map((page) => page.cards));
-    }
-    return this.cardSearch
-      .searchCombined$(query, filters, this.i18n.lang(), ADVANCED_SEARCH_LIMIT, 0)
-      .pipe(map((page) => page.cards));
+    mode: 'live' | 'submit',
+    offset: number,
+  ): Observable<CardSearchPage> {
+    const formatId = this.selectedFormat()?.id;
+    if (!query && !hasActiveAdvancedFilters(filters))
+      return formatId
+        ? this.cardSearch.browseFormat$(formatId, this.i18n.lang(), ADVANCED_SEARCH_LIMIT, offset)
+        : of({ cards: [], totalRows: 0, hasMore: false });
+    const tail = filters.legalOnly === 'yes' && formatId ? ([formatId] as const) : ([] as const);
+    return mode === 'live'
+      ? this.cardSearch.searchByName$(
+          query,
+          filters,
+          this.i18n.lang(),
+          ADVANCED_SEARCH_LIMIT,
+          offset,
+          ...tail,
+        )
+      : this.cardSearch.searchCombined$(
+          query,
+          filters,
+          this.i18n.lang(),
+          ADVANCED_SEARCH_LIMIT,
+          offset,
+          ...tail,
+        );
   }
 
   private bindSuggestionLegalityRefresh(): void {
@@ -312,7 +324,9 @@ export class CheckerStore {
         skip(1),
         distinctUntilChanged(),
         withLatestFrom(toObservable(this.searchState)),
-        filter(([, state]) => state.suggestions.length > 0),
+        filter(
+          ([, state]) => state.suggestions.length > 0 && this.advancedFilters().legalOnly !== 'yes',
+        ),
         tap(([, state]) => {
           this.searchState.set({
             ...state,
@@ -346,7 +360,9 @@ export class CheckerStore {
 
         return this.cardLegality.evaluateMany$(suggestions, format).pipe(
           map((suggestionLegality) => ({
-            suggestions: sortYgoCardsByPlayability(suggestions, suggestionLegality),
+            suggestions: this.advancedFilters().sort
+              ? suggestions
+              : sortYgoCardsByPlayability(suggestions, suggestionLegality),
             suggestionLegality,
           })),
           // Keep search hits even if banlist evaluation fails for one/all cards.
@@ -365,7 +381,7 @@ export class CheckerStore {
     this.cardPick$
       .pipe(
         switchMap((pick) =>
-          this.ygoApi.getCardById$(pick.id, this.i18n.lang()).pipe(
+          this.cardSearch.detail$(pick.id, this.i18n.lang()).pipe(
             defaultIfEmpty(pick),
             map((full) => full ?? pick),
           ),
@@ -373,7 +389,6 @@ export class CheckerStore {
         tap((card) => {
           this.cardCache.set(card.id, card);
           this.selectedCard.set(card);
-          this.searchQuery.set(card.name);
         }),
         takeUntilDestroyed(this.destroyRef),
       )

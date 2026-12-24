@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openDatabase, readMeta, REPO_ROOT } from './database';
+import { correctPrintedStats } from './printed-stat-corrections';
 
 const EXPORT_PATH = join(REPO_ROOT, 'src', 'assets', 'data', 'card-knowledge', 'search-index.json');
 
@@ -55,25 +56,30 @@ async function main(): Promise<void> {
     tagsByCard.set(row.card_id, bucket);
   }
 
-  const entries: SearchIndexEntry[] = rows.map((row) => {
-    const babelStrings: string[] = row.babel_strings_json ? JSON.parse(row.babel_strings_json) : [];
-    // Append BabelCDB's per-effect-option text fragments so search matches
-    // discrete effect clauses too, not just the full desc_en prose.
-    const desc = babelStrings.length > 0 ? `${row.desc_en} ${babelStrings.join(' ')}` : row.desc_en;
-    return {
-      id: row.id,
-      name: row.name,
-      type: row.type,
-      race: row.race,
-      attribute: row.attribute,
-      level: row.level,
-      atk: row.atk,
-      def: row.def,
-      archetype: row.archetype,
-      desc,
-      tags: tagsByCard.get(row.id) ?? [],
-    };
-  });
+  const entries: SearchIndexEntry[] = rows
+    .map((row) => {
+      const babelStrings: string[] = row.babel_strings_json
+        ? JSON.parse(row.babel_strings_json)
+        : [];
+      // Append BabelCDB's per-effect-option text fragments so search matches
+      // discrete effect clauses too, not just the full desc_en prose.
+      const desc =
+        babelStrings.length > 0 ? `${row.desc_en} ${babelStrings.join(' ')}` : row.desc_en;
+      return {
+        id: row.id,
+        name: row.name,
+        type: row.type,
+        race: row.race,
+        attribute: row.attribute,
+        level: row.level,
+        atk: row.atk,
+        def: row.def,
+        archetype: row.archetype,
+        desc,
+        tags: tagsByCard.get(row.id) ?? [],
+      };
+    })
+    .map((card) => correctPrintedStats(card.id, card));
 
   mkdirSync(join(REPO_ROOT, 'src', 'assets', 'data', 'card-knowledge'), { recursive: true });
   const json = JSON.stringify(entries);

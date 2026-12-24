@@ -7,6 +7,10 @@ import {
   signal,
   computed,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { CardSearchIndexService } from '../../../services/card-search-index.service';
+import { displaySetLabel } from '../../../models/search-dictionary.model';
 import { NativeMetadataService } from '../../../services/native-metadata.service';
 import {
   NativeMetadataIndex,
@@ -23,6 +27,7 @@ import { I18nService } from '../../../services/i18n.service';
 @Component({
   selector: 'app-native-card-metadata',
   standalone: true,
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './native-card-metadata.component.html',
   styles: [
@@ -94,6 +99,10 @@ export class NativeCardMetadataComponent {
   readonly compact = input(false);
   readonly archetype = input<string | null | undefined>();
   private readonly svc = inject(NativeMetadataService);
+  private readonly searchIndex = inject(CardSearchIndexService);
+  private readonly dictionary = toSignal(this.searchIndex.loadDictionary$(), {
+    initialValue: null,
+  });
   readonly i18n = inject(I18nService);
   readonly index = signal<NativeMetadataIndex | null>(null);
   readonly loaded = signal(false);
@@ -104,6 +113,20 @@ export class NativeCardMetadataComponent {
   readonly row = computed(() => this.index()?.entries[String(this.cardId())]);
   readonly facts = computed(() => this.row()?.[2]);
   readonly lang = computed(() => this.i18n.lang());
+  readonly families = computed(() => {
+    const codes = new Set<number>();
+    for (const code of this.facts()?.[11] ?? []) {
+      codes.add(code);
+      if ((code & 0xfff) > 0) codes.add(code & 0xfff);
+    }
+    return [...codes]
+      .map((code) => ({
+        code,
+        label: displaySetLabel(this.dictionary(), code, this.lang()),
+        direct: (this.facts()?.[11] ?? []).includes(code),
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  });
   readonly sources = computed(() =>
     [1, 2, 4].flatMap((b, i) =>
       hasBit(this.row()?.[0], b) ? [this.index()?.sources[i] ?? ''] : [],

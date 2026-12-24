@@ -1,6 +1,8 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openDatabase, readMeta, REPO_ROOT } from './database';
+import { correctPrintedStats } from './printed-stat-corrections';
+import { reconcileVerifiedSetcodes } from './reconcile-setcodes';
 import { seriesNamesForCard } from './effect-parser';
 import { MECHANIC_ENRICHMENT_PAIRS, MECHANIC_TAGS, type MechanicTag } from './mechanic-tags';
 import { MATCHUP_DEFINITIONS } from './matchup-index';
@@ -558,6 +560,30 @@ async function main(): Promise<void> {
       attribute: card?.attribute ?? null,
       type: card?.type ?? 'Card',
     };
+  }
+
+  const nativePath = join(
+    REPO_ROOT,
+    'src',
+    'assets',
+    'data',
+    'card-knowledge',
+    'native-metadata.json',
+  );
+  const rosterPath = join(REPO_ROOT, 'src', 'assets', 'data', 'card-knowledge', 'roster.json');
+  const facts = Object.entries(entries).map(([id, e]) => ({
+    id: Number(id),
+    name: e.name,
+    setcodes: e.setcodes,
+  }));
+  const reconciled = reconcileVerifiedSetcodes(
+    facts,
+    JSON.parse(readFileSync(nativePath, 'utf8')),
+    JSON.parse(readFileSync(rosterPath, 'utf8')),
+  );
+  for (const row of reconciled.cards) {
+    const e = entries[row.id];
+    entries[row.id] = correctPrintedStats(row.id, { ...e, setcodes: row.setcodes });
   }
 
   const payload: ExportPayload = {

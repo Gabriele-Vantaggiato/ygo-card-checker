@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { inject } from '@angular/core';
+import { I18nService } from '../../services/i18n.service';
 import { LegalityResult, YgoCard } from '../../models/ygo-card.model';
 import { CardSearchResultRowComponent } from '../card-search-result-row/card-search-result-row.component';
 
@@ -31,6 +33,33 @@ import { SearchToolbarComponent } from '../../shared/ui/search-toolbar/search-to
         />
       </div>
 
+      @if (totalRows() > 0) {
+        <div
+          class="flex items-center justify-between gap-2 text-xs p-2 text-base-content/75 border-y border-base-300/50"
+        >
+          <span aria-live="polite"
+            >{{ offset() + 1 }}–{{ pageEnd() }} / {{ totalRows() }}
+            {{ i18n.lang() === 'it' ? 'carte' : 'cards' }}</span
+          >
+          <div class="join">
+            <button
+              class="btn btn-xs join-item"
+              [disabled]="offset() === 0 || loading()"
+              (click)="previous.emit()"
+              [attr.aria-label]="i18n.lang() === 'it' ? 'Pagina precedente' : 'Previous page'"
+            >
+              ‹</button
+            ><button
+              class="btn btn-xs join-item"
+              [disabled]="!hasMore() || loading()"
+              (click)="next.emit()"
+              [attr.aria-label]="i18n.lang() === 'it' ? 'Pagina successiva' : 'Next page'"
+            >
+              ›
+            </button>
+          </div>
+        </div>
+      }
       <div class="checker-search-results">
         @if (loading() && suggestions().length === 0) {
           <app-loading-skeleton [rows]="4" rowClass="h-10 w-full" />
@@ -55,6 +84,15 @@ import { SearchToolbarComponent } from '../../shared/ui/search-toolbar/search-to
   `,
 })
 export class CardSearchComponent {
+  readonly i18n = inject(I18nService);
+  readonly totalRows = input(0);
+  readonly offset = input(0);
+  readonly hasMore = input(false);
+  readonly previous = output<void>();
+  readonly next = output<void>();
+  pageEnd() {
+    return Math.min(this.offset() + 50, this.totalRows());
+  }
   readonly query = input.required<string>();
   readonly suggestions = input.required<YgoCard[]>();
   readonly suggestionLegality = input<ReadonlyMap<number, LegalityResult>>(new Map());

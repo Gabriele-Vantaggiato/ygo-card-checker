@@ -6,8 +6,14 @@ import { firstValueFrom, forkJoin } from 'rxjs';
 import { type LabCard, type ReferenceDeck, buildHatCatalog, deckErrors } from './deck-engine';
 import type { BanlistSnapshot, YgoFormat } from '../../models/ygo-format.model';
 import type { FormatLegalityIndex } from '../../models/card-knowledge.model';
+import type { SearchDictionary } from '../../models/search-dictionary.model';
 import type { SemanticCardProfile } from '../../models/semantic-card.model';
-import type { ProtocolCatalog, ProtocolSnapshot, ProtocolMatch } from './protocol-analysis';
+import {
+  observedMonsterGoal,
+  type ProtocolCatalog,
+  type ProtocolSnapshot,
+  type ProtocolMatch,
+} from './protocol-analysis';
 import { duelBridgeUrl } from './bridge-endpoint';
 const LOOPBACK = duelBridgeUrl();
 @Injectable({ providedIn: 'root' })
@@ -20,6 +26,9 @@ export class ProtocolCatalogService {
     if (this.pending) return this.pending;
     this.pending = firstValueFrom(
       forkJoin({
+        dictionary: this.http.get<SearchDictionary>(
+          '/assets/data/card-knowledge/search-dictionary.json',
+        ),
         cards: this.http.get<Omit<LabCard, 'max'>[]>('/assets/data/deck-builder/catalog.json'),
         roster: this.http.get<{ roster: Record<string, Pick<LabCard, 'tcgDate' | 'imageSmall'>> }>(
           '/assets/data/card-knowledge/roster.json',
@@ -35,7 +44,7 @@ export class ProtocolCatalogService {
         refs: this.http.get<{ decks: ReferenceDeck[] }>('/assets/data/deck-roulette/hat.json'),
       }),
     )
-      .then(({ cards, roster, semantic, list, indexed, formats, refs }) => {
+      .then(({ cards, roster, semantic, list, indexed, formats, refs, dictionary }) => {
         const format = formats.find((x) => x.id === 'hat');
         if (!format?.cardPoolEndDate || list.id !== 'hat-2014-04')
           throw Error('Dati HAT non corrispondenti.');
@@ -52,6 +61,7 @@ export class ProtocolCatalogService {
           .filter((x) => !deckErrors(x, catalog).length);
         const data = {
           cards: catalog,
+          aliases: dictionary.italian,
           profiles: new Map(Object.entries(semantic.profiles).map(([id, p]) => [Number(id), p])),
           opponents,
         };
@@ -94,6 +104,7 @@ export class ProtocolCatalogService {
     // Require explicit profile support. Never silently label the upstream GOAT CPU as HAT.
     if (!supportedBatchProfiles(health.cpuProfiles).some((p) => p.id === cpuProfile))
       throw Error('Il bridge locale non supporta il profilo CPU selezionato.');
+    const observableGoal = observedMonsterGoal(data.cards.get(snapshot.goalId ?? -1));
     const response = await fetch(LOOPBACK + '/simulate', {
       method: 'POST',
       credentials: 'omit',
@@ -104,8 +115,8 @@ export class ProtocolCatalogService {
         opponent: { main: opponent.main, extra: opponent.extra, side: opponent.side },
         seed,
         games,
-        goalId: snapshot.goalId,
-        goalPolicy: goalPolicy && snapshot.goalId !== null,
+        goalId: observableGoal,
+        goalPolicy: goalPolicy && observableGoal !== null,
         cpuProfile,
         opponentCpuProfile: 'rogue-goat',
       }),
@@ -125,7 +136,7 @@ export class ProtocolCatalogService {
     if (
       body.cpuProfile !== cpuProfile ||
       body.opponentCpuProfile !== 'rogue-goat' ||
-      body.goalPolicy !== (goalPolicy && snapshot.goalId !== null)
+      body.goalPolicy !== (goalPolicy && observableGoal !== null)
     )
       throw Error('Il motore non ha confermato il profilo CPU richiesto.');
     const goalRate = body.goalRate;

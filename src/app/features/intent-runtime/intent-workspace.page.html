@@ -365,6 +365,22 @@
                           }}</span
                         >
                         <h5>{{ p.goalName ?? w.deckName }}</h5>
+                        @if (p.planKind && p.planKind !== 'specialized') {
+                          <span class="badge badge-outline">{{
+                            p.planKind === 'reference'
+                              ? tr('Riferimento HAT', 'HAT reference')
+                              : p.planKind === 'evidence'
+                                ? tr('Prototipo motivato', 'Evidence-based prototype')
+                                : tr('Prototipo esplorativo', 'Exploratory prototype')
+                          }}</span>
+                          @for (
+                            note of (tr('it', 'en') === 'it' ? p.planNotes : p.planEnglishNotes) ??
+                              [];
+                            track $index
+                          ) {
+                            <p>{{ note }}</p>
+                          }
+                        }
                         <p>
                           {{ p.deck.main.length }} Main / {{ p.deck.extra.length }} Extra /
                           {{ p.deck.side.length }} Side · {{ p.report.trials }}
@@ -437,6 +453,17 @@
                         }}</small
                         ><b>{{ protocolRate(p.risks.noBreakerTag) }}</b>
                       </div>
+                      @if (p.directDarkMagician != null) {
+                        <div>
+                          <small>{{
+                            tr(
+                              'Mago Nero: Curtain / Ancient Rules (mani, non win rate)',
+                              'Dark Magician: Curtain / Ancient Rules (openings, not win rate)'
+                            )
+                          }}</small
+                          ><b>{{ protocolRate(p.directDarkMagician) }}</b>
+                        </div>
+                      }
                       @if (p.access !== null && p.accessModel === 2) {
                         <div>
                           <small>{{

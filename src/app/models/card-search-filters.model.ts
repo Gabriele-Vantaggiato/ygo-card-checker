@@ -33,6 +33,14 @@ export interface AdvancedCardSearchFilters {
   attribute?: string;
   archetype?: string;
   categoryTag?: string;
+  nativeType?: string;
+  nativeCategory?: string;
+  setcode?: string;
+  nameTerms?: string;
+  legalOnly?: string;
+  sort?: string;
+  scaleMin?: number;
+  scaleMax?: number;
   levelMin?: number;
   levelMax?: number;
   atkMin?: number;
@@ -41,11 +49,24 @@ export interface AdvancedCardSearchFilters {
   defMax?: number;
 }
 
-const ADVANCED_STRING_KEYS = ['type', 'race', 'attribute', 'archetype', 'categoryTag'] as const;
+export const ADVANCED_STRING_KEYS = [
+  'type',
+  'race',
+  'attribute',
+  'archetype',
+  'categoryTag',
+  'nativeType',
+  'nativeCategory',
+  'setcode',
+  'nameTerms',
+  'legalOnly',
+  'sort',
+] as const;
 const ADVANCED_RANGE_PAIRS = [
   ['levelMin', 'levelMax'],
   ['atkMin', 'atkMax'],
   ['defMin', 'defMax'],
+  ['scaleMin', 'scaleMax'],
 ] as const;
 
 export function normalizeAdvancedSearchFilters(
@@ -54,7 +75,18 @@ export function normalizeAdvancedSearchFilters(
   const result: AdvancedCardSearchFilters = {};
   for (const key of ADVANCED_STRING_KEYS) {
     const value = filters[key]?.trim();
-    if (value) result[key] = value;
+    if (!value) continue;
+    if (
+      key === 'setcode' &&
+      (!/^\d{1,5}$/.test(value) || Number(value) < 1 || Number(value) > 65535)
+    )
+      continue;
+    if (key === 'nameTerms' && (value.length > 120 || !/[\p{L}\p{N}]/u.test(value))) continue;
+    if (key === 'legalOnly' && value !== 'yes') continue;
+    if (key === 'sort' && !['atk', 'level', 'def'].includes(value)) continue;
+    if (key === 'nativeType' && !/^mdpro:type:\d+$/.test(value)) continue;
+    if (key === 'nativeCategory' && !/^mdpro:category:\d+$/.test(value)) continue;
+    result[key] = value;
   }
   for (const [minKey, maxKey] of ADVANCED_RANGE_PAIRS) {
     let min = filters[minKey];

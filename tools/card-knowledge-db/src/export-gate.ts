@@ -3,9 +3,11 @@
  * Deliberately excludes any regex/text-derived tag or synergy data — see
  * docs/superpowers/specs/2026-09-17-deck-builder-rewrite-design.md.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openDatabase, REPO_ROOT } from './database';
+import { reconcileVerifiedSetcodes } from './reconcile-setcodes';
+import { correctPrintedStats } from './printed-stat-corrections';
 
 const EXPORT_DIR = join(REPO_ROOT, 'src', 'assets', 'data', 'deck-builder');
 const CATALOG_PATH = join(EXPORT_DIR, 'catalog.json');
@@ -63,7 +65,7 @@ function main(): void {
     )
     .all() as CardRow[];
 
-  const catalog: ExportedCardFacts[] = cardRows.map((row) => ({
+  const rawCatalog: ExportedCardFacts[] = cardRows.map((row) => ({
     id: row.id,
     name: row.name,
     type: row.type,
@@ -77,6 +79,25 @@ function main(): void {
     def: row.def,
     banTcg: row.ban_tcg,
   }));
+
+  const nativePath = join(
+    REPO_ROOT,
+    'src',
+    'assets',
+    'data',
+    'card-knowledge',
+    'native-metadata.json',
+  );
+  const rosterPath = join(REPO_ROOT, 'src', 'assets', 'data', 'card-knowledge', 'roster.json');
+  const reconciled = reconcileVerifiedSetcodes(
+    rawCatalog,
+    JSON.parse(readFileSync(nativePath, 'utf8')),
+    JSON.parse(readFileSync(rosterPath, 'utf8')),
+  );
+  const catalog = reconciled.cards.map((card) => correctPrintedStats(card.id, card));
+  console.log(
+    `Native setcodes: ${reconciled.verified} verified, ${reconciled.changed} corrected, ${reconciled.retained} legacy evidence retained.`,
+  );
 
   const knownIds = new Set(catalog.map((c) => c.id));
 

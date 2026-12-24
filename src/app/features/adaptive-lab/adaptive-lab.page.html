@@ -86,7 +86,10 @@
             [ngModel]="query()"
             (ngModelChange)="query.set($event)"
             [placeholder]="
-              t('Nome inglese o ID carta (es. Yubel)', 'English name or card ID (e.g. Yubel)')
+              t(
+                'Nome italiano, inglese o ID (es. Mago Nero)',
+                'English/Italian name or card ID (e.g. Dark Magician)'
+              )
             "
           />
         </div>
@@ -106,7 +109,11 @@
                 [attr.aria-label]="t('Dettagli ', 'Details ') + c.name"
               >
                 <img [src]="art(c)" alt="" loading="lazy" /></button
-              ><span>{{ c.name }}</span
+              ><span
+                >{{ c.name }}
+                @if (i18n.lang() === 'it' && aliases()[c.id] && aliases()[c.id] !== c.name) {
+                  <small>{{ aliases()[c.id] }}</small>
+                }</span
               ><button class="btn btn-xs" (click)="setAnchor(c.id)">
                 {{ t('Focus', 'Focus') }}</button
               ><button class="btn btn-xs btn-primary" (click)="startSeed(c)">
@@ -138,7 +145,9 @@
           <span class="badge badge-outline">{{
             bujinPlan()
               ? t('Banish · GY · Mano', 'Banish · GY · Hand')
-              : t('Vie di evocazione', 'Summon routes')
+              : generalPlan()
+                ? t('Piano di costruzione', 'Construction plan')
+                : t('Vie di evocazione', 'Summon routes')
           }}</span>
         </div>
         <div class="lab-goal-header">
@@ -170,16 +179,45 @@
                       'Bujin Cycle Lab: proteggi Yamato, trasforma il cimitero in estensioni e recupera le carte bandite.',
                       'Bujin Cycle Lab: protect Yamato, turn GY resources into extensions and reclaim banished cards.'
                     )
-                  : t(
-                      'Le vie si calcolano dalle condizioni reali delle Rank-Up, non dal nome dell’archetipo.',
-                      'Routes use Lua material procedures and Rank-Up conditions; verify actual summons in the engine.'
-                    )
+                  : generalPlan()
+                    ? t(
+                        'Il motore cerca riferimenti, effetti, materiali e risorse coerenti con questa carta.',
+                        'The engine searches references, effects, materials and resources linked to this card.'
+                      )
+                    : t(
+                        'Le vie si calcolano dalle condizioni reali delle Rank-Up, non dal nome dell’archetipo.',
+                        'Routes use Lua material procedures and Rank-Up conditions; verify actual summons in the engine.'
+                      )
               }}
             </p>
             @if (goalBlueprint() || bujinPlan()) {
               <span class="badge badge-success">{{
                 t('Prototipo generato · 40 carte', 'Generated prototype · 40 cards')
               }}</span>
+            } @else if (generalPlan(); as g) {
+              @if (g.deck) {
+                <span
+                  class="badge"
+                  [class.badge-success]="g.kind === 'reference' || g.kind === 'evidence'"
+                  [class.badge-warning]="g.kind === 'exploratory'"
+                  data-testid="anchor-plan-kind"
+                  >{{
+                    g.kind === 'reference'
+                      ? t('Riferimento HAT', 'HAT reference')
+                      : g.kind === 'evidence'
+                        ? t('Prototipo motivato', 'Evidence-based prototype')
+                        : t('Prototipo esplorativo', 'Exploratory prototype')
+                  }}
+                  · {{ g.deck.main.length }} {{ t('carte', 'cards') }}</span
+                >
+              } @else {
+                <span class="badge badge-warning">{{
+                  t(
+                    'Ricerca aperta: nessun percorso affidabile',
+                    'Open research: no reliable route'
+                  )
+                }}</span>
+              }
             } @else {
               <span class="badge badge-warning">{{
                 t(
@@ -194,6 +232,54 @@
           <p class="lab-muted">
             {{ t('Procedura nativa (LUA)', 'Native procedure (LUA)') }}: {{ materialLabel(goal) }}
           </p>
+        }
+        @if (generalPlan(); as g) {
+          <div class="lab-blueprint-notes" data-testid="anchor-plan-notes">
+            @if (g.referenceName) {
+              <p>{{ t('Base di confronto', 'Reference baseline') }}: {{ g.referenceName }}</p>
+            }
+            @for (note of i18n.lang() === 'it' ? g.notes : g.englishNotes; track $index) {
+              <p>{{ note }}</p>
+            }
+            <p>
+              {{
+                t(
+                  'Legalità e marker non equivalgono a una combo verificata o a un win rate. Confronta le mani e i duelli CPU.',
+                  'Legality and markers do not prove a combo or win rate. Compare openings and CPU games.'
+                )
+              }}
+            </p>
+          </div>
+          @if (directDarkMagician() !== null) {
+            <div class="lab-metrics">
+              <div>
+                <b>{{ t('Accesso diretto Mago Nero', 'Direct Dark Magician access') }}</b
+                ><strong>{{ pct(directDarkMagician()) }}</strong
+                ><small>{{
+                  t(
+                    'Solo Dark Magic Curtain o Ancient Rules + Mago Nero/Summoner’s Art. Mani senza interruzioni, non win rate.',
+                    'Only Dark Magic Curtain or Ancient Rules + Dark Magician/Summoner’s Art. Uninterrupted openings, not win rate.'
+                  )
+                }}</small>
+              </div>
+            </div>
+          }
+          @if (g.candidates.length) {
+            <details class="lab-route-details">
+              <summary>
+                {{ t('Carte consigliate e motivi', 'Suggested cards and reasons') }} ·
+                {{ g.candidates.length }}
+              </summary>
+              <div class="lab-blueprint-notes">
+                @for (c of g.candidates.slice(0, 12); track c.id) {
+                  <p>
+                    <b>{{ name(c.id) }}</b> ·
+                    {{ (i18n.lang() === 'it' ? c.reasons : c.englishReasons).join(' · ') }}
+                  </p>
+                }
+              </div>
+            </details>
+          }
         }
         @if (goalBlueprint(); as bp) {
           <div class="lab-path">
@@ -1222,7 +1308,7 @@
               class="checkbox checkbox-sm"
               [ngModel]="goalPolicy()"
               (ngModelChange)="goalPolicy.set($event); duelReports.set(null)"
-              [disabled]="duelBusy()"
+              [disabled]="duelBusy() || observableGoal() === null"
             />
             {{
               t(
@@ -1626,7 +1712,8 @@
               <p>
                 {{ t('Lista corrente', 'Current list') }}: {{ v.baseline.wins }}W /
                 {{ v.baseline.losses }}L / {{ v.baseline.draws }}D ·
-                {{ t('Boss osservato', 'Goal observed') }} {{ pct(v.baseline.goalRate) }}
+                {{ t('Mostro obiettivo osservato', 'Target monster observed') }}
+                {{ pct(v.baseline.goalRate) }}
               </p>
               @if (v.recommendedId !== null) {
                 <p class="lab-muted">
@@ -1653,8 +1740,9 @@
                 <p>
                   <b>{{ name(r.cut) }} → {{ name(r.id) }}</b> · {{ r.report.wins }}W /
                   {{ r.report.losses }}L / {{ r.report.draws }}D ·
-                  {{ t('Boss osservato', 'Goal observed') }} {{ pct(r.report.goalRate) }} ·
-                  {{ r.win.count }}/{{ v.games }} {{ t('coppie completate', 'completed pairs') }} ·
+                  {{ t('Mostro obiettivo osservato', 'Target monster observed') }}
+                  {{ pct(r.report.goalRate) }} · {{ r.win.count }}/{{ v.games }}
+                  {{ t('coppie completate', 'completed pairs') }} ·
                   {{ t('Delta vittorie', 'Win delta') }} {{ delta(0, r.win.delta) }} ·
                   {{ t('Delta boss', 'Goal delta') }} {{ delta(0, r.goal.delta) }}
                 </p>

@@ -343,6 +343,8 @@
   "reason.notInPool": "Uscita TCG ({date}) dopo il limite del formato ({cutoff})",
   "reason.notInPoolBefore": "Uscita TCG ({date}) prima dell'inizio del card pool ({start})",
   "reason.noTcgDate": "Nessuna data di uscita TCG disponibile",
+  "reason.noncompetitiveCollectible": "Carta da collezione non ammessa nei duelli competitivi.",
+  "reason.notInIndexedPool": "Carta non presente tra le giocabili dell’indice locale per il formato selezionato.",
   "reason.speedDuel": "Carta esclusiva Speed Duel (non presente nel TCG)",
   "reason.rushDuel": "Carta esclusiva Rush Duel (non presente nel TCG)",
   "reason.forbidden": "Forbidden nella banlist del formato",

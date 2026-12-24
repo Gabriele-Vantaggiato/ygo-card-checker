@@ -123,6 +123,11 @@ interface DeckReturnContext {
               <app-card-search
                 [query]="store.searchQuery()"
                 [suggestions]="store.suggestions()"
+                [totalRows]="store.totalRows()"
+                [offset]="store.pageOffset()"
+                [hasMore]="store.hasMore()"
+                (previous)="store.previousPage()"
+                (next)="store.nextPage()"
                 [suggestionLegality]="store.suggestionLegality()"
                 [loading]="store.searchLoading()"
                 [legalityLoading]="store.suggestionLegalityLoading()"

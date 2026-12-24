@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CardTilt3dComponent } from '../card-tilt-3d/card-tilt-3d.component';
 import { AddToDecklistButtonComponent } from '../add-to-decklist-btn/add-to-decklist-btn.component';
 import { LegalityResult, YgoCard } from '../../models/ygo-card.model';
@@ -30,6 +31,7 @@ import { NativeCardMetadataComponent } from '../../shared/ui/native-card-metadat
     EmptyStateComponent,
     DuelPanelComponent,
     NativeCardMetadataComponent,
+    RouterLink,
   ],
   template: `
     @if (!card()) {
@@ -74,7 +76,29 @@ import { NativeCardMetadataComponent } from '../../shared/ui/native-card-metadat
               <header class="space-y-3">
                 <div class="space-y-1">
                   <h2 class="text-xl sm:text-2xl font-bold leading-tight">{{ card()!.name }}</h2>
-                  <p class="text-sm text-base-content/70">{{ card()!.type }}</p>
+                  <p class="text-sm text-base-content/70">
+                    {{ card()!.type }}
+                    @if (card()!.attribute) {
+                      · {{ card()!.attribute }}
+                    }
+                    @if (card()!.race) {
+                      · {{ card()!.race }}
+                    }
+                  </p>
+                  <div class="flex flex-wrap gap-2 text-xs">
+                    <span class="badge badge-outline">ID {{ card()!.id }}</span>
+                    @if (res.tcgDate) {
+                      <span class="badge badge-outline">TCG {{ res.tcgDate }}</span>
+                    }
+                    @if (card()!.archetype) {
+                      <a
+                        class="badge badge-primary"
+                        routerLink="/search"
+                        [queryParams]="{ q: '', archetype: card()!.archetype }"
+                        >{{ card()!.archetype }} ↗</a
+                      >
+                    }
+                  </div>
                 </div>
 
                 <div
@@ -94,6 +118,15 @@ import { NativeCardMetadataComponent } from '../../shared/ui/native-card-metadat
                   />
                 </div>
 
+                <a
+                  class="btn btn-sm btn-outline btn-primary mr-2"
+                  routerLink="/adaptive-lab"
+                  [queryParams]="{ seed: card()!.id }"
+                  >{{
+                    i18n.lang() === 'it' ? 'Parti da questa carta' : 'Build from this card'
+                  }}
+                  ↗</a
+                >
                 <app-add-to-decklist-btn
                   variant="labeled"
                   [payload]="deckPayload()"
@@ -108,6 +141,15 @@ import { NativeCardMetadataComponent } from '../../shared/ui/native-card-metadat
                   >
                     {{ 'result.effect' | translate }}
                   </h3>
+                  @if (card()!.local_catalog) {
+                    <p class="text-xs text-base-content/65 mb-2">
+                      {{
+                        i18n.lang() === 'it'
+                          ? 'Catalogo locale · testo EN; edizioni e dati live non disponibili.'
+                          : 'Local catalog · EN effect text; live printings unavailable.'
+                      }}
+                    </p>
+                  }
                   <p class="text-base leading-relaxed whitespace-pre-line text-base-content/90">
                     {{ card()!.desc }}
                   </p>
@@ -115,6 +157,26 @@ import { NativeCardMetadataComponent } from '../../shared/ui/native-card-metadat
               }
 
               <app-native-card-metadata [cardId]="card()!.id" [archetype]="card()!.archetype" />
+              @if (card()!.card_sets?.length) {
+                <details class="rounded-lg border border-base-300/80 bg-base-200/20 p-3">
+                  <summary class="text-sm font-semibold cursor-pointer">
+                    {{ i18n.lang() === 'it' ? 'Edizioni e rarità' : 'Printings and rarities' }} ·
+                    {{ card()!.card_sets!.length }}
+                  </summary>
+                  <ul class="mt-3 space-y-2">
+                    @for (print of card()!.card_sets; track $index) {
+                      <li
+                        class="flex flex-wrap items-center justify-between gap-2 text-xs border-t border-base-300 pt-2"
+                      >
+                        <span>{{ print.set_name }}</span
+                        ><span class="text-base-content/65"
+                          >{{ print.set_code }} · {{ print.set_rarity }}</span
+                        >
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
               <details class="rounded-lg border border-base-300/80 bg-base-200/20 group">
                 <summary
                   class="cursor-pointer px-4 py-3 text-sm font-semibold text-base-content/80 list-none flex items-center justify-between"

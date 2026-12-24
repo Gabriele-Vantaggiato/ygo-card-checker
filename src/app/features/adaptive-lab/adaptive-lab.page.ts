@@ -11,6 +11,9 @@ import {
   nativeMarkers,
   nativeRouteLabel,
 } from '../../core/duel-lab/native-planner';
+import { darkMagicianDirectRate } from '../../core/duel-lab/anchor-diagnostics';
+import { planAnchor } from '../../core/duel-lab/anchor-planner';
+import { normalizedSeedName, observedMonsterGoal } from '../../core/duel-lab/protocol-analysis';
 import { ProtocolCatalogService } from '../../core/duel-lab/protocol-catalog.service';
 import { duelBridgeUrl } from '../../core/duel-lab/bridge-endpoint';
 import {
@@ -138,6 +141,7 @@ export class AdaptiveLabPage {
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
   readonly catalog = signal<ReadonlyMap<number, LabCard>>(new Map());
+  readonly aliases = signal<Readonly<Record<string, string>>>({});
   readonly profiles = signal<ReadonlyMap<number, SemanticCardProfile>>(new Map());
   readonly corpus = signal<ReferenceDeck[]>([]);
   readonly localRefs = signal<ReferenceDeck[]>([]);
@@ -166,6 +170,7 @@ export class AdaptiveLabPage {
   readonly goalCard = computed(() =>
     this.seedGoal() !== null ? this.catalog().get(this.seedGoal()!) : undefined,
   );
+  readonly observableGoal = computed(() => observedMonsterGoal(this.goalCard()));
   readonly goalRequirement = computed(() => summonRequirement(this.goalCard()));
   materialLabel(card: LabCard): string {
     return (
@@ -181,6 +186,11 @@ export class AdaptiveLabPage {
           directRank4Blueprint(goal, this.catalog()) ??
           nativeBlueprint(goal, this.catalog()))
       : null;
+  });
+  readonly generalPlan = computed(() => {
+    const goal = this.goalCard();
+    if (!goal || this.goalBlueprint() || this.bujinPlan()) return null;
+    return planAnchor(goal, this.catalog(), this.profiles(), this.corpus());
   });
   readonly anchor = signal<number | null>(null);
   readonly query = signal('');
@@ -271,6 +281,12 @@ export class AdaptiveLabPage {
   readonly trials = signal(1500);
   readonly handSize = signal(6);
   readonly samples = signal<Comparison | null>(null);
+  readonly directDarkMagician = computed(() => {
+    const r = this.samples()?.draft;
+    return this.seedGoal() === 46986414 && r
+      ? darkMagicianDirectRate(this.draft(), r.seed, r.trials, r.handSize)
+      : null;
+  });
   readonly undoStack = signal<LabDeck[]>([]);
   readonly feedback = signal('');
   readonly opponentChoice = signal('');
@@ -379,10 +395,28 @@ export class AdaptiveLabPage {
   readonly baseRows = computed(() => this.rows(this.base()));
   readonly mainRows = computed(() => this.cards().filter((r) => r.section === 'main'));
   readonly searchCards = computed(() => {
-    const q = this.query().trim().toLowerCase();
+    const q = normalizedSeedName(this.query());
     if (q.length < 2) return [];
     return [...this.catalog().values()]
-      .filter((c) => c.name.toLowerCase().includes(q) || String(c.id) === q)
+      .filter(
+        (c) =>
+          normalizedSeedName(c.name).includes(q) ||
+          normalizedSeedName(this.aliases()[c.id] ?? '').includes(q) ||
+          String(c.id) === q,
+      )
+      .sort(
+        (a, b) =>
+          Number(
+            normalizedSeedName(b.name) === q ||
+              normalizedSeedName(this.aliases()[b.id] ?? '') === q ||
+              String(b.id) === q,
+          ) -
+          Number(
+            normalizedSeedName(a.name) === q ||
+              normalizedSeedName(this.aliases()[a.id] ?? '') === q ||
+              String(a.id) === q,
+          ),
+      )
       .slice(0, 12);
   });
   readonly rawSuggestions = computed(() =>
@@ -557,6 +591,7 @@ export class AdaptiveLabPage {
       const data = await this.sharedCatalog.load();
       if (this.destroy.destroyed) return;
       this.catalog.set(data.cards);
+      this.aliases.set(data.aliases ?? {});
       this.profiles.set(data.profiles);
       this.corpus.set([...data.opponents]);
       this.dataReady.set(true);
@@ -636,8 +671,10 @@ export class AdaptiveLabPage {
         directRank4Blueprint(card, this.catalog()) ??
         nativeBlueprint(card, this.catalog()),
       bujin = bujinBlueprint(card, this.catalog());
-    const d = plan?.deck ?? bujin ?? EMPTY_DECK();
-    if (!plan && !bujin) d[card.isExtraDeck ? 'extra' : 'main'] = [card.id];
+    const generic =
+      !plan && !bujin ? planAnchor(card, this.catalog(), this.profiles(), this.corpus()) : null;
+    const d = plan?.deck ?? bujin ?? generic?.deck ?? EMPTY_DECK();
+    if (!plan && !bujin && !generic?.deck) d[card.isExtraDeck ? 'extra' : 'main'] = [card.id];
     this.setBaseline(d, bujin ? 'Bujin · Cycle Lab' : card.name);
     this.seedGoal.set(card.id);
     this.anchor.set(card.id);
@@ -646,7 +683,16 @@ export class AdaptiveLabPage {
     this.poolMode.set('synergy');
     this.resetFilters();
     this.workspaceTab.set('build');
-    if (plan || bujin) {
+    if (generic?.deck) {
+      this.manualMarkers.set(generic.markers.filter((id) => d.main.includes(id)));
+      this.feedback.set(
+        this.t(
+          `Prototipo ${d.main.length} carte, legalità HAT verificata; efficacia da testare.`,
+          `Prototype ${d.main.length} cards, HAT legality checked; effectiveness needs testing.`,
+        ),
+      );
+      this.sample();
+    } else if (plan || bujin) {
       this.manualMarkers.set(
         (bujin
           ? BUJIN_MARKERS
@@ -1131,6 +1177,13 @@ export class AdaptiveLabPage {
     } else if (seed) {
       const c = this.catalog().get(Number(seed));
       if (c) this.startSeed(c);
+      else
+        this.feedback.set(
+          this.t(
+            'Carta assente o non legale in HAT. Nessun prototipo generato.',
+            'Card unavailable or illegal in HAT. No prototype generated.',
+          ),
+        );
     }
   }
   openProtocolStudio(arena = false) {
@@ -1295,8 +1348,8 @@ export class AdaptiveLabPage {
       deck = cloneDeck(this.draft()),
       seed = Number(this.seed()) >>> 0;
     const profile = this.effectiveProfile(),
-      goalId = this.seedGoal(),
-      goalPolicy = this.goalPolicy(),
+      goalId = this.observableGoal(),
+      goalPolicy = goalId !== null && this.goalPolicy(),
       games = 6;
     const options = this.evolutionResults()
       .slice(0, 3)
@@ -1531,8 +1584,8 @@ export class AdaptiveLabPage {
     this.duelReports.set(null);
     this.duelError.set('');
     const profile = this.effectiveProfile(),
-      goalId = this.seedGoal(),
-      goalPolicy = this.goalPolicy();
+      goalId = this.observableGoal(),
+      goalPolicy = goalId !== null && this.goalPolicy();
     const run = async (deck: LabDeck) => {
       const response = await fetch(LOOPBACK + '/simulate', {
         method: 'POST',

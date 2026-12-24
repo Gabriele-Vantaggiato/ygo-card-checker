@@ -16,6 +16,8 @@ import {
 } from './deck-engine';
 import { summonRequirement, requirementLabel } from './summon-requirements';
 import { nativeBlueprint, nativeMarkers, nativeRouteLabel } from './native-planner';
+import { darkMagicianDirectRate } from './anchor-diagnostics';
+import { planAnchor, type AnchorPlan } from './anchor-planner';
 import { studyProtocol } from './effect-graph';
 import { bujinBlueprint, BUJIN_YAMATO, BUJIN_MARKERS, bujinMetrics } from './bujin-blueprint';
 import type { SemanticCardProfile } from '../../models/semantic-card.model';
@@ -25,6 +27,7 @@ export type ProtocolCatalog = {
   cards: ReadonlyMap<number, LabCard>;
   profiles: ReadonlyMap<number, SemanticCardProfile>;
   opponents: readonly ReferenceDeck[];
+  aliases?: Readonly<Record<string, string>>;
 };
 export type ProtocolRisk = {
   noMarker: number | null;
@@ -83,13 +86,25 @@ export interface ProtocolSnapshot {
   access: number | null;
   /** v2 uses Lua-indexed Xyz material requirements; old snapshots are not comparable. */
   accessModel?: 2;
+  planKind?: AnchorPlan['kind'];
+  planNotes?: string[];
+  planEnglishNotes?: string[];
+  directDarkMagician?: number | null;
   candidates: ProtocolCandidate[];
   matches: ProtocolMatch[];
+}
+/** CPU observes face-up own monster positions only. Spells/traps are deck anchors, not observed bosses. */
+export function observedMonsterGoal(goal: LabCard | undefined): number | null {
+  return goal && /Monster|Tuner/i.test(goal.type) ? goal.id : null;
 }
 export function normalizedSeedName(value: string): string {
   return value.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
-export function resolveGoal(value: string, catalog: ReadonlyMap<number, LabCard>): LabCard | null {
+export function resolveGoal(
+  value: string,
+  catalog: ReadonlyMap<number, LabCard>,
+  aliases: Readonly<Record<string, string>> = {},
+): LabCard | null {
   const name = normalizedSeedName(value);
   if (name === 'bujin' || name === 'bujin cycle') return catalog.get(BUJIN_YAMATO) ?? null;
   if (/^\d{1,10}$/.test(name)) return catalog.get(Number(name)) ?? null;
@@ -100,9 +115,15 @@ export function resolveGoal(value: string, catalog: ReadonlyMap<number, LabCard>
         new RegExp('^Number C' + number[1] + ':', 'i').test(c.name),
       ) ?? null
     );
-  const exact = [...catalog.values()].find((c) => normalizedSeedName(c.name) === name);
+  const exact = [...catalog.values()].find(
+    (c) => normalizedSeedName(c.name) === name || normalizedSeedName(aliases[c.id] ?? '') === name,
+  );
   if (exact) return exact;
-  const partial = [...catalog.values()].filter((c) => normalizedSeedName(c.name).includes(name));
+  const partial = [...catalog.values()].filter(
+    (c) =>
+      normalizedSeedName(c.name).includes(name) ||
+      normalizedSeedName(aliases[c.id] ?? '').includes(name),
+  );
   return name.length >= 4 && partial.length === 1 ? partial[0] : null;
 }
 export function deckFromSections(
@@ -216,6 +237,14 @@ export function buildProtocol(
     opts.handSize,
   );
   if (!report) throw Error('Simulazione Protocollo non valida (1–5000 mani).');
+  const plan = goal ? planAnchor(goal, data.cards, data.profiles, data.opponents) : null;
+  const samePlan =
+    !!plan?.deck &&
+    (['main', 'extra', 'side'] as const).every(
+      (section) =>
+        JSON.stringify([...d[section]].sort((a, b) => a - b)) ===
+        JSON.stringify([...plan.deck![section]].sort((a, b) => a - b)),
+    );
   const candidates = (['main', 'extra'] as const).flatMap((section) =>
     recommend(d, opts.goalId, data.cards, data.profiles, data.opponents, section, true, 6).map(
       (c) => ({ id: c.card.id, name: c.card.name, section, reasons: c.reasons }),
@@ -288,8 +317,31 @@ export function buildProtocol(
               english: r.english,
             })),
           ],
+    ...(plan
+      ? {
+          planKind: plan.kind,
+          planNotes: samePlan
+            ? plan.notes
+            : [
+                'Appunti sul prototipo di riferimento; la lista corrente è differente.',
+                ...plan.notes,
+              ],
+          planEnglishNotes: samePlan
+            ? plan.englishNotes
+            : [
+                'Notes refer to the reference prototype; the current list differs.',
+                ...plan.englishNotes,
+              ],
+        }
+      : {}),
+    ...(goal?.id === 46986414
+      ? { directDarkMagician: darkMagicianDirectRate(d, opts.seed, opts.trials, opts.handSize) }
+      : {}),
     accessModel: 2,
-    access: modeledGoalAccess(d, goal, data.cards, opts.seed, opts.trials, opts.handSize),
+    access:
+      !plan || plan.accessClaim === 'specialized-model'
+        ? modeledGoalAccess(d, goal, data.cards, opts.seed, opts.trials, opts.handSize)
+        : null,
     candidates,
     matches: [],
   };
@@ -324,6 +376,16 @@ export function isProtocolSnapshot(value: unknown): value is ProtocolSnapshot {
     (p.goalId === null ||
       (Number.isSafeInteger(p.goalId) && [...p.deck.main, ...p.deck.extra].includes(p.goalId))) &&
     (p.goalName === null || typeof p.goalName === 'string') &&
+    (p.planKind === undefined ||
+      ['specialized', 'reference', 'evidence', 'exploratory', 'unsupported'].includes(
+        p.planKind,
+      )) &&
+    (p.directDarkMagician === undefined || probability(p.directDarkMagician)) &&
+    (p.planNotes === undefined ||
+      (Array.isArray(p.planNotes) && p.planNotes.every((x) => typeof x === 'string'))) &&
+    (p.planEnglishNotes === undefined ||
+      (Array.isArray(p.planEnglishNotes) &&
+        p.planEnglishNotes.every((x) => typeof x === 'string'))) &&
     ids(p.markers, 60) &&
     p.markers.every((id) => p.deck.main.includes(id)) &&
     !!p.report &&

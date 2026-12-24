@@ -19,6 +19,11 @@ export const INTENT_EXAMPLES = [
       'Costruisci un deck HAT attorno a Bujin Yamato, analizza le debolezze, simula 1500 mani seed:64',
   },
   {
+    label: 'Adaptive · Mago Nero',
+    request:
+      'Costruisci un deck HAT attorno a "Mago Nero", analizza le debolezze, simula 1500 mani seed:64',
+  },
+  {
     label: 'Adaptive · C5',
     request:
       'Costruisci un deck HAT attorno a C5, analizza le debolezze, simula 1500 mani e 4 duelli seed:64',
@@ -128,7 +133,7 @@ export function interpretIntentAction(input: string): IntentAction {
   const command = fold(request).replace(/[.!?]+$/, '');
   // Recognise the explicit Adaptive/Protocol capability before generic deck creation and hand requests.
   const goalMatch =
-    /(?:attorno\s+(?:a|al)|intorno\s+(?:a|al)|around|(?:carta|goal|boss)\s*:)\s*(?:"([^"]+)"|([^,;.]+))/i.exec(
+    /(?:attorno\s+(?:a|al)|intorno\s+(?:a|al)|around|(?:carta|goal|boss)\s*:)\s*(?:"([^"]+)"|([^,;]+))/i.exec(
       request,
     );
   const wantsProtocol =
@@ -142,10 +147,13 @@ export function interpretIntentAction(input: string): IntentAction {
     )
       throw Error('Per ora Protocollo supporta solo il profilo HAT.');
     const goal = goalMatch
-      ? (goalMatch[1] ?? goalMatch[2])
-          .trim()
-          .replace(/\s+(?:senza|con|and|e)\s+.*$/i, '')
-          .trim()
+      ? (
+          goalMatch[1] ??
+          goalMatch[2]
+            .replace(/\s+(?:senza|without)\s+.*$/i, '')
+            .replace(/\s+(?:e|and)\s+(?:analizza|simula|analy[sz]e|simulate)\b.*$/i, '')
+            .replace(/[.!?]+$/, '')
+        ).trim()
       : null;
     const battle = /\b(\d{1,4})\s*(?:duelli|duels)\b/i.exec(request);
     if (battle && (+battle[1] < 2 || +battle[1] > 10 || +battle[1] % 2 !== 0))
