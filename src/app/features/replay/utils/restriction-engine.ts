@@ -7,13 +7,20 @@ import {
 } from '../../../models/replay-restriction.model';
 import { ParsedReplay, ReplayEvent } from '../../../models/replay.model';
 
-function affectsController(effect: RestrictionEffect, sourceController: number, target: number): boolean {
+function affectsController(
+  effect: RestrictionEffect,
+  sourceController: number,
+  target: number,
+): boolean {
   if (effect.scope === 'both') return true;
   if (effect.scope === 'controller') return target === sourceController;
   return target !== sourceController;
 }
 
-function clearEndOfTurnLocks(locks: ActiveRestriction[], endingTurnPlayer: number): ActiveRestriction[] {
+function clearEndOfTurnLocks(
+  locks: ActiveRestriction[],
+  endingTurnPlayer: number,
+): ActiveRestriction[] {
   return locks.filter((lock) => {
     if (lock.until !== 'end_of_turn') return true;
     // Duality-style: lock lasts for the turn of the controller who activated it.
@@ -109,7 +116,10 @@ export function buildRestrictionTrace(
       const entry = catalog.cards[String(event.code)];
       if (!entry) continue;
 
-      if (entry.blockedIf?.includes('special_summoned_this_turn') && ssThisTurn.has(event.controller)) {
+      if (
+        entry.blockedIf?.includes('special_summoned_this_turn') &&
+        ssThisTurn.has(event.controller)
+      ) {
         note(
           `T${turn}: ${entry.name} activated while controller had already Special Summoned (text usually forbids this — flag for review).`,
         );

@@ -132,7 +132,9 @@ async function main(): Promise<void> {
   db.exec(CARD_SCRIPTS_DDL);
 
   const hatById = hatScriptsById();
-  const cards = db.prepare('SELECT id, name, type, is_extra_deck FROM cards ORDER BY id').all() as CardRow[];
+  const cards = db
+    .prepare('SELECT id, name, type, is_extra_deck FROM cards ORDER BY id')
+    .all() as CardRow[];
 
   if (cards.length === 0) {
     db.close();

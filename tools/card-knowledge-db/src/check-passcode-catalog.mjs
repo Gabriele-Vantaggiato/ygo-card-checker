@@ -9,7 +9,10 @@ const typeRows = db
 
 const cat = JSON.parse(readFileSync('src/assets/data/passcode-catalog.json', 'utf8'));
 const catIds = new Set(cat.cards.map((c) => c.i));
-const missing = db.prepare('SELECT id, name, type FROM cards').all().filter((r) => !catIds.has(r.id));
+const missing = db
+  .prepare('SELECT id, name, type FROM cards')
+  .all()
+  .filter((r) => !catIds.has(r.id));
 const extra = cat.cards.filter((c) => !db.prepare('SELECT 1 FROM cards WHERE id = ?').get(c.i));
 
 const spellTypes = typeRows.filter((r) => /spell|trap/i.test(r.t));

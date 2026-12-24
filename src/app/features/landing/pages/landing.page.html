@@ -8,34 +8,45 @@
         <div class="lp-hero-inner">
           <div class="lp-hero-copy">
             <p class="lp-eyebrow">
-              <span class="lp-live-dot" aria-hidden="true"></span> {{ t('IL TUO PROSSIMO DUELLO INIZIA QUI', 'YOUR NEXT DUEL STARTS HERE') }}
+              <span class="lp-live-dot" aria-hidden="true"></span>
+              {{
+                t('ADAPTIVE DECK LAB · IL CUORE DI YGOCC', 'ADAPTIVE DECK LAB · THE HEART OF YGOCC')
+              }}
             </p>
             <h1 id="lp-title">
               <span class="lp-title-line"
-                ><span>{{ t('Risveglia', 'Awaken') }}</span></span
+                ><span>{{ t('Una carta.', 'One card.') }}</span></span
               ><span class="lp-title-line"
-                ><em>{{ t('il tuo duello.', 'your duel.') }}</em></span
+                ><em>{{ t('Infinite strategie.', 'Endless strategies.') }}</em></span
               >
             </h1>
             <p class="lp-lead">
               {{
                 t(
-                  'Le tue carte. Le tue scelte. Uno spazio per trasformarle nella tua prossima strategia.',
-                  'Your cards. Your choices. A space to turn them into your next strategy.'
+                  'Parti da una carta o dal tuo mazzo, scopri le sinergie, confronta varianti e verifica le tue mosse nel laboratorio HAT.',
+                  'Start from a card or your deck, discover synergies, compare variants and test your moves in the HAT lab.'
                 )
               }}
             </p>
             <div class="lp-actions">
-              <a routerLink="/decklist" class="lp-button lp-button-gold"
-                >{{ t('Entra in Deck Studio', 'Enter Deck Studio')
+              <a routerLink="/adaptive-lab" class="lp-button lp-button-gold"
+                >{{ t('Entra in Adaptive Deck Lab', 'Enter Adaptive Deck Lab')
                 }}<span aria-hidden="true">↗</span></a
               ><a href="#lp-deck" class="lp-text-link"
-                >{{ t('Esplora lo studio', 'Explore the studio')
+                >{{ t('Scopri il laboratorio', 'Discover the lab')
                 }}<span aria-hidden="true">↓</span></a
               >
             </div>
+            <nav
+              class="lp-feature-nav"
+              [attr.aria-label]="t('Accesso diretto agli strumenti', 'Direct access to tools')"
+            >
+              <a routerLink="/protocollo">Protocollo</a><a routerLink="/decklist">Deck Studio</a
+              ><a routerLink="/search">{{ t('Ricerca', 'Search') }}</a
+              ><a routerLink="/intent">Intent</a>
+            </nav>
             <p class="lp-hero-note">
-              YU-GI-OH! COMPANION <span aria-hidden="true">/</span>
+              YU-GI-OH! DECK LAB <span aria-hidden="true">/</span>
               {{ t('Nessun account necessario', 'No account needed') }}
             </p>
           </div>
@@ -116,7 +127,14 @@
       <span>{{ t('Ogni carta.', 'Every card.') }}</span
       ><em>{{ t('Una possibilità.', 'A possibility.') }}</em>
     </h2>
-    <p>{{ t('Prepara il mazzo, studia le carte e prova le tue strategie.', 'Build your deck, study cards and test your strategies.') }}</p>
+    <p>
+      {{
+        t(
+          'Prepara il mazzo, studia le carte e prova le tue strategie.',
+          'Build your deck, study cards and test your strategies.'
+        )
+      }}
+    </p>
     <div class="lp-marquee" aria-hidden="true">
       <div>
         STRATEGY ✦ SPELLS ✦ MONSTERS ✦ YOUR NEXT MOVE ✦ STRATEGY ✦ SPELLS ✦ MONSTERS ✦ YOUR NEXT
@@ -126,10 +144,10 @@
   </section>
 
   <nav class="lp-chapters" [attr.aria-label]="t('Esplora gli strumenti', 'Explore the tools')">
-    <a href="#lp-deck" data-chapter="lp-deck"><span>01</span> DECK</a>
+    <a href="#lp-deck" data-chapter="lp-deck"><span>01</span> ADAPTIVE</a>
     <a href="#lp-search" data-chapter="lp-search"><span>02</span> {{ t('RICERCA', 'SEARCH') }}</a>
-    <a href="#lp-flow" data-chapter="lp-flow"><span>03</span> FLOW</a>
-    <a href="#lp-overlay" data-chapter="lp-overlay"><span>04</span> OVERLAY</a>
+    <a href="#lp-protocol" data-chapter="lp-protocol"><span>03</span> PROTOCOLLO</a>
+    <a href="#lp-intent" data-chapter="lp-intent"><span>04</span> INTENT</a>
     <div class="lp-journey-track" aria-hidden="true"><span></span></div>
   </nav>
 
@@ -146,30 +164,66 @@
         <div class="lp-scene-layout">
           <div class="lp-scene-copy">
             <p class="lp-eyebrow">
-              <span class="lp-diamond" aria-hidden="true"></span> {{ t('COSTRUISCI IL TUO MAZZO', 'BUILD YOUR DECK') }}
+              <span class="lp-diamond" aria-hidden="true"></span>
+              {{ t('ADAPTIVE · LABORATORIO PRINCIPALE', 'ADAPTIVE · FLAGSHIP LAB') }}
             </p>
             <h2 id="lp-deck-title">
-              {{ t('Una strategia.', 'One strategy.') }}<br /><em>{{
-                t('Infinite possibilità.', 'Endless possibilities.')
+              {{ t('Costruisci.', 'Build.') }}<br /><em>{{
+                t('Testa. Evolvi.', 'Test. Evolve.')
               }}</em>
             </h2>
             <p>
               {{
                 t(
-                  'Dai forma alla tua strategia: Main, Extra e Side Deck. Importa la lista, scegli le carte e prova la tua prossima mano.',
-                  'Shape your strategy: Main, Extra and Side Deck. Import a list, choose your cards and test your next hand.'
+                  'Esplora il pool HAT e parti da una carta obiettivo o da una lista. Costruisci Main, Extra e Side, prova le mani con lo stesso seme e confronta le varianti.',
+                  'Explore the HAT card pool and start from a goal card or decklist. Build Main, Extra and Side, test hands using the same seed and compare variants.'
                 )
               }}
             </p>
             <ul class="lp-feature-list">
-              <li>{{ t('Importa ed esporta le tue liste', 'Import and export your lists') }}</li>
-              <li>{{ t('Tieni più mazzi a portata di mano', 'Keep multiple decks at hand') }}</li>
-              <li>{{ t('Passa dal deck alle mani di prova', 'Go from deck to test hands') }}</li>
+              <li>
+                {{
+                  t(
+                    'Motivi e filtri delle carte candidate',
+                    'Reasons and filters for candidate cards'
+                  )
+                }}
+              </li>
+              <li>
+                {{
+                  t(
+                    'Confronto riproducibile di mani e duelli CPU',
+                    'Reproducible hand tests and CPU duels'
+                  )
+                }}
+              </li>
+              <li>
+                {{
+                  t(
+                    'Esporta YDK/YDKE e salva nuove varianti',
+                    'Export YDK/YDKE and save new variants'
+                  )
+                }}
+              </li>
             </ul>
-            <a routerLink="/decklist" class="lp-button lp-button-outline"
-              >{{ t('Costruisci il tuo mazzo', 'Build your deck')
+            <a routerLink="/adaptive-lab" class="lp-button lp-button-gold"
+              >{{ t('Apri Adaptive Deck Lab', 'Open Adaptive Deck Lab')
               }}<span aria-hidden="true">↗</span></a
             >
+            <nav class="lp-feature-nav" [attr.aria-label]="t('Altri strumenti', 'More tools')">
+              <a routerLink="/decklist">{{
+                t('Apri solo Deck Studio', 'Open Deck Studio only')
+              }}</a>
+              <a routerLink="/intent">{{ t('Apri Intent Studio', 'Open Intent Studio') }}</a>
+            </nav>
+            <p class="lp-fine-print">
+              {{
+                t(
+                  'I duelli CPU richiedono il bridge locale; i risultati sono comparativi, non win rate da torneo.',
+                  'CPU duels need the local bridge; results are comparative, not tournament win rates.'
+                )
+              }}
+            </p>
           </div>
           <div
             class="lp-deck-visual"
@@ -241,7 +295,8 @@
         <div class="lp-scene-layout lp-layout-reverse">
           <div class="lp-scene-copy">
             <p class="lp-eyebrow">
-              <span class="lp-diamond" aria-hidden="true"></span> {{ t('RICERCA CARTE', 'CARD SEARCH') }}
+              <span class="lp-diamond" aria-hidden="true"></span>
+              {{ t('RICERCA CARTE', 'CARD SEARCH') }}
             </p>
             <h2 id="lp-search-title">
               {{ t('La conoscenza', 'Knowledge') }}<br /><em>{{
@@ -301,196 +356,48 @@
     </div>
   </section>
 
-  <section
-    id="lp-flow"
-    class="lp-scene lp-flow-scene"
-    data-scene
-    data-pin
-    aria-labelledby="lp-flow-title"
-  >
-    <div class="lp-pin">
-      <div class="lp-pin-content">
-        <div class="lp-scene-number lp-layer" aria-hidden="true">03</div>
-        <div class="lp-scene-layout">
-          <div class="lp-scene-copy">
-            <p class="lp-eyebrow">
-              <span class="lp-diamond" aria-hidden="true"></span> {{ t('STUDIA LE TUE MOSSE', 'STUDY YOUR MOVES') }}
-            </p>
-            <h2 id="lp-flow-title">
-              {{ t('Pensa una mossa', 'Think one move') }}<br /><em>{{
-                t('più avanti.', 'ahead.')
-              }}</em>
-            </h2>
-            <p>
-              {{
-                t(
-                  'Disegna le tue linee di gioco. Prepara una risposta alle interruzioni e allenati sulle decisioni, una mano alla volta.',
-                  'Map your lines of play. Prepare an answer to interruptions and practice your decisions, one hand at a time.'
-                )
-              }}
-            </p>
-            <ul class="lp-feature-list">
-              <li>
-                {{
-                  t(
-                    'Flow salvati e modelli da personalizzare',
-                    'Saved flows and customizable templates'
-                  )
-                }}
-              </li>
-              <li>
-                {{
-                  t(
-                    'Mani ripetibili per confrontare le scelte',
-                    'Repeatable hands to compare decisions'
-                  )
-                }}
-              </li>
-              <li>
-                {{
-                  t('Allenamento guidato sui tuoi percorsi', 'Guided practice through your lines')
-                }}
-              </li>
-            </ul>
-            <a routerLink="/flow" class="lp-button lp-button-outline"
-              >{{ t('Disegna il tuo Flow', 'Design your Flow')
-              }}<span aria-hidden="true">↗</span></a
-            >
-            <p class="lp-fine-print">
-              {{
-                t(
-                  'Uno spazio per studiare: le regole di gioco non sono validate automaticamente.',
-                  'A space to study: game rules are not automatically validated.'
-                )
-              }}
-            </p>
-          </div>
-          <div class="lp-flow-visual">
-            <div class="lp-flow-grid lp-layer" aria-hidden="true"></div>
-            <p class="lp-visual-label">
-              {{ t('ESEMPIO DI PERCORSO', 'EXAMPLE LINE OF PLAY') }}
-              <span aria-hidden="true">↳</span>
-            </p>
-            <div class="lp-flow-node lp-flow-starter lp-layer">
-              <span class="lp-node-symbol" aria-hidden="true">01</span>
-              <div>
-                <small>STARTER</small
-                ><strong>{{ t('La tua prima mossa', 'Your opening move') }}</strong>
-              </div>
-              <span class="lp-node-dot" aria-hidden="true"></span>
-            </div>
-            <div class="lp-flow-wire lp-wire-first" aria-hidden="true"></div>
-            <div class="lp-flow-node lp-flow-question lp-layer">
-              <span class="lp-question-diamond" aria-hidden="true">?</span
-              ><strong>{{ t('Il rivale ti interrompe?', 'Does your opponent interrupt?') }}</strong>
-            </div>
-            <div class="lp-flow-branches">
-              <div>
-                <div class="lp-flow-wire lp-wire-branch" aria-hidden="true"></div>
-                <span class="lp-branch-label">NO</span>
-                <div class="lp-flow-node lp-flow-plan-a lp-layer">
-                  <small>{{ t('PIANO A', 'PLAN A') }}</small
-                  ><strong>{{ t('Continua la linea', 'Continue your line') }}</strong>
-                </div>
-              </div>
-              <div>
-                <div class="lp-flow-wire lp-wire-branch" aria-hidden="true"></div>
-                <span class="lp-branch-label">{{ t('SÌ', 'YES') }}</span>
-                <div class="lp-flow-node lp-flow-plan-b lp-layer">
-                  <small>{{ t('PIANO B', 'PLAN B') }}</small
-                  ><strong>{{ t('Cambia percorso', 'Change your route') }}</strong>
-                </div>
-              </div>
-            </div>
-            <p class="lp-art-caption">
-              {{ t('IL PIANO MIGLIORE HA UN PIANO B.', 'THE BEST PLAN HAS A PLAN B.') }}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+  <section id="lp-protocol" class="lp-manifesto" data-scene aria-labelledby="lp-protocol-title">
+    <p class="lp-eyebrow">PROTOCOLLO STUDIO</p>
+    <h2 id="lp-protocol-title">
+      {{ t('Studia. Gioca.', 'Study. Play.') }} <em>{{ t('Riprova.', 'Try again.') }}</em>
+    </h2>
+    <p>
+      {{
+        t(
+          'Allena le mani deboli nell arena EDOPro, prova linee alternative con Time Lab e consulta gli esercizi dell archivio simulato.',
+          'Train weak hands in the EDOPro arena, test alternative lines with Time Lab and study the simulation archive.'
+        )
+      }}
+    </p>
+    <a class="lp-button lp-button-gold" routerLink="/protocollo">{{
+      t('Apri Protocollo', 'Open Protocollo')
+    }}</a>
+    <p class="lp-fine-print">
+      {{
+        t(
+          'Arena e archivio completo richiedono il bridge locale; i 768 esercizi funzionano anche senza.',
+          'Arena and full archive require the local bridge; 768 curated exercises work without it.'
+        )
+      }}
+    </p>
   </section>
-
-  <section
-    id="lp-overlay"
-    class="lp-scene lp-overlay-scene"
-    data-scene
-    data-pin
-    aria-labelledby="lp-overlay-title"
-  >
-    <div class="lp-pin">
-      <div class="lp-pin-content">
-        <div class="lp-scene-number lp-layer" aria-hidden="true">04</div>
-        <div class="lp-scene-layout lp-layout-reverse">
-          <div class="lp-scene-copy">
-            <p class="lp-eyebrow">
-              <span class="lp-diamond" aria-hidden="true"></span> {{ t('RICONOSCI LE CARTE', 'RECOGNIZE CARDS') }}
-            </p>
-            <h2 id="lp-overlay-title">
-              {{ t('Vista sul campo.', 'Seen on the field.') }}<br /><em>{{
-                t('Trovata nel database.', 'Found in the database.')
-              }}</em>
-            </h2>
-            <p>
-              {{
-                t(
-                  'Hai una carta davanti agli occhi? Parti da un’immagine o dalla cattura dello schermo, controlla il riconoscimento e apri i dettagli.',
-                  'Have a card in front of you? Start with an image or a screen capture, check the recognition and open its details.'
-                )
-              }}
-            </p>
-            <a routerLink="/overlay" class="lp-button lp-button-outline"
-              >{{ t('Apri Overlay', 'Open Overlay') }}<span aria-hidden="true">↗</span></a
-            >
-            <p class="lp-fine-print">
-              {{
-                t(
-                  'Il riconoscimento può richiedere una correzione manuale.',
-                  'Recognition may require a manual correction.'
-                )
-              }}
-            </p>
-          </div>
-          <div
-            class="lp-scan-visual"
-            role="img"
-            [attr.aria-label]="
-              t(
-                'Anteprima illustrativa: un fascio luminoso scorre sulla carta Drago Bianco Occhi Blu',
-                'Illustrative preview: a beam of light scans the Blue-Eyes White Dragon card'
-              )
-            "
-          >
-            <div class="lp-scan-orbit lp-layer" aria-hidden="true"></div>
-            <div class="lp-scan-frame lp-layer" aria-hidden="true">
-              <img
-                src="/assets/landing/89631139.jpg"
-                width="421"
-                height="614"
-                alt=""
-                loading="lazy"
-                decoding="async"
-              />
-              <i class="lp-scan-corner lp-corner-tl"></i><i class="lp-scan-corner lp-corner-tr"></i
-              ><i class="lp-scan-corner lp-corner-bl"></i
-              ><i class="lp-scan-corner lp-corner-br"></i>
-              <div class="lp-scan-beam"></div>
-            </div>
-            <div class="lp-scan-result lp-layer" aria-hidden="true">
-              <span class="lp-result-mark">↗</span>
-              <div>
-                <small>{{ t('ANTEPRIMA CARTA', 'CARD PREVIEW') }}</small
-                ><strong>{{ t('Drago Bianco Occhi Blu', 'Blue-Eyes White Dragon') }}</strong>
-              </div>
-              <span class="lp-scan-id">#89631139</span>
-            </div>
-            <p class="lp-art-caption" aria-hidden="true">
-              {{ t('DALL’IMMAGINE ALLA STRATEGIA.', 'FROM IMAGE TO STRATEGY.') }}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+  <section id="lp-intent" class="lp-manifesto" data-scene aria-labelledby="lp-intent-title">
+    <p class="lp-eyebrow">INTENT RUNTIME</p>
+    <h2 id="lp-intent-title">
+      {{ t('Dalla tua idea', 'From your idea') }}
+      <em>{{ t('al piano di gioco.', 'to a game plan.') }}</em>
+    </h2>
+    <p>
+      {{
+        t(
+          'Descrivi cosa vuoi ottenere. Componi una superficie di studio, trasferisci la lista in Adaptive e allena le situazioni in Protocollo.',
+          'Describe your goal. Compose a study workspace, transfer the deck to Adaptive and train situations in Protocollo.'
+        )
+      }}
+    </p>
+    <a class="lp-button lp-button-outline" routerLink="/intent">{{
+      t('Apri Intent Studio', 'Open Intent Studio')
+    }}</a>
   </section>
 
   <aside
@@ -505,16 +412,12 @@
       ><strong>{{ decks.activeDecklist().name }}</strong>
     </div>
     <a
-      routerLink="/flow"
-      [queryParams]="{ deckId: decks.activeDecklist().id, section: 'hands' }"
+      routerLink="/protocollo"
+      [queryParams]="{ deckId: decks.activeDecklist().id, tab: 'arena' }"
       class="lp-text-link"
       >{{ t('Prova una mano', 'Test a hand') }}<span aria-hidden="true">↗</span></a
     >
-    <a routerLink="/flow" [queryParams]="{ section: 'library' }" class="lp-text-link"
-      >{{ t('I tuoi Flow', 'Your Flows') }}
-      <span class="lp-count">{{ library.documents().length }}</span
-      ><span aria-hidden="true">↗</span></a
-    >
+    <a routerLink="/intent" class="lp-text-link">Intent Studio</a>
   </aside>
 
   <section class="lp-faq" data-scene aria-labelledby="lp-faq-title">
@@ -531,15 +434,19 @@
         <p>
           {{
             t(
-              'No. Puoi iniziare subito a cercare carte, costruire mazzi e preparare i tuoi Flow.',
-              'No. You can start searching cards, building decks and preparing your Flows right away.'
+              'No. Puoi iniziare subito a cercare carte, costruire mazzi e allenare le tue mani.',
+              'No. You can start searching cards, building decks and training your hands right away.'
             )
           }}
         </p>
       </details>
       <details>
         <summary>
-          {{ t('Dove vengono salvati mazzi e Flow?', 'Where are decks and Flows saved?')
+          {{
+            t(
+              'Dove vengono salvati mazzi e spazi Intent?',
+              'Where are decks and Intent workspaces saved?'
+            )
           }}<span aria-hidden="true">+</span>
         </summary>
         <p>
@@ -553,14 +460,14 @@
       </details>
       <details>
         <summary>
-          {{ t('Flow Studio gioca al posto mio?', 'Does Flow Studio play for me?')
+          {{ t('Protocollo gioca al posto mio?', 'Does Protocollo play for me?')
           }}<span aria-hidden="true">+</span>
         </summary>
         <p>
           {{
             t(
-              'Flow Studio ti aiuta a studiare e provare le tue decisioni. Non simula tutte le regole e non certifica la validità delle combo.',
-              'Flow Studio helps you study and practice your decisions. It does not simulate all game rules or certify combo legality.'
+              'Protocollo usa le mosse offerte da EDOPro. Il suggerimento è facoltativo e viene applicato solo su richiesta.',
+              'Protocollo uses moves offered by EDOPro. Hints are optional and applied only on request.'
             )
           }}
         </p>
@@ -575,8 +482,9 @@
     <h2 id="lp-finale-title">
       {{ t('La prossima mossa', 'The next move') }}<br /><em>{{ t('è tua.', 'is yours.') }}</em>
     </h2>
-    <a routerLink="/decklist" class="lp-button lp-button-gold"
-      >{{ t('Prepara il tuo duello', 'Prepare for your duel') }}<span aria-hidden="true">↗</span></a
+    <a routerLink="/adaptive-lab" class="lp-button lp-button-gold"
+      >{{ t('Apri Adaptive Deck Lab', 'Open Adaptive Deck Lab')
+      }}<span aria-hidden="true">↗</span></a
     >
     <p class="lp-fan-note">
       {{

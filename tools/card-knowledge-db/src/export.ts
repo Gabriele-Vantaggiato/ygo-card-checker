@@ -267,7 +267,9 @@ async function main(): Promise<void> {
   }>;
 
   const allCards = db
-    .prepare(`SELECT id, name, type, race, attribute, archetype, tcg_date, ban_tcg, level, atk, def, setcode_json, is_extra_deck FROM cards`)
+    .prepare(
+      `SELECT id, name, type, race, attribute, archetype, tcg_date, ban_tcg, level, atk, def, setcode_json, is_extra_deck FROM cards`,
+    )
     .all() as Array<{
     id: number;
     name: string;
@@ -530,7 +532,7 @@ async function main(): Promise<void> {
 
   const entries: Record<string, ExportedCardEntry> = {};
   const allCardIds = new Set<number>([
-    ...allCards.map(card => card.id),
+    ...allCards.map((card) => card.id),
     ...tagsByCard.keys(),
     ...rowsBySource.keys(),
     ...mentionsByCard.keys(),
@@ -563,7 +565,7 @@ async function main(): Promise<void> {
     generatedAt: new Date().toISOString(),
     cardCount: meta?.totalCards ?? Object.keys(entries).length,
     entries,
-    catalog: Object.fromEntries(allCards.map(card => [String(card.id), toRosterMember(card)])),
+    catalog: Object.fromEntries(allCards.map((card) => [String(card.id), toRosterMember(card)])),
     archetypes,
     seriesIndex,
     raceIndex,

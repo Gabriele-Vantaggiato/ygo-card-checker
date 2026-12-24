@@ -55,7 +55,9 @@ export class YdkeExportDialogComponent {
       <dialog class="modal modal-open" open>
         <div class="modal-box duel-modal max-w-2xl">
           <h3 class="font-bold text-lg">{{ 'decklist.ydke.importTitle' | translate }}</h3>
-          <p class="text-sm text-base-content/60 mt-1">{{ 'decklist.ydke.importHint' | translate }}</p>
+          <p class="text-sm text-base-content/60 mt-1">
+            {{ 'decklist.ydke.importHint' | translate }}
+          </p>
           <textarea
             class="textarea textarea-bordered w-full mt-4 font-mono text-sm leading-relaxed min-h-28"
             [ngModel]="draft()"

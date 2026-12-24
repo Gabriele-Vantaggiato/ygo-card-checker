@@ -1,13 +1,21 @@
 /// <reference lib="webworker" />
 import { env, pipeline } from '@huggingface/transformers';
-import { DECISION_MODEL, DECISION_REVISION, DecisionRequest, DecisionResponse } from './card-decision.model';
+import {
+  DECISION_MODEL,
+  DECISION_REVISION,
+  DecisionRequest,
+  DecisionResponse,
+} from './card-decision.model';
 
 env.allowLocalModels = false;
 env.backends.onnx.wasm!.numThreads = 1;
 env.backends.onnx.wasm!.wasmPaths = new URL('assets/onnx/', self.location.origin + '/').href;
-const extractor = () => pipeline('feature-extraction', DECISION_MODEL, {
-  revision: DECISION_REVISION, dtype: 'q8', device: 'wasm',
-});
+const extractor = () =>
+  pipeline('feature-extraction', DECISION_MODEL, {
+    revision: DECISION_REVISION,
+    dtype: 'q8',
+    device: 'wasm',
+  });
 let model: ReturnType<typeof extractor> | undefined;
 const cache = new Map<string, number[]>();
 const cancelled = new Set<number>();
@@ -26,7 +34,10 @@ async function embed(text: string): Promise<number[]> {
 }
 
 addEventListener('message', ({ data }: MessageEvent<DecisionRequest>) => {
-  if (data.kind === 'cancel') { cancelled.add(data.id); return; }
+  if (data.kind === 'cancel') {
+    cancelled.add(data.id);
+    return;
+  }
   // ONNX sessions and queues are bounded by the service. Never overlap inference.
   queue = queue.then(async () => {
     try {
@@ -44,6 +55,8 @@ addEventListener('message', ({ data }: MessageEvent<DecisionRequest>) => {
     } catch {
       model = undefined;
       if (!cancelled.has(data.id)) send({ kind: 'error', id: data.id });
-    } finally { cancelled.delete(data.id); }
+    } finally {
+      cancelled.delete(data.id);
+    }
   });
 });

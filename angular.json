@@ -14,13 +14,15 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
-            "polyfills": [
-              "zone.js"
-            ],
+            "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "webWorkerTsConfig": "tsconfig.worker.json",
             "assets": [
-              { "glob": "ort-wasm-simd-threaded*", "input": "node_modules/onnxruntime-web/dist", "output": "assets/onnx" },
+              {
+                "glob": "ort-wasm-simd-threaded*",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "assets/onnx"
+              },
               {
                 "glob": "**/*",
                 "input": "public"
@@ -41,9 +43,7 @@
                 "output": "assets/tesseract/core"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ],
+            "styles": ["src/styles.css"],
             "allowedCommonJsDependencies": [
               "tesseract.js",
               "regenerator-runtime",
@@ -105,10 +105,7 @@
         "test": {
           "builder": "@angular/build:karma",
           "options": {
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ],
+            "polyfills": ["zone.js", "zone.js/testing"],
             "tsConfig": "tsconfig.spec.json",
             "exclude": ["**/*.integration.spec.ts"],
             "assets": [
@@ -117,16 +114,18 @@
                 "input": "public"
               },
               { "glob": "**/*", "input": "src/test-fixtures", "output": "test-fixtures" },
-              { "glob": "ort-wasm-simd-threaded*", "input": "node_modules/onnxruntime-web/dist", "output": "assets/onnx" },
+              {
+                "glob": "ort-wasm-simd-threaded*",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "assets/onnx"
+              },
               {
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ]
+            "styles": ["src/styles.css"]
           }
         }
       }

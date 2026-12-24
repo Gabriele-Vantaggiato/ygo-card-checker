@@ -64,7 +64,9 @@ export function stapleBudgetShare(
  *  - archetype cards come from the consensus of similar decks;
  *  - if one group runs out of candidates the other fills the remaining slots.
  */
-export function selectStructuredSection<T extends StructuredSlot>(ctx: StructuredContext<T>): Array<StructuredPick<T>> {
+export function selectStructuredSection<T extends StructuredSlot>(
+  ctx: StructuredContext<T>,
+): Array<StructuredPick<T>> {
   const gap = Math.max(ctx.gap, 0);
   if (gap === 0) return [];
   const adjust = ctx.adjust ?? (() => 1);
@@ -76,7 +78,8 @@ export function selectStructuredSection<T extends StructuredSlot>(ctx: Structure
   const staplePool: Scored[] = [];
   const specificPool: Scored[] = [];
 
-  const cap = (cardId: number): number => Math.min(MAX_COPIES, ctx.maxCopies ? ctx.maxCopies(cardId) : MAX_COPIES);
+  const cap = (cardId: number): number =>
+    Math.min(MAX_COPIES, ctx.maxCopies ? ctx.maxCopies(cardId) : MAX_COPIES);
   for (const slot of ctx.slots) {
     if (slot.copy > cap(slot.cardId)) continue;
     const entry = ctx.staples.get(slot.cardId) ?? null;
@@ -88,18 +91,23 @@ export function selectStructuredSection<T extends StructuredSlot>(ctx: Structure
     for (let copy = have + 1; copy <= cap(cardId); copy++) {
       const fromDecks = consensus.get(`${cardId}:${copy}`);
       const formatShare = entry.copyShare[copy - 1] ?? 0;
-      const probability = STAPLE_FORMAT_WEIGHT * formatShare + (1 - STAPLE_FORMAT_WEIGHT) * (fromDecks?.probability ?? 0);
+      const probability =
+        STAPLE_FORMAT_WEIGHT * formatShare +
+        (1 - STAPLE_FORMAT_WEIGHT) * (fromDecks?.probability ?? 0);
       if (probability <= 0) continue;
       const slot = fromDecks ?? ctx.makeSlot(cardId, copy, probability);
       staplePool.push({ slot, score: probability * adjust(slot), staple: entry });
     }
   }
 
-  const byScore = (a: Scored, b: Scored): number => b.score - a.score || a.slot.copy - b.slot.copy || a.slot.cardId - b.slot.cardId;
+  const byScore = (a: Scored, b: Scored): number =>
+    b.score - a.score || a.slot.copy - b.slot.copy || a.slot.cardId - b.slot.cardId;
   staplePool.sort(byScore);
   specificPool.sort(byScore);
 
-  const stapleTarget = Math.round(stapleBudgetShare(ctx.matchedSections, ctx.weights, ctx.staples) * gap);
+  const stapleTarget = Math.round(
+    stapleBudgetShare(ctx.matchedSections, ctx.weights, ctx.staples) * gap,
+  );
   const picks: Array<StructuredPick<T>> = [];
   const taken = new Map<number, number>();
 

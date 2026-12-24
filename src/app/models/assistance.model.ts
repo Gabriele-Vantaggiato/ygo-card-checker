@@ -1,5 +1,12 @@
 import { EffectAction } from './effect-script.model';
-export type AssistanceZone = 'hand' | 'deck' | 'extra' | 'monsters' | 'spellTraps' | 'gy' | 'banish';
+export type AssistanceZone =
+  | 'hand'
+  | 'deck'
+  | 'extra'
+  | 'monsters'
+  | 'spellTraps'
+  | 'gy'
+  | 'banish';
 export type AssistanceBoard = Record<AssistanceZone, readonly number[]>;
 export interface AssistanceCandidate {
   sourceId: number;

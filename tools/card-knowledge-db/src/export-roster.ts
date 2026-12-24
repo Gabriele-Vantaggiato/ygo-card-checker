@@ -47,7 +47,9 @@ function imageSmallUrl(cardId: number): string {
 async function main(): Promise<void> {
   const db = openDatabase();
   const rows = db
-    .prepare('SELECT id, name, type, race, attribute, archetype, tcg_date, ban_tcg FROM cards ORDER BY id')
+    .prepare(
+      'SELECT id, name, type, race, attribute, archetype, tcg_date, ban_tcg FROM cards ORDER BY id',
+    )
     .all() as CardRow[];
   db.close();
 

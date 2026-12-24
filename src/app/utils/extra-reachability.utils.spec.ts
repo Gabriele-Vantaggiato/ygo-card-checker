@@ -1,8 +1,22 @@
 import { CardMeta, KIND } from './card-meta.utils';
 import { buildMonsterPool, isExtraReachable } from './extra-reachability.utils';
 
-const monster = (level: number, tuner = false): CardMeta => ({ roles: 0, kind: KIND.monster, level, tuner, flags: 0, archetype: 0 });
-const extra = (kind: number, level: number): CardMeta => ({ roles: 0, kind, level, tuner: false, flags: 0, archetype: 0 });
+const monster = (level: number, tuner = false): CardMeta => ({
+  roles: 0,
+  kind: KIND.monster,
+  level,
+  tuner,
+  flags: 0,
+  archetype: 0,
+});
+const extra = (kind: number, level: number): CardMeta => ({
+  roles: 0,
+  kind,
+  level,
+  tuner: false,
+  flags: 0,
+  archetype: 0,
+});
 
 describe('extra reachability', () => {
   const meta = new Map<number, CardMeta>([

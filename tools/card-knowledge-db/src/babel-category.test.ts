@@ -3,10 +3,14 @@ import { decodeCategoryTags, KNOWN_CATEGORY_BITS } from './babel-category';
 
 // Mystical Space Typhoon: real BabelCDB category = 2 (bit1) — now verified
 // (large-sample correlation confirmed bit1 is ALSO 'destroy', same as bit0).
-assert.deepEqual(decodeCategoryTags(2), [{ tag: 'category_destroy', confidence: KNOWN_CATEGORY_BITS.get(1)!.confidence }]);
+assert.deepEqual(decodeCategoryTags(2), [
+  { tag: 'category_destroy', confidence: KNOWN_CATEGORY_BITS.get(1)!.confidence },
+]);
 
 // Single verified bit, carrying its measured correlation purity as confidence.
-assert.deepEqual(decodeCategoryTags(1), [{ tag: 'category_destroy', confidence: KNOWN_CATEGORY_BITS.get(0)!.confidence }]);
+assert.deepEqual(decodeCategoryTags(1), [
+  { tag: 'category_destroy', confidence: KNOWN_CATEGORY_BITS.get(0)!.confidence },
+]);
 assert.deepEqual(decodeCategoryTags(1 << 20), [
   { tag: 'category_special_summon', confidence: KNOWN_CATEGORY_BITS.get(20)!.confidence },
 ]);

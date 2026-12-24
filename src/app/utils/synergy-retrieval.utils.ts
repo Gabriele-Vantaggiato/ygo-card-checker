@@ -73,7 +73,12 @@ const UBIQUITOUS_TAGS = new Set([
   'hard_opt',
 ]);
 
-const BROAD_PAIR_TRIGGERS = new Set(['special_summons', 'ss_from_hand', 'ss_from_deck', 'ss_from_gy']);
+const BROAD_PAIR_TRIGGERS = new Set([
+  'special_summons',
+  'ss_from_hand',
+  'ss_from_deck',
+  'ss_from_gy',
+]);
 
 /** Keep curated combo partners above alphabetical GY flood when scores tie. */
 export const GY_COMBO_STAPLES = new Set(
@@ -107,7 +112,9 @@ export function mechanicTagsFrom(cardTags: readonly string[]): Set<string> {
   return new Set(cardTags.filter((tag) => !FORMAT_TAG_PREFIXES.some((p) => tag.startsWith(p))));
 }
 
-export function buildCardRosterMap(index: CardKnowledgeIndex): Map<number, CardKnowledgeRosterMember> {
+export function buildCardRosterMap(
+  index: CardKnowledgeIndex,
+): Map<number, CardKnowledgeRosterMember> {
   const map = new Map<number, CardKnowledgeRosterMember>();
 
   const add = (member: CardKnowledgeRosterMember) => {
@@ -202,7 +209,10 @@ function sharesSeries(a: readonly string[], b: readonly string[]): boolean {
   const left = new Set(a.map((s) => s.toLowerCase()));
   return b.some((s) => left.has(s.toLowerCase()));
 }
-function sharedSeriesScore(sourceSeries: readonly string[], candidateSeries: readonly string[]): number {
+function sharedSeriesScore(
+  sourceSeries: readonly string[],
+  candidateSeries: readonly string[],
+): number {
   if (sourceSeries.length === 0 || candidateSeries.length === 0) {
     return 0;
   }
@@ -254,13 +264,29 @@ function computeRawSynergyScore(
 
   for (const pair of pairs) {
     if (sourceTags.has(pair.trigger) && candidateTags.has(pair.response)) {
-      const score = pairScore(pair.trigger, pair.response, pair.relation, false, df, total, sameSeries);
+      const score = pairScore(
+        pair.trigger,
+        pair.response,
+        pair.relation,
+        false,
+        df,
+        total,
+        sameSeries,
+      );
       if (score > best.score) {
         best = { score, relation: pair.relation, trigger: pair.trigger };
       }
     }
     if (includeReverse && candidateTags.has(pair.trigger) && sourceTags.has(pair.response)) {
-      const score = pairScore(pair.trigger, pair.response, pair.relation, true, df, total, sameSeries);
+      const score = pairScore(
+        pair.trigger,
+        pair.response,
+        pair.relation,
+        true,
+        df,
+        total,
+        sameSeries,
+      );
       if (score > best.score) {
         best = { score, relation: pair.relation, trigger: pair.response };
       }
@@ -279,7 +305,9 @@ function computeRawSynergyScore(
     const affinity =
       0.2 +
       Math.min(
-        specificShared.reduce((sum, tag) => sum + tagIdf(tag, df, total), 0) / specificShared.length / 6,
+        specificShared.reduce((sum, tag) => sum + tagIdf(tag, df, total), 0) /
+          specificShared.length /
+          6,
         0.35,
       );
     if (affinity > best.score) {
@@ -405,7 +433,11 @@ export function retrieveDatasetSynergies(
   const scored: CardKnowledgeRelated[] = [];
 
   for (const id of candidateIds) {
-    if (id === sourceId || excludeIds.has(id) || (options.acceptCandidate && !options.acceptCandidate(id))) {
+    if (
+      id === sourceId ||
+      excludeIds.has(id) ||
+      (options.acceptCandidate && !options.acceptCandidate(id))
+    ) {
       continue;
     }
 
@@ -467,12 +499,12 @@ export function retrieveDatasetSynergies(
     });
   }
 
-  return scored
-    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-    .slice(0, limit);
+  return scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, limit);
 }
 
-function mergePairs(index: CardKnowledgeIndex): Array<{ trigger: string; response: string; relation: string }> {
+function mergePairs(
+  index: CardKnowledgeIndex,
+): Array<{ trigger: string; response: string; relation: string }> {
   const merged = new Map<string, { trigger: string; response: string; relation: string }>();
   for (const pair of [...(index.mechanicSynergies ?? []), ...DATASET_SYNERGY_PAIRS]) {
     merged.set(`${pair.trigger}→${pair.response}`, pair);

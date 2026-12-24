@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 
 @Component({
@@ -22,7 +29,10 @@ export class SearchToolbarComponent {
 
   focusInput(): void {
     const input = this.queryInput()?.nativeElement;
-    input?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+    input?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'nearest',
+    });
     input?.focus({ preventScroll: true });
   }
 

@@ -16,11 +16,15 @@ async function main(): Promise<void> {
 
   const cards = (db.prepare('SELECT COUNT(*) AS c FROM cards').get() as { c: number }).c;
   const archetypes = (
-    db.prepare('SELECT COUNT(DISTINCT archetype) AS c FROM cards WHERE archetype IS NOT NULL').get() as {
+    db
+      .prepare('SELECT COUNT(DISTINCT archetype) AS c FROM cards WHERE archetype IS NOT NULL')
+      .get() as {
       c: number;
     }
   ).c;
-  const extraDeck = (db.prepare('SELECT COUNT(*) AS c FROM cards WHERE is_extra_deck = 1').get() as { c: number }).c;
+  const extraDeck = (
+    db.prepare('SELECT COUNT(*) AS c FROM cards WHERE is_extra_deck = 1').get() as { c: number }
+  ).c;
   const tags = countTags(db);
   const relations = countRelations(db);
   const effects = countEffects(db);
@@ -33,7 +37,9 @@ async function main(): Promise<void> {
     .all() as Array<{ tag: string; c: number }>;
 
   const topEffects = db
-    .prepare(`SELECT effect_kind, COUNT(*) AS c FROM card_effects GROUP BY effect_kind ORDER BY c DESC LIMIT 10`)
+    .prepare(
+      `SELECT effect_kind, COUNT(*) AS c FROM card_effects GROUP BY effect_kind ORDER BY c DESC LIMIT 10`,
+    )
     .all() as Array<{ effect_kind: string; c: number }>;
 
   db.close();

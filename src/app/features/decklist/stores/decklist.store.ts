@@ -16,7 +16,12 @@ import { DeckSyncService } from '../../../services/deck-sync.service';
 import { CardLegalityFacade } from '../../../services/card-legality.facade';
 import { I18nService, Lang } from '../../../services/i18n.service';
 import { YgoApiService } from '../../../services/ygo-api.service';
-import { YdkeService, YdkeSections, passcodesToQuantityMap, resolveDeckSection } from '../../../services/ydke.service';
+import {
+  YdkeService,
+  YdkeSections,
+  passcodesToQuantityMap,
+  resolveDeckSection,
+} from '../../../services/ydke.service';
 import {
   TextDeckLine,
   TextDeckSections,
@@ -101,12 +106,23 @@ export class DecklistStore {
 
   createDecklist(name?: string): string {
     const deck = this.decklistService.createDecklist(
-      name?.trim() || this.i18n.t('decklist.defaultName', { n: `${this.storage().decklists.length + 1}` }),
+      name?.trim() ||
+        this.i18n.t('decklist.defaultName', { n: `${this.storage().decklists.length + 1}` }),
     );
     this.patchStorage((s) => ({
       activeId: deck.id,
       decklists: [deck, ...s.decklists],
     }));
+    return deck.id;
+  }
+
+  /** Deliberately save an independently validated lab variant without mutating its source. */
+  createDecklistFromCards(name: string, cards: readonly DecklistCard[]): string {
+    const deck = {
+      ...this.decklistService.createDecklist(name.trim()),
+      cards: cards.map((c) => ({ ...c })),
+    };
+    this.patchStorage((s) => ({ activeId: deck.id, decklists: [deck, ...s.decklists] }));
     return deck.id;
   }
 
@@ -143,7 +159,9 @@ export class DecklistStore {
     this.patchStorage((s) => {
       const decklists = s.decklists.filter((d) => d.id !== deckId);
       if (decklists.length === 0) {
-        const deck = this.decklistService.createDecklist(this.i18n.t('decklist.defaultName', { n: '1' }));
+        const deck = this.decklistService.createDecklist(
+          this.i18n.t('decklist.defaultName', { n: '1' }),
+        );
         return { activeId: deck.id, decklists: [deck] };
       }
       const activeId = s.activeId === deckId ? decklists[0]!.id : s.activeId;
@@ -221,9 +239,7 @@ export class DecklistStore {
     if (card.quantity >= max) {
       return;
     }
-    this.replaceDeck(
-      this.decklistService.setCardQuantity(deck, cardId, card.quantity + 1, max),
-    );
+    this.replaceDeck(this.decklistService.setCardQuantity(deck, cardId, card.quantity + 1, max));
   }
 
   decrementCard(cardId: number, banlistStatus: BanlistStatus | null = null): void {
@@ -236,9 +252,7 @@ export class DecklistStore {
       return;
     }
     const max = maxCopiesForStatus(banlistStatus ?? card.banlistStatus);
-    this.replaceDeck(
-      this.decklistService.setCardQuantity(deck, cardId, card.quantity - 1, max),
-    );
+    this.replaceDeck(this.decklistService.setCardQuantity(deck, cardId, card.quantity - 1, max));
   }
 
   totalCardsForDeck(deckId: string): number {
@@ -346,7 +360,11 @@ export class DecklistStore {
     return activeId ? this.quantityInDeck(activeId, cardId) : 0;
   }
 
-  remainingCopies(deckId: string, cardId: number, banlistStatus: BanlistStatus | null | undefined): number {
+  remainingCopies(
+    deckId: string,
+    cardId: number,
+    banlistStatus: BanlistStatus | null | undefined,
+  ): number {
     const max = maxCopiesForStatus(banlistStatus);
     return Math.max(0, max - this.quantityInDeck(deckId, cardId));
   }
@@ -355,7 +373,11 @@ export class DecklistStore {
     return maxCopiesForStatus(banlistStatus);
   }
 
-  canAddToDeck(deckId: string, cardId: number, banlistStatus: BanlistStatus | null | undefined): boolean {
+  canAddToDeck(
+    deckId: string,
+    cardId: number,
+    banlistStatus: BanlistStatus | null | undefined,
+  ): boolean {
     return this.remainingCopies(deckId, cardId, banlistStatus) > 0;
   }
 
@@ -448,14 +470,16 @@ export class DecklistStore {
 
     return forkJoin(
       lines.map((line) =>
-        this.ygoApi.resolveCardByName$(line.name, primaryLang).pipe(
-          map((card) => ({ line, card })),
-        ),
+        this.ygoApi
+          .resolveCardByName$(line.name, primaryLang)
+          .pipe(map((card) => ({ line, card }))),
       ),
     ).pipe(
       switchMap((resolved) => {
         const unresolved = resolved.filter((item) => !item.card).map((item) => item.line.name);
-        const matched = resolved.filter((item): item is { line: TextDeckLine; card: YgoCard } => !!item.card);
+        const matched = resolved.filter(
+          (item): item is { line: TextDeckLine; card: YgoCard } => !!item.card,
+        );
         if (matched.length === 0) {
           return of({
             ok: false,
@@ -547,24 +571,42 @@ export class DecklistStore {
       { section: 'side', quantities: passcodesToQuantityMap(sections.side) },
     ];
 
-    const uniqueIds = [
-      ...new Set(sectionEntries.flatMap((entry) => [...entry.quantities.keys()])),
-    ];
+    const uniqueIds = [...new Set(sectionEntries.flatMap((entry) => [...entry.quantities.keys()]))];
 
     return this.ygoApi.getCardsByIds$(uniqueIds, 'en').pipe(
       switchMap((cards) => {
         const cardById = new Map(cards.map((card) => [card.id, card]));
-        if (options.preserveSource && uniqueIds.some(id => !cardById.has(id))) {
-          return of({ ok: false, total: 0, unique: 0, errorKey: 'decklist.feedback.ydkeResolveFailed' });
+        if (options.preserveSource && uniqueIds.some((id) => !cardById.has(id))) {
+          return of({
+            ok: false,
+            total: 0,
+            unique: 0,
+            errorKey: 'decklist.feedback.ydkeResolveFailed',
+          });
         }
         if (cards.length === 0) {
-          return of({ ok: false, total: 0, unique: 0, errorKey: 'decklist.feedback.ydkeResolveFailed' });
+          return of({
+            ok: false,
+            total: 0,
+            unique: 0,
+            errorKey: 'decklist.feedback.ydkeResolveFailed',
+          });
         }
         return this.cardLegality.evaluateMany$(cards, format).pipe(
           map((legality) => {
-            const imported = this.buildImportedCards(sectionEntries, cardById, legality, options.preserveSource);
+            const imported = this.buildImportedCards(
+              sectionEntries,
+              cardById,
+              legality,
+              options.preserveSource,
+            );
             if (imported.length === 0) {
-              return { ok: false, total: 0, unique: 0, errorKey: 'decklist.feedback.ydkeResolveFailed' };
+              return {
+                ok: false,
+                total: 0,
+                unique: 0,
+                errorKey: 'decklist.feedback.ydkeResolveFailed',
+              };
             }
 
             const updated = replace
@@ -581,7 +623,9 @@ export class DecklistStore {
           }),
         );
       }),
-      catchError(() => of({ ok: false, total: 0, unique: 0, errorKey: 'decklist.feedback.ydkeResolveFailed' })),
+      catchError(() =>
+        of({ ok: false, total: 0, unique: 0, errorKey: 'decklist.feedback.ydkeResolveFailed' }),
+      ),
     );
   }
 
@@ -738,7 +782,9 @@ export class DecklistStore {
   }
 
   private bootstrapDefaultDecklist(): void {
-    const deck = this.decklistService.createDecklist(this.i18n.t('decklist.defaultName', { n: '1' }));
+    const deck = this.decklistService.createDecklist(
+      this.i18n.t('decklist.defaultName', { n: '1' }),
+    );
     this.storage.set({ activeId: deck.id, decklists: [deck] });
     this.persist();
   }

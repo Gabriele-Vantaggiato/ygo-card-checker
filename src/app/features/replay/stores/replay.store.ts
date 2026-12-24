@@ -6,11 +6,7 @@ import { ComboWizardService } from '../../ygo-flow/services/combo-wizard.service
 import { ReplayLineMemoryService } from '../../../services/replay-line-memory.service';
 import { compareLine, openingLine } from '../../../utils/replay-lines';
 import { FlowCard } from '../../../models/ygo-flow.model';
-import {
-  ReplayAnalysis,
-  ReplayDeckAdvice,
-  ReplaySlot,
-} from '../../../models/replay.model';
+import { ReplayAnalysis, ReplayDeckAdvice, ReplaySlot } from '../../../models/replay.model';
 import { ReplayCoachBrief } from '../../../models/replay-restriction.model';
 import { PasscodeCatalogService } from '../../../services/passcode-catalog.service';
 import { ReplayRestrictionCatalogService } from '../../../services/replay-restriction-catalog.service';
@@ -42,12 +38,18 @@ export class ReplayStore {
   private readonly i18n = inject(I18nService);
 
   readonly selectedDeck = signal<Decklist | null>(null);
-  setDeck(deck: Decklist | null): void { this.clearResults(); this.selectedDeck.set(deck ? structuredClone(deck) : null); }
+  setDeck(deck: Decklist | null): void {
+    this.clearResults();
+    this.selectedDeck.set(deck ? structuredClone(deck) : null);
+  }
   private analysisRun = 0;
   private coachRun = 0;
   readonly observedLines = this.lineMemory.observations;
   readonly historyEntries = this.lineMemory.historyEntries;
-  clearLearning(): void { this.lineMemory.clear(); this.clearResults(); }
+  clearLearning(): void {
+    this.lineMemory.clear();
+    this.clearResults();
+  }
 
   readonly deckAdviceEnabled = signal(false);
   readonly geminiEnabled = signal(false);
@@ -82,7 +84,11 @@ export class ReplayStore {
 
   setGeminiEnabled(enabled: boolean): void {
     this.geminiEnabled.set(enabled);
-    if (!enabled) { this.coachRun++; this.coachBusy.set(false); this.coachText.set(null); }
+    if (!enabled) {
+      this.coachRun++;
+      this.coachBusy.set(false);
+      this.coachText.set(null);
+    }
     this.coachErrorKey.set(null);
   }
 
@@ -105,8 +111,10 @@ export class ReplayStore {
   }
 
   clearResults(): void {
-    this.analysisRun++; this.coachRun++;
-    this.busy.set(false); this.coachBusy.set(false);
+    this.analysisRun++;
+    this.coachRun++;
+    this.busy.set(false);
+    this.coachBusy.set(false);
     this.analyses.set([]);
     this.deckAdvice.set(null);
     this.coachBrief.set(null);
@@ -131,7 +139,8 @@ export class ReplayStore {
     if (this.busy() || !this.canAnalyze()) return;
 
     const run = ++this.analysisRun;
-    this.coachRun++; this.coachBusy.set(false);
+    this.coachRun++;
+    this.coachBusy.set(false);
     this.busy.set(true);
     this.formErrorKey.set(null);
     this.analyses.set([]);
@@ -161,8 +170,11 @@ export class ReplayStore {
       for (const file of files) {
         const replay = await this.parser.parseFile(file);
         const selected = this.selectedDeck();
-        const associated = selected ? associateReplayDeck(replay,selected) : replay;
-        if (!associated) { if (run === this.analysisRun) this.formErrorKey.set('replay.flow.deckMismatch'); return; }
+        const associated = selected ? associateReplayDeck(replay, selected) : replay;
+        if (!associated) {
+          if (run === this.analysisRun) this.formErrorKey.set('replay.flow.deckMismatch');
+          return;
+        }
         parsed.push(associated);
         if (run !== this.analysisRun) return;
       }
@@ -180,20 +192,39 @@ export class ReplayStore {
         const base = analyzeReplay(p);
         const restrictionTrace = buildRestrictionTrace(p, restrictionCatalog, this.resolveName);
         const opening = openingLine(p);
-        const toCards = (codes: readonly number[]): FlowCard[] => codes.map((code, i) => ({
-          uid: `${code}-${i}`, passcode: code, name: this.resolveName(code), type: this.catalog.get(code)?.t ?? '',
-          desc: '', imageSmall: '', image: '', role: 'untagged',
-        }));
-        const deck = p.decks ? { main: toCards(p.decks.focus.main), extra: toCards(p.decks.focus.extra), side: [] } : undefined;
-        const recommended = opening ? this.wizard.recommendReplayLine(opening, toCards(opening.openingHand), deck) : null;
-        const lineComparisons = opening && recommended
-          ? [compareLine(p, opening, recommended.actions, restrictionTrace, recommended.games)] : [];
+        const toCards = (codes: readonly number[]): FlowCard[] =>
+          codes.map((code, i) => ({
+            uid: `${code}-${i}`,
+            passcode: code,
+            name: this.resolveName(code),
+            type: this.catalog.get(code)?.t ?? '',
+            desc: '',
+            imageSmall: '',
+            image: '',
+            role: 'untagged',
+          }));
+        const deck = p.decks
+          ? { main: toCards(p.decks.focus.main), extra: toCards(p.decks.focus.extra), side: [] }
+          : undefined;
+        const recommended = opening
+          ? this.wizard.recommendReplayLine(opening, toCards(opening.openingHand), deck)
+          : null;
+        const lineComparisons =
+          opening && recommended
+            ? [compareLine(p, opening, recommended.actions, restrictionTrace, recommended.games)]
+            : [];
         for (const comparison of lineComparisons) {
-          if (comparison.status === 'deviation') base.findings.push({
-            kind: 'suboptimal_line', severity: 'info',
-            titleKey: 'replay.findings.suboptimalLine.title', detailKey: comparison.evidenceGames ? 'replay.findings.suboptimalLine.detail' : 'replay.findings.suboptimalLine.curated',
-            count: comparison.evidenceGames, meta: { turn: comparison.turn, games: comparison.evidenceGames },
-          });
+          if (comparison.status === 'deviation')
+            base.findings.push({
+              kind: 'suboptimal_line',
+              severity: 'info',
+              titleKey: 'replay.findings.suboptimalLine.title',
+              detailKey: comparison.evidenceGames
+                ? 'replay.findings.suboptimalLine.detail'
+                : 'replay.findings.suboptimalLine.curated',
+              count: comparison.evidenceGames,
+              meta: { turn: comparison.turn, games: comparison.evidenceGames },
+            });
         }
         return { ...base, restrictionTrace, lineComparisons };
       });
@@ -204,7 +235,12 @@ export class ReplayStore {
       const primary = analyses[0];
       if (primary?.restrictionTrace) {
         this.coachBrief.set(
-          buildReplayCoachBrief(primary, primary.restrictionTrace, this.resolveName, [...this.lineMemory.recentGames()].reverse()),
+          buildReplayCoachBrief(
+            primary,
+            primary.restrictionTrace,
+            this.resolveName,
+            [...this.lineMemory.recentGames()].reverse(),
+          ),
         );
       }
 

@@ -3,16 +3,44 @@ import { CardMeta, KIND } from './card-meta.utils';
 import { seededRandom } from './competitive-score.utils';
 import { buildArchetypeSeeds, drawStarterPacks } from './starter-packs.utils';
 
-const deck = (id: string, archetype: string, main: number[], over: Partial<RouletteDeck> = {}): RouletteDeck => ({
-  id, name: id, archetype, source: 'tournament', coverCardId: null, main, extra: [], side: [], ...over,
+const deck = (
+  id: string,
+  archetype: string,
+  main: number[],
+  over: Partial<RouletteDeck> = {},
+): RouletteDeck => ({
+  id,
+  name: id,
+  archetype,
+  source: 'tournament',
+  coverCardId: null,
+  main,
+  extra: [],
+  side: [],
+  ...over,
 });
 const meta = new Map<number, CardMeta>(
-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 50].map((id) => [id, { roles: 0, kind: id >= 5 && id <= 6 ? KIND.spell : KIND.monster, level: 4, tuner: false, flags: 0, archetype: 0 }]),
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 50].map((id) => [
+    id,
+    {
+      roles: 0,
+      kind: id >= 5 && id <= 6 ? KIND.spell : KIND.monster,
+      level: 4,
+      tuner: false,
+      flags: 0,
+      archetype: 0,
+    },
+  ]),
 );
 
 /** Two archetypes with distinctive cards (1-4 and 5-8) plus a staple (50) everybody plays, and a tiny one. */
 const pool: RouletteDeck[] = [
-  ...Array.from({ length: 8 }, (_, i) => deck(`a${i}`, 'Alpha', [1, 1, 1, 2, 2, 3, 3, 4, 50, 50, 50], { placement: i + 1, url: `https://x/${i}` })),
+  ...Array.from({ length: 8 }, (_, i) =>
+    deck(`a${i}`, 'Alpha', [1, 1, 1, 2, 2, 3, 3, 4, 50, 50, 50], {
+      placement: i + 1,
+      url: `https://x/${i}`,
+    }),
+  ),
   ...Array.from({ length: 6 }, (_, i) => deck(`b${i}`, 'Beta', [5, 5, 6, 6, 7, 7, 8, 8, 50, 50])),
   ...Array.from({ length: 2 }, (_, i) => deck(`c${i}`, 'Tiny', [9, 9, 9, 1, 2, 3])),
 ];
@@ -30,7 +58,9 @@ describe('starter packs', () => {
     it('ranks archetype-specific cards before staples played by everyone', () => {
       const ids = seeds[0].cards.map((c) => c.cardId);
       expect(ids.indexOf(1)).toBeLessThan(ids.indexOf(50));
-      expect(seeds[0].cards.find((c) => c.cardId === 1)!.lift).toBeGreaterThan(seeds[0].cards.find((c) => c.cardId === 50)!.lift);
+      expect(seeds[0].cards.find((c) => c.cardId === 1)!.lift).toBeGreaterThan(
+        seeds[0].cards.find((c) => c.cardId === 50)!.lift,
+      );
     });
 
     it('remembers the best-placed deck as the example', () => {
@@ -38,7 +68,9 @@ describe('starter packs', () => {
     });
 
     it('ignores community decks and returns nothing for an empty pool', () => {
-      expect(buildArchetypeSeeds(pool.map((d) => ({ ...d, source: 'community' as const })))).toEqual([]);
+      expect(
+        buildArchetypeSeeds(pool.map((d) => ({ ...d, source: 'community' as const }))),
+      ).toEqual([]);
       expect(buildArchetypeSeeds([])).toEqual([]);
     });
   });
@@ -78,13 +110,21 @@ describe('starter packs', () => {
     it('is reproducible with the same random source and varies with another', () => {
       const a = drawStarterPacks(seeds, meta, 2, seededRandom(7));
       expect(drawStarterPacks(seeds, meta, 2, seededRandom(7))).toEqual(a);
-      const variants = new Set(Array.from({ length: 30 }, (_, s) => JSON.stringify(drawStarterPacks(seeds, meta, 1, seededRandom(s + 100)))));
+      const variants = new Set(
+        Array.from({ length: 30 }, (_, s) =>
+          JSON.stringify(drawStarterPacks(seeds, meta, 1, seededRandom(s + 100))),
+        ),
+      );
       expect(variants.size).toBeGreaterThan(1);
     });
 
     it('skips archetypes already seen when others exist, and falls back when it cannot', () => {
-      expect(drawStarterPacks(seeds, meta, 1, seededRandom(3), new Set(['Alpha']))[0].archetype).toBe('Beta');
-      expect(drawStarterPacks(seeds, meta, 1, seededRandom(3), new Set(['Alpha', 'Beta'])).length).toBe(1);
+      expect(
+        drawStarterPacks(seeds, meta, 1, seededRandom(3), new Set(['Alpha']))[0].archetype,
+      ).toBe('Beta');
+      expect(
+        drawStarterPacks(seeds, meta, 1, seededRandom(3), new Set(['Alpha', 'Beta'])).length,
+      ).toBe(1);
     });
   });
 });

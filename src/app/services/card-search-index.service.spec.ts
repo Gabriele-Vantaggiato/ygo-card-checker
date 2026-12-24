@@ -1,13 +1,65 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { CardSearchIndexService, SearchIndexEntry, matchesAdvancedFilters } from './card-search-index.service';
+import {
+  CardSearchIndexService,
+  SearchIndexEntry,
+  matchesAdvancedFilters,
+} from './card-search-index.service';
 
 const ENTRIES: SearchIndexEntry[] = [
-  { id: 1, name: 'Ash Blossom & Joyous Spring', type: 'Effect Monster', race: 'Zombie', attribute: 'FIRE', level: 3, atk: 0, def: 1800, archetype: null, desc: 'You can discard this card; negate the activation of an effect that includes an effect to Special Summon a monster(s).', tags: ['category_special_summon'] },
-  { id: 2, name: 'Blue-Eyes White Dragon', type: 'Normal Monster', race: 'Dragon', attribute: 'LIGHT', level: 8, atk: 3000, def: 2500, archetype: 'Blue-Eyes', desc: 'This legendary dragon is a powerful engine of destruction.', tags: [] },
-  { id: 3, name: 'Mystic Mine', type: 'Trap Card', race: 'Continuous', attribute: null, level: null, atk: null, def: null, archetype: null, desc: 'While this card is face-up on the field, if any player would take Battle Damage, they take no damage instead.', tags: [] },
-  { id: 4, name: 'Effect Veiler', type: 'Effect Monster', race: 'Spellcaster', attribute: 'LIGHT', level: 1, atk: 0, def: 0, archetype: null, desc: 'During your opponent\'s Main Phase 1: You can Tribute this card, then target 1 Effect Monster your opponent controls; negate its effects.', tags: ['category_destroy'] },
+  {
+    id: 1,
+    name: 'Ash Blossom & Joyous Spring',
+    type: 'Effect Monster',
+    race: 'Zombie',
+    attribute: 'FIRE',
+    level: 3,
+    atk: 0,
+    def: 1800,
+    archetype: null,
+    desc: 'You can discard this card; negate the activation of an effect that includes an effect to Special Summon a monster(s).',
+    tags: ['category_special_summon'],
+  },
+  {
+    id: 2,
+    name: 'Blue-Eyes White Dragon',
+    type: 'Normal Monster',
+    race: 'Dragon',
+    attribute: 'LIGHT',
+    level: 8,
+    atk: 3000,
+    def: 2500,
+    archetype: 'Blue-Eyes',
+    desc: 'This legendary dragon is a powerful engine of destruction.',
+    tags: [],
+  },
+  {
+    id: 3,
+    name: 'Mystic Mine',
+    type: 'Trap Card',
+    race: 'Continuous',
+    attribute: null,
+    level: null,
+    atk: null,
+    def: null,
+    archetype: null,
+    desc: 'While this card is face-up on the field, if any player would take Battle Damage, they take no damage instead.',
+    tags: [],
+  },
+  {
+    id: 4,
+    name: 'Effect Veiler',
+    type: 'Effect Monster',
+    race: 'Spellcaster',
+    attribute: 'LIGHT',
+    level: 1,
+    atk: 0,
+    def: 0,
+    archetype: null,
+    desc: "During your opponent's Main Phase 1: You can Tribute this card, then target 1 Effect Monster your opponent controls; negate its effects.",
+    tags: ['category_destroy'],
+  },
 ];
 
 describe('CardSearchIndexService', () => {
@@ -15,7 +67,9 @@ describe('CardSearchIndexService', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     service = TestBed.inject(CardSearchIndexService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -75,8 +129,32 @@ describe('CardSearchIndexService', () => {
 
     it('treats "GY" and "Graveyard" as synonyms so old and new card wording both match', () => {
       const mixedEntries: SearchIndexEntry[] = [
-        { id: 10, name: 'Limit Reverse', type: 'Trap Card', race: 'Normal', attribute: null, level: null, atk: null, def: null, archetype: null, desc: 'Target 1 Normal Monster in your Graveyard; Special Summon it.', tags: [] },
-        { id: 11, name: 'Modern Reviver', type: 'Trap Card', race: 'Normal', attribute: null, level: null, atk: null, def: null, archetype: null, desc: 'Target 1 monster in your GY; Special Summon it.', tags: [] },
+        {
+          id: 10,
+          name: 'Limit Reverse',
+          type: 'Trap Card',
+          race: 'Normal',
+          attribute: null,
+          level: null,
+          atk: null,
+          def: null,
+          archetype: null,
+          desc: 'Target 1 Normal Monster in your Graveyard; Special Summon it.',
+          tags: [],
+        },
+        {
+          id: 11,
+          name: 'Modern Reviver',
+          type: 'Trap Card',
+          race: 'Normal',
+          attribute: null,
+          level: null,
+          atk: null,
+          def: null,
+          archetype: null,
+          desc: 'Target 1 monster in your GY; Special Summon it.',
+          tags: [],
+        },
       ];
 
       expect(service.filterIndex(mixedEntries, 'your gy', {})).toEqual([10, 11]);
@@ -98,7 +176,9 @@ describe('CardSearchIndexService', () => {
 
   describe('matchesAdvancedFilters (shared predicate, e.g. for live-API-hydrated cards)', () => {
     it('matches exact type/race/attribute/archetype filters', () => {
-      expect(matchesAdvancedFilters(ENTRIES[1], { type: 'Normal Monster', archetype: 'Blue-Eyes' })).toBeTrue();
+      expect(
+        matchesAdvancedFilters(ENTRIES[1], { type: 'Normal Monster', archetype: 'Blue-Eyes' }),
+      ).toBeTrue();
       expect(matchesAdvancedFilters(ENTRIES[1], { archetype: 'Dark Magician' })).toBeFalse();
     });
 
@@ -108,13 +188,23 @@ describe('CardSearchIndexService', () => {
     });
 
     it('accepts a card shape with undefined optional fields (e.g. a hydrated YgoCard)', () => {
-      const ygoCardLike = { type: 'Spell Card', race: undefined, attribute: undefined, archetype: undefined, level: undefined, atk: undefined, def: undefined };
+      const ygoCardLike = {
+        type: 'Spell Card',
+        race: undefined,
+        attribute: undefined,
+        archetype: undefined,
+        level: undefined,
+        atk: undefined,
+        def: undefined,
+      };
       expect(matchesAdvancedFilters(ygoCardLike, { type: 'Spell Card' })).toBeTrue();
       expect(matchesAdvancedFilters(ygoCardLike, { levelMin: 1 })).toBeFalse();
     });
 
     it('matches categoryTag against the card tags list', () => {
-      expect(matchesAdvancedFilters(ENTRIES[0], { categoryTag: 'category_special_summon' })).toBeTrue();
+      expect(
+        matchesAdvancedFilters(ENTRIES[0], { categoryTag: 'category_special_summon' }),
+      ).toBeTrue();
       expect(matchesAdvancedFilters(ENTRIES[0], { categoryTag: 'category_destroy' })).toBeFalse();
     });
 

@@ -16,7 +16,9 @@ export function mergeDraft<T extends CollectionDraft>(list: readonly T[], incomi
   if (index === -1) {
     return [...list, incoming];
   }
-  return list.map((entry, i) => (i === index ? { ...entry, quantity: entry.quantity + incoming.quantity } : entry));
+  return list.map((entry, i) =>
+    i === index ? { ...entry, quantity: entry.quantity + incoming.quantity } : entry,
+  );
 }
 
 export function applyItemPatch(
@@ -33,13 +35,25 @@ export function applyItemPatch(
   const twin = items.find((i) => i.id !== id && collectionKey(i) === collectionKey(updated));
   if (!twin) {
     if (collectionKey(updated) === collectionKey(current)) {
-      return { items: items.map((i) => (i.id === id ? updated : i)), touchedId: id, removedId: null };
+      return {
+        items: items.map((i) => (i.id === id ? updated : i)),
+        touchedId: id,
+        removedId: null,
+      };
     }
     // The natural key changed: a fresh id avoids a primary-key clash when the upsert inserts the new key.
     const fresh: CollectionItem = { ...updated, id: crypto.randomUUID() };
-    return { items: items.map((i) => (i.id === id ? fresh : i)), touchedId: fresh.id, removedId: id };
+    return {
+      items: items.map((i) => (i.id === id ? fresh : i)),
+      touchedId: fresh.id,
+      removedId: id,
+    };
   }
-  const merged: CollectionItem = { ...twin, quantity: twin.quantity + updated.quantity, updatedAt: now };
+  const merged: CollectionItem = {
+    ...twin,
+    quantity: twin.quantity + updated.quantity,
+    updatedAt: now,
+  };
   return {
     items: items.filter((i) => i.id !== id).map((i) => (i.id === twin.id ? merged : i)),
     touchedId: twin.id,

@@ -7,7 +7,11 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col gap-2 px-2 py-3" role="status" [attr.aria-label]="'search.loading' | translate">
+    <div
+      class="flex flex-col gap-2 px-2 py-3"
+      role="status"
+      [attr.aria-label]="'search.loading' | translate"
+    >
       @for (row of rowIndices(); track row) {
         <div class="skeleton rounded-lg" [class]="rowClass()"></div>
       }

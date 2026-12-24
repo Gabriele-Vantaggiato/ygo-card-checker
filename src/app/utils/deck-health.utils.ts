@@ -17,7 +17,10 @@ function mainDeckCards(deck: readonly DecklistCard[]): DecklistCard[] {
   return deck.filter((card) => (card.section ?? 'main') === 'main');
 }
 
-function isNormalSummonReliant(card: DecklistCard, profile: SemanticCardProfile | undefined): boolean {
+function isNormalSummonReliant(
+  card: DecklistCard,
+  profile: SemanticCardProfile | undefined,
+): boolean {
   if (!card.type.includes('Monster')) {
     return false;
   }
@@ -38,7 +41,10 @@ export function analyzeDeckHealth(
   const main = mainDeckCards(deck);
   const mainCount = main.reduce((sum, card) => sum + card.quantity, 0) || 1;
 
-  const roleCounts = Object.fromEntries(CARD_ROLES.map((role) => [role, 0])) as Record<CardRole, number>;
+  const roleCounts = Object.fromEntries(CARD_ROLES.map((role) => [role, 0])) as Record<
+    CardRole,
+    number
+  >;
   let normalSummonRelianceCount = 0;
 
   for (const card of main) {
@@ -56,7 +62,11 @@ export function analyzeDeckHealth(
 
   if (roleCounts.starter === 0) {
     score -= SCORE_PENALTY.noStarters;
-    warnings.push({ id: 'no-starters', severity: 'critical', messageKey: 'deckHealth.warning.noStarters' });
+    warnings.push({
+      id: 'no-starters',
+      severity: 'critical',
+      messageKey: 'deckHealth.warning.noStarters',
+    });
   }
 
   if (roleCounts.boardbreaker === 0) {

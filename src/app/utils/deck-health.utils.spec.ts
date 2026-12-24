@@ -3,7 +3,15 @@ import { DecklistCard } from '../models/decklist.model';
 import { SemanticCardProfile } from '../models/semantic-card.model';
 
 function card(id: number, overrides: Partial<DecklistCard> = {}): DecklistCard {
-  return { id, name: `Card ${id}`, type: 'Effect Monster', imageUrlSmall: null, quantity: 1, section: 'main', ...overrides };
+  return {
+    id,
+    name: `Card ${id}`,
+    type: 'Effect Monster',
+    imageUrlSmall: null,
+    quantity: 1,
+    section: 'main',
+    ...overrides,
+  };
 }
 
 function profile(overrides: Partial<SemanticCardProfile> = {}): SemanticCardProfile {

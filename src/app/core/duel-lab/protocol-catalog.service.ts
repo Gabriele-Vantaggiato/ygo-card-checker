@@ -1,0 +1,143 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom, forkJoin } from 'rxjs';
+import { type LabCard, type ReferenceDeck, buildHatCatalog, deckErrors } from './deck-engine';
+import type { BanlistSnapshot, YgoFormat } from '../../models/ygo-format.model';
+import type { FormatLegalityIndex } from '../../models/card-knowledge.model';
+import type { SemanticCardProfile } from '../../models/semantic-card.model';
+import type { ProtocolCatalog, ProtocolSnapshot, ProtocolMatch } from './protocol-analysis';
+import { duelBridgeUrl } from './bridge-endpoint';
+const LOOPBACK = duelBridgeUrl();
+@Injectable({ providedIn: 'root' })
+export class ProtocolCatalogService {
+  private readonly http = inject(HttpClient);
+  readonly data = signal<ProtocolCatalog | null>(null);
+  private pending: Promise<ProtocolCatalog> | null = null;
+  load(): Promise<ProtocolCatalog> {
+    if (this.data()) return Promise.resolve(this.data()!);
+    if (this.pending) return this.pending;
+    this.pending = firstValueFrom(
+      forkJoin({
+        cards: this.http.get<Omit<LabCard, 'max'>[]>('/assets/data/deck-builder/catalog.json'),
+        roster: this.http.get<{ roster: Record<string, Pick<LabCard, 'tcgDate' | 'imageSmall'>> }>(
+          '/assets/data/card-knowledge/roster.json',
+        ),
+        semantic: this.http.get<{ profiles: Record<string, SemanticCardProfile> }>(
+          '/assets/data/card-knowledge/semantic.json',
+        ),
+        list: this.http.get<BanlistSnapshot>('/assets/data/banlists/hat-2014-04.json'),
+        indexed: this.http.get<FormatLegalityIndex>(
+          '/assets/data/card-knowledge/format-legality.json',
+        ),
+        formats: this.http.get<YgoFormat[]>('/assets/data/formats.json'),
+        refs: this.http.get<{ decks: ReferenceDeck[] }>('/assets/data/deck-roulette/hat.json'),
+      }),
+    )
+      .then(({ cards, roster, semantic, list, indexed, formats, refs }) => {
+        const format = formats.find((x) => x.id === 'hat');
+        if (!format?.cardPoolEndDate || list.id !== 'hat-2014-04')
+          throw Error('Dati HAT non corrispondenti.');
+        const catalog = buildHatCatalog(
+          cards,
+          roster.roster,
+          list,
+          indexed,
+          format.cardPoolEndDate,
+        );
+        if (!catalog.size) throw Error('Catalogo HAT non disponibile.');
+        const opponents = refs.decks
+          .map((x) => ({ ...x, side: x.side ?? [], extra: x.extra ?? [] }))
+          .filter((x) => !deckErrors(x, catalog).length);
+        const data = {
+          cards: catalog,
+          profiles: new Map(Object.entries(semantic.profiles).map(([id, p]) => [Number(id), p])),
+          opponents,
+        };
+        this.data.set(data);
+        return data;
+      })
+      .finally(() => (this.pending = null));
+    return this.pending;
+  }
+  async match(
+    snapshot: ProtocolSnapshot,
+    opponent: ReferenceDeck,
+    games: number,
+    seed: number,
+    signal: AbortSignal,
+    cpuProfile: 'hat-v1' | 'rogue-goat' = 'rogue-goat',
+  ): Promise<ProtocolMatch> {
+    if (!Number.isInteger(games) || games < 2 || games > 10 || games % 2 !== 0)
+      throw Error('Scegli 2–10 duelli (numero pari).');
+    const data = await this.load();
+    if (deckErrors(snapshot.deck, data.cards).length || deckErrors(opponent, data.cards).length)
+      throw Error('Lista non valida HAT.');
+    const check = await fetch(LOOPBACK + '/health', {
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+    });
+    if (!check.ok) throw Error('Bridge locale non disponibile.');
+    const health = await check.json();
+    if (!health.ok) throw Error('Motore locale non pronto.');
+    // Require explicit profile support. Never silently label the upstream GOAT CPU as HAT.
+    if (
+      cpuProfile === 'hat-v1' &&
+      (!Array.isArray(health.cpuProfiles) ||
+        !health.cpuProfiles.some(
+          (p: unknown) =>
+            p === cpuProfile || (p && typeof p === 'object' && 'id' in p && p.id === cpuProfile),
+        ))
+    )
+      throw Error('Il bridge locale non supporta ancora il profilo HAT v1.');
+    const response = await fetch(LOOPBACK + '/simulate', {
+      method: 'POST',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(195000)]),
+      body: JSON.stringify({
+        deck: snapshot.deck,
+        opponent: { main: opponent.main, extra: opponent.extra, side: opponent.side },
+        seed,
+        games,
+        goalId: snapshot.goalId,
+        goalPolicy: false,
+        cpuProfile,
+        opponentCpuProfile: 'rogue-goat',
+      }),
+    });
+    const body = await response.json();
+    if (!response.ok || !['complete', 'partial'].includes(body.status))
+      throw Error(String(body.error ?? 'Simulazione non completata').slice(0, 180));
+    const { wins, losses, draws, capped, failed, played } = body;
+    if (
+      ![wins, losses, draws, capped, failed, played].every((n) => Number.isInteger(n) && n >= 0) ||
+      wins + losses + draws !== played ||
+      played + capped + failed !== games ||
+      body.seed !== seed ||
+      body.games !== games
+    )
+      throw Error('Report del motore non valido.');
+    if (body.cpuProfile !== cpuProfile || body.opponentCpuProfile !== 'rogue-goat')
+      throw Error('Il motore non ha confermato il profilo CPU richiesto.');
+    const goalRate = body.goalRate;
+    return {
+      opponentId: opponent.id,
+      opponentName: opponent.name,
+      cpuProfile,
+      engineVersion: String(health.engineVersion ?? 'unknown'),
+      seed,
+      games,
+      wins,
+      losses,
+      draws,
+      capped,
+      failed,
+      played,
+      winRate: played ? wins / played : null,
+      goalRate: typeof goalRate === 'number' && goalRate >= 0 && goalRate <= 1 ? goalRate : null,
+      averageTurns:
+        typeof body.averageTurns === 'number' && body.averageTurns >= 0 ? body.averageTurns : null,
+    };
+  }
+}

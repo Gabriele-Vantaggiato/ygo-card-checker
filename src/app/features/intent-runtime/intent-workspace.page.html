@@ -1,81 +1,192 @@
 <main class="page-main page-stack intent-page">
   <header class="intent-header duel-panel">
     <div class="intent-header-copy">
-      <div class="intent-overline"><span class="intent-orb">✦</span> YGO CARD CHECKER <span class="intent-sep">/</span> EXPERIMENTAL WORKSPACE</div>
+      <div class="intent-overline">
+        <span class="intent-orb">✦</span> YGO CARD CHECKER
+        <span class="intent-sep">/</span> EXPERIMENTAL WORKSPACE
+      </div>
       <h1 class="font-display intent-heading">Intent <span>Lab</span></h1>
-      <p>Il tuo mazzo, la tua esperienza. Definisci un obiettivo e componi la tua scrivania di analisi senza pagine predefinite.</p>
-      <div class="intent-chips"><span class="intent-chip">◈ Capability: hand.simulate</span><span class="intent-chip">◷ Persistenza locale</span><span class="intent-chip">◇ UI componibile</span></div>
+      <p>
+        Il tuo mazzo, la tua esperienza. Definisci un obiettivo e componi la tua scrivania di
+        analisi senza pagine predefinite.
+      </p>
+      <div class="intent-chips">
+        <span class="intent-chip">◈ Capability: hand.simulate</span
+        ><span class="intent-chip">◷ Persistenza locale</span
+        ><span class="intent-chip">◇ UI componibile</span>
+      </div>
     </div>
-    <div class="intent-header-emblem" aria-hidden="true"><span>✦</span><small>INTENT<br>RUNTIME</small></div>
+    <div class="intent-header-emblem" aria-hidden="true">
+      <span>✦</span><small>INTENT<br />RUNTIME</small>
+    </div>
   </header>
 
   <section class="intent-maker duel-panel" aria-labelledby="intent-create-title">
     <div class="intent-section-title">
-      <div><span class="intent-eyebrow">01 / COSTRUISCI</span><h2 id="intent-create-title" class="font-display">Esegui una richiesta</h2></div>
+      <div>
+        <span class="intent-eyebrow">01 / COSTRUISCI</span>
+        <h2 id="intent-create-title" class="font-display">Esegui una richiesta</h2>
+      </div>
     </div>
     <div class="intent-maker-grid">
       <div class="intent-maker-main">
-        <div class="mb-3 rounded-lg border border-base-300 bg-base-200/60 p-3" aria-labelledby="intent-interpreter-title">
+        <div
+          class="mb-3 rounded-lg border border-base-300 bg-base-200/60 p-3"
+          aria-labelledby="intent-interpreter-title"
+        >
           <h3 class="intent-field-label" id="intent-interpreter-title">Interprete</h3>
-          <p class="text-sm font-semibold">Deterministico <span class="badge badge-outline badge-success ms-1">Attivo</span></p>
+          <p class="text-sm font-semibold">
+            Deterministico <span class="badge badge-outline badge-success ms-1">Attivo</span>
+          </p>
           @if (platformSession()) {
-            <ul class="mt-3 space-y-2 border-t border-base-300 pt-3 text-sm" aria-label="Provider AI personali">
+            <ul
+              class="mt-3 space-y-2 border-t border-base-300 pt-3 text-sm"
+              aria-label="Provider AI personali"
+            >
               <li class="flex flex-wrap items-center justify-between gap-2">
-                <span>ChatGPT</span><span class="badge badge-outline badge-warning">Collegamento in attesa di attivazione</span>
+                <span>ChatGPT</span
+                ><span class="badge badge-outline badge-warning"
+                  >Collegamento in attesa di attivazione</span
+                >
               </li>
               <li class="flex flex-wrap items-center justify-between gap-2">
-                <span>Claude</span><span class="badge badge-outline text-base-content/60">Non disponibile</span>
+                <span>Claude</span
+                ><span class="badge badge-outline text-base-content/60">Non disponibile</span>
               </li>
               <li class="flex flex-wrap items-center justify-between gap-2">
-                <span>Gemini</span><span class="badge badge-outline text-base-content/60">Non disponibile</span>
+                <span>Gemini</span
+                ><span class="badge badge-outline text-base-content/60">Non disponibile</span>
               </li>
             </ul>
           } @else {
-            <p class="intent-hint">Accedi a YGOCardChecker dal menu del profilo per vedere i provider AI personali.</p>
+            <p class="intent-hint">
+              Accedi a YGOCardChecker dal menu del profilo per vedere i provider AI personali.
+            </p>
           }
         </div>
-        <label class="intent-field-label mt-3" for="intent-input">Descrivi cosa vuoi ottenere</label>
-        <textarea id="intent-input" class="textarea textarea-bordered intent-prompt" rows="4" [ngModel]="request()" (ngModelChange)="request.set($event)" placeholder="Es. Simula 10.000 mani, crea grafici, visualizza le percentuali su due colonne..." aria-describedby="intent-local-note"></textarea>
-        <p id="intent-local-note" class="intent-hint">Scrivi una richiesta o scegli un esempio. Combina nome e filtri, ad esempio livello:4-6 e attributo:oscurità. Per le simulazioni puoi indicare la dimensione della mano, gli starter e il seed.</p>
+        <label class="intent-field-label mt-3" for="intent-input"
+          >Descrivi cosa vuoi ottenere</label
+        >
+        <textarea
+          id="intent-input"
+          class="textarea textarea-bordered intent-prompt"
+          rows="4"
+          [ngModel]="request()"
+          (ngModelChange)="request.set($event)"
+          placeholder="Es. Simula 10.000 mani, crea grafici, visualizza le percentuali su due colonne..."
+          aria-describedby="intent-local-note"
+        ></textarea>
+        <p id="intent-local-note" class="intent-hint">
+          Scrivi una richiesta o scegli un esempio. Combina nome e filtri, ad esempio livello:4-6 e
+          attributo:oscurità. Per le simulazioni puoi indicare la dimensione della mano, gli starter
+          e il seed.
+        </p>
         <div class="mb-3 flex flex-wrap gap-1.5" aria-label="Esempi di richieste">
           @for (example of examples; track example.label) {
-            <button type="button" class="btn btn-xs btn-outline" [disabled]="planning()" (click)="request.set(example.request)">{{ example.label }}</button>
+            <button
+              type="button"
+              class="btn btn-xs btn-outline"
+              [disabled]="planning()"
+              (click)="request.set(example.request)"
+            >
+              {{ example.label }}
+            </button>
           }
         </div>
-        <button class="btn btn-primary intent-create-btn" type="button" (click)="create()" [disabled]="planning() || !request().trim()">{{ planning() ? 'Elaborazione…' : 'Esegui richiesta' }}</button>
+        <button
+          class="btn btn-primary intent-create-btn"
+          type="button"
+          (click)="create()"
+          [disabled]="planning() || !request().trim()"
+        >
+          {{ planning() ? 'Elaborazione…' : 'Esegui richiesta' }}
+        </button>
       </div>
       <div class="intent-maker-side">
         <label class="intent-field-label" for="intent-deck">Mazzo da analizzare</label>
-        <select id="intent-deck" class="select select-bordered w-full" [ngModel]="deckSelection()" (ngModelChange)="deckSelection.set($event); selectedStarters.set([])">
-          @for (deck of store.decklists(); track deck.id) { <option [value]="deck.id">{{ deck.name }}</option> }
+        <select
+          id="intent-deck"
+          class="select select-bordered w-full"
+          [ngModel]="deckSelection()"
+          (ngModelChange)="deckSelection.set($event); selectedStarters.set([])"
+        >
+          @if (transferredDeck(); as d) {
+            <option [value]="d.id">
+              {{ d.name }} · {{ tr('snapshot Adaptive', 'Adaptive snapshot') }}
+            </option>
+          }
+          @for (deck of store.decklists(); track deck.id) {
+            <option [value]="deck.id">{{ deck.name }}</option>
+          }
         </select>
-        <div class="intent-deck-meta"><span>Main {{ deckCounts().main }} · Extra {{ deckCounts().extra }} · Side {{ deckCounts().side }}</span><a routerLink="/decklist">Gestisci decklist ↗</a></div>
+        <div class="intent-deck-meta">
+          <span
+            >Main {{ deckCounts().main }} · Extra {{ deckCounts().extra }} · Side
+            {{ deckCounts().side }}</span
+          ><a routerLink="/decklist">Gestisci decklist ↗</a>
+        </div>
         <label class="intent-field-label mt-3">Definisci i tuoi starter (criterio brick)</label>
-        <p class="intent-hint">Una mano è "brick" solo se non contiene nessuna delle carte che selezioni qui. Non è una valutazione automatica delle combo.</p>
+        <p class="intent-hint">
+          Una mano è "brick" solo se non contiene nessuna delle carte che selezioni qui. Non è una
+          valutazione automatica delle combo.
+        </p>
         <div class="intent-starter-picks">
           @for (card of candidateStarters(); track card.id) {
-            <label class="intent-starter-chip" [class.intent-starter-active]="selectedStarters().includes(card.id)">
-              <input type="checkbox" [checked]="selectedStarters().includes(card.id)" (change)="toggleBeforeCreate(card.id, $any($event.target).checked)" />
+            <label
+              class="intent-starter-chip"
+              [class.intent-starter-active]="selectedStarters().includes(card.id)"
+            >
+              <input
+                type="checkbox"
+                [checked]="selectedStarters().includes(card.id)"
+                (change)="toggleBeforeCreate(card.id, $any($event.target).checked)"
+              />
               <span>{{ card.name }}</span>
             </label>
-          } @empty { <p class="intent-hint">Importa un mazzo nella sezione Decklist prima di creare l'ambiente.</p> }
+          } @empty {
+            <p class="intent-hint">
+              Importa un mazzo nella sezione Decklist prima di creare l'ambiente.
+            </p>
+          }
         </div>
       </div>
     </div>
   </section>
 
-  @if (errorMessage()) { <div class="alert alert-error" role="alert">{{ errorMessage() }}</div> }
-  @if (notice()) { <div class="alert alert-success" role="status">{{ notice() }}</div> }
-  @if (runtime.storageWarning()) { <div class="alert alert-warning" role="alert">{{ runtime.storageWarning() }}</div> }
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+  @if (notice()) {
+    <div class="alert alert-success" role="status">{{ notice() }}</div>
+  }
+  @if (runtime.storageWarning()) {
+    <div class="alert alert-warning" role="alert">{{ runtime.storageWarning() }}</div>
+  }
 
   @if (showDeckAnalysis()) {
     <section class="duel-panel overflow-x-auto p-4" aria-label="Analisi deterministica del mazzo">
       <h2 class="font-display text-xl font-bold">Composizione · {{ selectedDeck()?.name }}</h2>
       <table class="table table-sm">
-        <thead><tr><th scope="col">Sezione</th><th scope="col">Copie</th><th scope="col">Carte distinte</th><th scope="col">Mostri</th><th scope="col">Magie</th><th scope="col">Trappole</th></tr></thead>
+        <thead>
+          <tr>
+            <th scope="col">Sezione</th>
+            <th scope="col">Copie</th>
+            <th scope="col">Carte distinte</th>
+            <th scope="col">Mostri</th>
+            <th scope="col">Magie</th>
+            <th scope="col">Trappole</th>
+          </tr>
+        </thead>
         <tbody>
           @for (entry of deckAnalysis(); track entry.name) {
-            <tr><th scope="row">{{ entry.name }}</th><td>{{ entry.copies }}</td><td>{{ entry.distinct }}</td><td>{{ entry.monsters }}</td><td>{{ entry.spells }}</td><td>{{ entry.traps }}</td></tr>
+            <tr>
+              <th scope="row">{{ entry.name }}</th>
+              <td>{{ entry.copies }}</td>
+              <td>{{ entry.distinct }}</td>
+              <td>{{ entry.monsters }}</td>
+              <td>{{ entry.spells }}</td>
+              <td>{{ entry.traps }}</td>
+            </tr>
           }
         </tbody>
       </table>
@@ -84,109 +195,660 @@
 
   <section class="intent-desk" aria-label="Scrivanie salvate">
     <div class="intent-desk-top">
-      <div><span class="intent-eyebrow">02 / LA TUA SCRIVANIA</span><h2 class="font-display intent-desk-title">I tuoi ambienti</h2></div>
+      <div>
+        <span class="intent-eyebrow">02 / LA TUA SCRIVANIA</span>
+        <h2 class="font-display intent-desk-title">I tuoi ambienti</h2>
+      </div>
       <span class="intent-hint">{{ runtime.workspaces().length }} / 20 spazi locali</span>
     </div>
     @if (runtime.workspaces().length) {
       <div class="intent-tabs" role="tablist" aria-label="Ambienti salvati">
         @for (workspace of runtime.workspaces(); track workspace.id) {
-          <button class="intent-tab" role="tab" type="button" [class.intent-tab-active]="workspace.id === runtime.activeId()" [attr.aria-selected]="workspace.id === runtime.activeId()" (click)="chooseWorkspace(workspace.id)">
-            <span class="intent-tab-icon">✦</span><span class="intent-tab-name">{{ workspace.name }}</span><small>v{{ workspace.revision }}</small>
+          <button
+            class="intent-tab"
+            role="tab"
+            type="button"
+            [class.intent-tab-active]="workspace.id === runtime.activeId()"
+            [attr.aria-selected]="workspace.id === runtime.activeId()"
+            (click)="chooseWorkspace(workspace.id)"
+          >
+            <span class="intent-tab-icon">✦</span
+            ><span class="intent-tab-name">{{ workspace.name }}</span
+            ><small>v{{ workspace.revision }}</small>
           </button>
         }
       </div>
     }
 
     @if (runtime.active(); as w) {
-      <div class="intent-surface" [class.intent-parchment]="w.theme === 'parchment'" [class.intent-midnight]="w.theme === 'midnight'" [class.intent-compact]="w.scale === 'compact'" [class.intent-large]="w.scale === 'large'">
+      <div
+        class="intent-surface"
+        [class.intent-parchment]="w.theme === 'parchment'"
+        [class.intent-midnight]="w.theme === 'midnight'"
+        [class.intent-compact]="w.scale === 'compact'"
+        [class.intent-large]="w.scale === 'large'"
+      >
         <div class="intent-surface-toolbar">
-          <div class="intent-surface-heading"><span class="intent-surface-star">✦</span><div><div class="intent-eyebrow">ATTIVO · {{ w.deckName }}</div><h3 class="font-display">{{ w.name }}</h3><small>Creato {{ humanDate(w.createdAt) }} · Revisione {{ w.revision }}</small></div></div>
+          <div class="intent-surface-heading">
+            <span class="intent-surface-star">✦</span>
+            <div>
+              <div class="intent-eyebrow">ATTIVO · {{ w.deckName }}</div>
+              <h3 class="font-display">{{ w.name }}</h3>
+              <small>Creato {{ humanDate(w.createdAt) }} · Revisione {{ w.revision }}</small>
+            </div>
+          </div>
           <div class="intent-controls">
-            <label>Colonne<select class="select select-sm select-bordered" [ngModel]="w.columns" (ngModelChange)="setColumns($event)"><option [ngValue]="1">1</option><option [ngValue]="2">2</option><option [ngValue]="3">3</option></select></label>
-            <label>Tema<select class="select select-sm select-bordered" [ngModel]="w.theme" (ngModelChange)="setTheme($event)"><option value="duel">Duel</option><option value="midnight">Midnight</option><option value="parchment">Pergamena</option></select></label>
-            <label>Scala<select class="select select-sm select-bordered" [ngModel]="w.scale" (ngModelChange)="setScale($event)"><option value="compact">Compatta</option><option value="normal">Normale</option><option value="large">Grande</option></select></label>
-            <button type="button" class="btn btn-outline btn-sm" (click)="drawAgain()">↻ Nuova simulazione</button>
-            <button type="button" class="btn btn-ghost btn-sm" (click)="deleteCurrent()" title="Elimina solo lo workspace">✕</button>
+            <label
+              >Colonne<select
+                class="select select-sm select-bordered"
+                [ngModel]="w.columns"
+                (ngModelChange)="setColumns($event)"
+              >
+                <option [ngValue]="1">1</option>
+                <option [ngValue]="2">2</option>
+                <option [ngValue]="3">3</option>
+              </select></label
+            >
+            <label
+              >Tema<select
+                class="select select-sm select-bordered"
+                [ngModel]="w.theme"
+                (ngModelChange)="setTheme($event)"
+              >
+                <option value="duel">Duel</option>
+                <option value="midnight">Midnight</option>
+                <option value="parchment">Pergamena</option>
+              </select></label
+            >
+            <label
+              >Scala<select
+                class="select select-sm select-bordered"
+                [ngModel]="w.scale"
+                (ngModelChange)="setScale($event)"
+              >
+                <option value="compact">Compatta</option>
+                <option value="normal">Normale</option>
+                <option value="large">Grande</option>
+              </select></label
+            >
+            <button type="button" class="btn btn-outline btn-sm" (click)="drawAgain()">
+              ↻ Nuova simulazione
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              (click)="deleteCurrent()"
+              title="Elimina solo lo workspace"
+            >
+              ✕
+            </button>
           </div>
         </div>
 
-        @if (runtime.isStale(w, selectedDeck())) { <div class="intent-alert">La decklist attuale è stata modificata: i dati salvati si riferiscono a una versione precedente. Una nuova simulazione usa ancora la copia salvata; crea un nuovo ambiente per usare la decklist aggiornata.</div> }
+        @if (runtime.isStale(w, selectedDeck())) {
+          <div class="intent-alert">
+            La decklist attuale è stata modificata: i dati salvati si riferiscono a una versione
+            precedente. Una nuova simulazione usa ancora la copia salvata; crea un nuovo ambiente
+            per usare la decklist aggiornata.
+          </div>
+        }
 
-        <div class="intent-compose-bar"><div><span class="intent-field-label">Modella l'ambiente con una richiesta</span><p class="intent-hint">Prova: «metti su tre colonne», «nascondi le combinazioni», «tema chiaro», «simula 20.000 mani da 6 carte», «seed:42».</p></div>
-          <div class="intent-compose-action"><input type="text" class="input input-bordered" [ngModel]="modification()" (ngModelChange)="modification.set($event)" (keyup.enter)="modify()" placeholder="Come vuoi cambiarlo?" aria-label="Modifica ambiente" /><button type="button" class="btn btn-primary" (click)="modify()" [disabled]="planning() || !modification().trim()">Applica ↗</button></div>
+        <div class="intent-compose-bar">
+          <div>
+            <span class="intent-field-label">Modella l'ambiente con una richiesta</span>
+            <p class="intent-hint">
+              Prova: «metti su tre colonne», «nascondi le combinazioni», «tema chiaro», «simula
+              20.000 mani da 6 carte», «seed:42».
+            </p>
+          </div>
+          <div class="intent-compose-action">
+            <input
+              type="text"
+              class="input input-bordered"
+              [ngModel]="modification()"
+              (ngModelChange)="modification.set($event)"
+              (keyup.enter)="modify()"
+              placeholder="Come vuoi cambiarlo?"
+              aria-label="Modifica ambiente"
+            /><button
+              type="button"
+              class="btn btn-primary"
+              (click)="modify()"
+              [disabled]="planning() || !modification().trim()"
+            >
+              Applica ↗
+            </button>
+          </div>
         </div>
 
-        <details class="intent-panel-organizer"><summary>⚙ Organizza le sezioni</summary><div class="intent-organizer-list">
-          @for (panel of w.panels; track panel.id; let first = $first; let last = $last) {
-            <div class="intent-organizer-row"><label><input type="checkbox" class="checkbox checkbox-xs" [checked]="panel.visible" (change)="runtime.setPanelVisible(panel.kind, $any($event.target).checked)" />{{ panel.title }}</label><div><button type="button" class="btn btn-xs btn-ghost" [disabled]="first" (click)="runtime.movePanel(panel.kind,-1)" title="Sposta su">↑</button><button type="button" class="btn btn-xs btn-ghost" [disabled]="last" (click)="runtime.movePanel(panel.kind,1)" title="Sposta giù">↓</button></div></div>
-          }
-        </div></details>
+        <details class="intent-panel-organizer">
+          <summary>⚙ Organizza le sezioni</summary>
+          <div class="intent-organizer-list">
+            @for (panel of w.panels; track panel.id; let first = $first; let last = $last) {
+              <div class="intent-organizer-row">
+                <label
+                  ><input
+                    type="checkbox"
+                    class="checkbox checkbox-xs"
+                    [checked]="panel.visible"
+                    (change)="runtime.setPanelVisible(panel.kind, $any($event.target).checked)"
+                  />{{ panel.title }}</label
+                >
+                <div>
+                  <button
+                    type="button"
+                    class="btn btn-xs btn-ghost"
+                    [disabled]="first"
+                    (click)="runtime.movePanel(panel.kind, -1)"
+                    title="Sposta su"
+                  >
+                    ↑</button
+                  ><button
+                    type="button"
+                    class="btn btn-xs btn-ghost"
+                    [disabled]="last"
+                    (click)="runtime.movePanel(panel.kind, 1)"
+                    title="Sposta giù"
+                  >
+                    ↓
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </details>
 
         <div class="intent-panels" [style.--intent-columns]="w.columns">
           @for (panel of visiblePanels(); track panel.id) {
-            <section class="intent-panel" [attr.aria-label]="panel.title">
-              <div class="intent-panel-heading"><span class="intent-panel-mark">✧</span><h4>{{ panel.title }}</h4><span class="intent-panel-symbol">{{ panel.kind === 'opening-hand' ? '◈' : panel.kind === 'metrics' ? '%' : '◇' }}</span></div>
+            <section
+              class="intent-panel"
+              [class.protocol-panel]="panel.kind === 'protocol'"
+              [attr.aria-label]="panel.title"
+            >
+              <div class="intent-panel-heading">
+                <span class="intent-panel-mark">✧</span>
+                <h4>{{ panel.title }}</h4>
+                <span class="intent-panel-symbol">{{
+                  panel.kind === 'opening-hand' ? '◈' : panel.kind === 'metrics' ? '%' : '◇'
+                }}</span>
+              </div>
               @switch (panel.kind) {
+                @case ('protocol') {
+                  @if (w.protocol; as p) {
+                    <div class="protocol-heading">
+                      <div>
+                        <span class="badge badge-outline"
+                          >HAT ·
+                          {{
+                            p.source === 'blueprint'
+                              ? tr('Prototipo', 'Blueprint')
+                              : tr('Snapshot', 'Snapshot')
+                          }}</span
+                        >
+                        <h5>{{ p.goalName ?? w.deckName }}</h5>
+                        <p>
+                          {{ p.deck.main.length }} Main / {{ p.deck.extra.length }} Extra /
+                          {{ p.deck.side.length }} Side · {{ p.report.trials }}
+                          {{ tr('mani', 'hands') }} · seed {{ p.report.seed }}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        (click)="openProtocolStudio(w)"
+                      >
+                        Protocollo Studio →</button
+                      ><button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        (click)="openAdaptive(w)"
+                      >
+                        {{ tr('Continua in Adaptive', 'Continue in Adaptive') }} →
+                      </button>
+                    </div>
+                    @if (p.source === 'blueprint') {
+                      <p class="intent-note">
+                        {{
+                          tr(
+                            'Prototipo deterministico supportato da Adaptive, non ottimizzato né verificato contro tutte le richieste in linguaggio naturale.',
+                            'Supported deterministic Adaptive blueprint, not optimized or verified against every natural-language constraint.'
+                          )
+                        }}
+                      </p>
+                    }
+                    <h5 class="protocol-section-title">
+                      {{ tr('Resilienza della mano', 'Opening resilience') }}
+                    </h5>
+                    <div class="protocol-metrics">
+                      <div>
+                        <small>{{ tr('Nessuno starter segnato', 'No marked starter') }}</small
+                        ><b>{{ protocolRate(p.risks.noMarker) }}</b>
+                      </div>
+                      <div>
+                        <small>{{ tr('Un solo nome di starter', 'Only one starter name') }}</small
+                        ><b>{{ protocolRate(p.risks.singleName) }}</b>
+                      </div>
+                      <div>
+                        <small>{{ tr('Più starter distinti', 'Multiple distinct starters') }}</small
+                        ><b>{{ protocolRate(p.risks.diversifiedNames) }}</b>
+                      </div>
+                      <div>
+                        <small>{{
+                          tr(
+                            'Prossima pescata da mano senza starter',
+                            'Next draw from no-starter hand'
+                          )
+                        }}</small
+                        ><b>{{ protocolRate(p.risks.recoveryNextDraw) }}</b
+                        ><span>{{ p.risks.recoverySample }} {{ tr('casi', 'cases') }}</span>
+                      </div>
+                      <div>
+                        <small>{{ tr('Con garnet segnalato', 'With tagged garnet') }}</small
+                        ><b>{{ protocolRate(p.risks.garnetHands) }}</b>
+                      </div>
+                      <div>
+                        <small>{{
+                          tr('Senza extender etichettato', 'Without tagged extender')
+                        }}</small
+                        ><b>{{ protocolRate(p.risks.noExtenderTag) }}</b>
+                      </div>
+                      <div>
+                        <small>{{
+                          tr('Senza rimozione etichettata', 'Without tagged board breaker')
+                        }}</small
+                        ><b>{{ protocolRate(p.risks.noBreakerTag) }}</b>
+                      </div>
+                      @if (p.access !== null) {
+                        <div>
+                          <small>{{
+                            tr('Accesso Astral + due corpi Lv4', 'Astral + two Lv4 bodies access')
+                          }}</small
+                          ><b>{{ protocolRate(p.access) }}</b>
+                        </div>
+                      }
+                    </div>
+                    <p class="intent-note">
+                      {{
+                        tr(
+                          'Queste sono misure di accesso e diversità su carte segnate, non brick reali, negate risolti o combo legalmente garantite. N/D indica criterio o tag assente. I tag semantici sono euristici.',
+                          'These measure access and diversity of marked cards, not actual bricks, resolved negations or guaranteed legal combos. N/A means no criterion or relevant tag. Semantic tags are heuristic.'
+                        )
+                      }}
+                    </p>
+                    @if (p.risks.bottlenecks.length) {
+                      <h5 class="protocol-section-title">
+                        {{ tr('Dipendenze da un solo starter', 'Single-name dependence') }}
+                      </h5>
+                      <div class="protocol-chips">
+                        @for (r of p.risks.bottlenecks; track r.id) {
+                          <span>{{ r.name }} · {{ percent(r.share) }}</span>
+                        }
+                      </div>
+                      <p class="intent-note">
+                        {{
+                          tr(
+                            'Quota delle mani dove quel nome è l’unico starter segnato; da verificare in un duello con interruzioni.',
+                            'Share of openings where that name is the only marked starter; investigate in interrupted duels.'
+                          )
+                        }}
+                      </p>
+                    }
+                    @if (p.routes.length) {
+                      <h5 class="protocol-section-title">
+                        {{ tr('Vie di evocazione compatibili', 'Compatible summon routes') }}
+                      </h5>
+                      @for (r of p.routes; track r.spell) {
+                        <div class="protocol-route">
+                          <b>{{ r.spell }}</b
+                          ><span
+                            >{{ r.bridges.slice(0, 5).join(' · ') }}
+                            @if (r.bridges.length > 5) {
+                              +{{ r.bridges.length - 5 }}
+                            }</span
+                          ><small>{{ tr(r.description, r.english) }}</small>
+                        </div>
+                      }
+                    }
+                    @if (p.candidates.length) {
+                      <details class="protocol-details">
+                        <summary>
+                          {{ tr('Tech candidate da validare', 'Tech candidates to validate') }}
+                        </summary>
+                        <div class="protocol-candidates">
+                          @for (c of p.candidates; track c.id) {
+                            <div>
+                              <b>{{ c.name }}</b
+                              ><small
+                                >{{ c.section.toUpperCase() }} ·
+                                @for (reason of c.reasons; track reason; let last = $last) {
+                                  {{ reasonLabel(reason) }}
+                                  @if (!last) {
+                                    ·
+                                  }
+                                }
+                              </small>
+                            </div>
+                          }
+                        </div>
+                        <p class="intent-note">
+                          {{
+                            tr(
+                              'Proposte euristiche condivise con Adaptive. Non sono state inserite nel mazzo né testate in duello.',
+                              'Shared Adaptive heuristic proposals. They have not been added or duel-tested.'
+                            )
+                          }}
+                        </p>
+                      </details>
+                    }
+                    <div class="protocol-match-header">
+                      <h5 class="protocol-section-title">
+                        {{
+                          tr(
+                            'Arena CPU · esperimenti riproducibili',
+                            'CPU arena · reproducible experiments'
+                          )
+                        }}
+                      </h5>
+                      <p>
+                        {{
+                          tr(
+                            'Duelli reali EDOPro tramite il bridge locale. Scegli un avversario alla volta; i risultati rimangono nel workspace.',
+                            'Real EDOPro duels through the local bridge. Pick one opponent at a time; results remain in the workspace.'
+                          )
+                        }}
+                      </p>
+                    </div>
+                    <div class="protocol-match-controls">
+                      <label
+                        >{{ tr('Avversario HAT', 'HAT opponent')
+                        }}<select
+                          class="select select-sm select-bordered"
+                          [ngModel]="opponentChoice()"
+                          (ngModelChange)="opponentChoice.set($event)"
+                          [disabled]="protocolBusy()"
+                        >
+                          @for (o of opponents(); track o.id) {
+                            <option [value]="o.id">{{ o.name }}</option>
+                          }
+                        </select></label
+                      >
+                      <label
+                        >{{ tr('CPU mazzo in prova (oppo GOAT)', 'Tested deck CPU (opponent GOAT)')
+                        }}<select
+                          class="select select-sm select-bordered"
+                          [ngModel]="cpuChoice()"
+                          (ngModelChange)="cpuChoice.set($event)"
+                          [disabled]="protocolBusy()"
+                        >
+                          <option value="rogue-goat">Rogue GOAT · baseline</option>
+                          <option value="hat-v1">HAT v1 · experimental</option>
+                        </select></label
+                      >
+                      <label
+                        >{{ tr('Duelli (pari)', 'Duels (even)')
+                        }}<select
+                          class="select select-sm select-bordered"
+                          [ngModel]="duelCount()"
+                          (ngModelChange)="duelCount.set($event)"
+                          [disabled]="protocolBusy()"
+                        >
+                          @for (n of [2, 4, 6, 8, 10]; track n) {
+                            <option [ngValue]="n">{{ n }}</option>
+                          }
+                        </select></label
+                      >
+                      <button
+                        class="btn btn-primary btn-sm"
+                        type="button"
+                        (click)="runProtocolMatch(w)"
+                        [disabled]="protocolBusy() || !opponents().length"
+                      >
+                        {{
+                          protocolBusy()
+                            ? tr('Simulazione…', 'Simulating…')
+                            : tr('Simula duelli CPU', 'Simulate CPU duels')
+                        }}
+                      </button>
+                      @if (protocolBusy()) {
+                        <button class="btn btn-outline btn-sm" (click)="cancelMatch()">
+                          {{ tr('Interrompi', 'Cancel') }}
+                        </button>
+                      }
+                    </div>
+                    @if (protocolError()) {
+                      <p role="alert" class="protocol-error">{{ protocolError() }}</p>
+                    }
+                    @if (p.matches.length) {
+                      <div
+                        class="protocol-results"
+                        tabindex="0"
+                        [attr.aria-label]="tr('Risultati simulazione', 'Simulation results')"
+                      >
+                        <table class="table table-sm">
+                          <thead>
+                            <tr>
+                              <th>{{ tr('Avversario / motore', 'Opponent / engine') }}</th>
+                              <th>W / L / D</th>
+                              <th>{{ tr('Validi', 'Complete') }}</th>
+                              <th>{{ tr('Interrotti / falliti', 'Capped / failed') }}</th>
+                              <th>Win rate</th>
+                              <th>{{ tr('Boss osservato', 'Boss observed') }}</th>
+                              <th>{{ tr('Seed', 'Seed') }}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (m of p.matches; track m.opponentId + m.cpuProfile + m.seed) {
+                              <tr>
+                                <th>
+                                  {{ m.opponentName
+                                  }}<small>{{ m.cpuProfile }} · {{ m.engineVersion }}</small>
+                                </th>
+                                <td>{{ m.wins }} / {{ m.losses }} / {{ m.draws }}</td>
+                                <td>{{ m.played }} / {{ m.games }}</td>
+                                <td>{{ m.capped }} / {{ m.failed }}</td>
+                                <td>{{ protocolRate(m.winRate) }}</td>
+                                <td>{{ protocolRate(m.goalRate) }}</td>
+                                <td>{{ m.seed }}</td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    }
+                    <p class="intent-note">
+                      {{
+                        tr(
+                          'La CPU HAT v1 è sperimentale; la CPU Rogue nasce per GOAT. Gli script EDOPro attuali non certificano le versioni storiche. Fallimenti e limiti non contano come sconfitte; i tassi sul campione completato non sono probabilità di vittoria in torneo.',
+                          'HAT v1 CPU is experimental; Rogue CPU was tuned for GOAT. Current EDOPro scripts do not certify historical rules. Failures and caps are not losses; completed-sample rates are not tournament win predictions.'
+                        )
+                      }}
+                    </p>
+                  }
+                }
                 @case ('metrics') {
                   <div class="intent-metrics">
-                    <div class="intent-metric"><small>Mani simulate</small><strong>{{ w.simulation.samples | number }}</strong><span>Seed {{ w.simulation.seed }}</span></div>
-                    <div class="intent-metric"><small>Main Deck</small><strong>{{ w.simulation.deckSize }}</strong><span>Carte totali</span></div>
-                    <div class="intent-metric"><small>Brick rate simulato*</small><strong>{{ w.simulation.brickRate === null ? 'N/D' : percent(w.simulation.brickRate) }}</strong><span>{{ w.simulation.brickRate === null ? 'Seleziona almeno uno starter' : 'Nessuno starter selezionato pescato' }}</span></div>
-                    <div class="intent-metric"><small>Carte differenti</small><strong>{{ appearanceCount(w) }}</strong><span>Nel Main Deck</span></div>
+                    <div class="intent-metric">
+                      <small>Mani simulate</small
+                      ><strong>{{ w.simulation.samples | number }}</strong
+                      ><span>Seed {{ w.simulation.seed }}</span>
+                    </div>
+                    <div class="intent-metric">
+                      <small>Main Deck</small><strong>{{ w.simulation.deckSize }}</strong
+                      ><span>Carte totali</span>
+                    </div>
+                    <div class="intent-metric">
+                      <small>Brick rate simulato*</small
+                      ><strong>{{
+                        w.simulation.brickRate === null ? 'N/D' : percent(w.simulation.brickRate)
+                      }}</strong
+                      ><span>{{
+                        w.simulation.brickRate === null
+                          ? 'Seleziona almeno uno starter'
+                          : 'Nessuno starter selezionato pescato'
+                      }}</span>
+                    </div>
+                    <div class="intent-metric">
+                      <small>Carte differenti</small><strong>{{ appearanceCount(w) }}</strong
+                      ><span>Nel Main Deck</span>
+                    </div>
                   </div>
                   @let exact = exactBrickRate(w);
                   @if (exact !== null) {
-                    <div class="intent-note">Brick rate teorico · {{ percent(exact) }} su {{ w.simulation.handSize }} carte.</div>
+                    <div class="intent-note">
+                      Brick rate teorico · {{ percent(exact) }} su
+                      {{ w.simulation.handSize }} carte.
+                    </div>
                   }
-                  <div class="intent-note">* Brick = mano priva di carte che hai identificato come starter; non implica che la mano sia impossibile da giocare.</div>
+                  <div class="intent-note">
+                    * Brick = mano priva di carte che hai identificato come starter; non implica che
+                    la mano sia impossibile da giocare.
+                  </div>
                 }
                 @case ('opening-hand') {
                   <div class="intent-hand">
                     @for (id of exampleHand(w); track $index) {
-                      @if (cardById(w,id); as card) { <div class="intent-card"><div class="intent-card-art">@if (card.imageUrlSmall) { <img [src]="card.imageUrlSmall" [alt]="card.name" loading="lazy" /> } @else { <span>✦</span> }</div><span>{{ card.name }}</span></div> }
+                      @if (cardById(w, id); as card) {
+                        <div class="intent-card">
+                          <div class="intent-card-art">
+                            @if (card.imageUrlSmall) {
+                              <img [src]="card.imageUrlSmall" [alt]="card.name" loading="lazy" />
+                            } @else {
+                              <span>✦</span>
+                            }
+                          </div>
+                          <span>{{ card.name }}</span>
+                        </div>
+                      }
                     }
                   </div>
-                  <div class="intent-hand-nav"><span>Mani campione (ordine di pescata)</span><div>@for (hand of w.simulation.exampleHands; track $index) { <button type="button" [class.intent-hand-active]="$index === sampleIndex()" (click)="sampleIndex.set($index)">{{ $index + 1 }}</button> }</div></div>
+                  <div class="intent-hand-nav">
+                    <span>Mani campione (ordine di pescata)</span>
+                    <div>
+                      @for (hand of w.simulation.exampleHands; track $index) {
+                        <button
+                          type="button"
+                          [class.intent-hand-active]="$index === sampleIndex()"
+                          (click)="sampleIndex.set($index)"
+                        >
+                          {{ $index + 1 }}
+                        </button>
+                      }
+                    </div>
+                  </div>
                 }
                 @case ('starter-chart') {
                   <div class="intent-chart">
                     @for (count of w.simulation.starterDistribution; track $index) {
-                      <div class="intent-chart-row"><span>{{ $index }} starter</span><div class="intent-bar-track"><div class="intent-bar-fill" [style.width.%]="percentage(count / w.simulation.samples)"></div></div><strong>{{ drawPercent(count, w.simulation.samples) }}</strong></div>
+                      <div class="intent-chart-row">
+                        <span>{{ $index }} starter</span>
+                        <div class="intent-bar-track">
+                          <div
+                            class="intent-bar-fill"
+                            [style.width.%]="percentage(count / w.simulation.samples)"
+                          ></div>
+                        </div>
+                        <strong>{{ drawPercent(count, w.simulation.samples) }}</strong>
+                      </div>
                     }
                   </div>
-                  <p class="intent-note">Definisci gli starter qui sotto. Le frequenze osservate derivano da pescate effettive.</p>
+                  <p class="intent-note">
+                    Definisci gli starter qui sotto. Le frequenze osservate derivano da pescate
+                    effettive.
+                  </p>
                   <div class="intent-starter-picks intent-starter-current">
-                    @for (card of w.cards; track card.id) {<label class="intent-starter-chip" [class.intent-starter-active]="hasStarter(w, card.id)"><input type="checkbox" [checked]="hasStarter(w,card.id)" (change)="toggleCriterion(card.id,$any($event.target).checked,w)" />{{ card.name }}</label>}
+                    @for (card of w.cards; track card.id) {
+                      <label
+                        class="intent-starter-chip"
+                        [class.intent-starter-active]="hasStarter(w, card.id)"
+                        ><input
+                          type="checkbox"
+                          [checked]="hasStarter(w, card.id)"
+                          (change)="toggleCriterion(card.id, $any($event.target).checked, w)"
+                        />{{ card.name }}</label
+                      >
+                    }
                   </div>
                 }
                 @case ('frequency-chart') {
                   <div class="intent-chart">
-                    @for (stat of w.simulation.appearances.slice(0,10); track stat.id) {
-                      <div class="intent-chart-row"><span [title]="stat.name">{{ stat.name }}</span><div class="intent-bar-track"><div class="intent-bar-fill" [style.width.%]="percentage(stat.probability)"></div></div><strong>{{ percent(stat.probability) }}</strong></div>
+                    @for (stat of w.simulation.appearances.slice(0, 10); track stat.id) {
+                      <div class="intent-chart-row">
+                        <span [title]="stat.name">{{ stat.name }}</span>
+                        <div class="intent-bar-track">
+                          <div
+                            class="intent-bar-fill"
+                            [style.width.%]="percentage(stat.probability)"
+                          ></div>
+                        </div>
+                        <strong>{{ percent(stat.probability) }}</strong>
+                      </div>
                     }
                   </div>
-                  <p class="intent-note">Probabilità empirica di trovare almeno una copia della carta nella mano da 5. Per quantità multiple nella stessa mano, il grafico conta la presenza della carta; i conteggi sono ponderati per campione.</p>
+                  <p class="intent-note">
+                    Probabilità empirica di trovare almeno una copia della carta nella mano da
+                    {{ w.simulation.handSize }}. Per quantità multiple nella stessa mano, il grafico
+                    conta la presenza della carta; i conteggi sono ponderati per campione.
+                  </p>
                 }
                 @case ('combinations') {
                   <div class="intent-combos">
                     @for (hand of w.simulation.mostCommonHands; track $index) {
-                      <div class="intent-combo-row"><span class="intent-combo-rank">{{ $index + 1 | number:'2.0-0' }}</span><span class="intent-combo-cards">@for (id of hand.cardIds; track $index) {<span class="intent-combo-pill">{{ cardById(w,id)?.name ?? id }}</span>}</span><strong>{{ hand.occurrences }}×</strong></div>
+                      <div class="intent-combo-row">
+                        <span class="intent-combo-rank">{{ $index + 1 | number: '2.0-0' }}</span
+                        ><span class="intent-combo-cards">
+                          @for (id of hand.cardIds; track $index) {
+                            <span class="intent-combo-pill">{{ cardById(w, id)?.name ?? id }}</span>
+                          }</span
+                        ><strong>{{ hand.occurrences }}×</strong>
+                      </div>
                     }
                   </div>
-                  <div class="intent-note">Sono combinazioni osservate nella simulazione, NON linee di combo verificate con le regole Yu-Gi-Oh!.</div>
+                  <div class="intent-note">
+                    Sono combinazioni osservate nella simulazione, NON linee di combo verificate con
+                    le regole Yu-Gi-Oh!.
+                  </div>
                 }
                 @case ('decklist') {
-                  <div class="intent-deck-rows">@for (card of w.cards; track card.id) { <div class="intent-deck-row"><span>{{ card.quantity }}×</span>@if (card.imageUrlSmall) { <img [src]="card.imageUrlSmall" [alt]="card.name" loading="lazy" /> }<strong>{{ card.name }}</strong></div> }</div>
-                  <p class="intent-note">Snapshot della decklist: le modifiche all'originale non alterano queste simulazioni.</p>
+                  <div class="intent-deck-rows">
+                    @for (card of w.cards; track card.id) {
+                      <div class="intent-deck-row">
+                        <span>{{ card.quantity }}×</span>
+                        @if (card.imageUrlSmall) {
+                          <img [src]="card.imageUrlSmall" [alt]="card.name" loading="lazy" />
+                        }
+                        <strong>{{ card.name }}</strong>
+                      </div>
+                    }
+                  </div>
+                  <p class="intent-note">
+                    Snapshot della decklist: le modifiche all'originale non alterano queste
+                    simulazioni.
+                  </p>
                 }
               }
             </section>
-          } @empty { <p class="intent-empty">Tutte le sezioni sono nascoste. Riaprile da «Organizza le sezioni».</p> }
+          } @empty {
+            <p class="intent-empty">
+              Tutte le sezioni sono nascoste. Riaprile da «Organizza le sezioni».
+            </p>
+          }
         </div>
-        <footer class="intent-workspace-footer"><span>Intent Runtime v0.1 · {{ w.simulation.samples | number }} pescate realmente campionate · Vista {{ w.schemaVersion }}</span><span>Salvataggio automatico locale ◉</span></footer>
+        <footer class="intent-workspace-footer">
+          <span
+            >Intent Runtime v0.1 · {{ w.simulation.samples | number }} pescate realmente campionate
+            · Vista {{ w.schemaVersion }}</span
+          ><span>Salvataggio automatico locale ◉</span>
+        </footer>
       </div>
     } @else {
-      <div class="intent-empty-state duel-panel"><div class="intent-empty-glyph">✧</div><h3 class="font-display">La tua scrivania aspetta un'intenzione</h3><p>Seleziona una decklist, descrivi l'analisi che vuoi vedere e crea il primo ambiente. Potrai tornarci anche dopo aver chiuso il browser.</p></div>
+      <div class="intent-empty-state duel-panel">
+        <div class="intent-empty-glyph">✧</div>
+        <h3 class="font-display">La tua scrivania aspetta un'intenzione</h3>
+        <p>
+          Seleziona una decklist, descrivi l'analisi che vuoi vedere e crea il primo ambiente.
+          Potrai tornarci anche dopo aver chiuso il browser.
+        </p>
+      </div>
     }
   </section>
 </main>

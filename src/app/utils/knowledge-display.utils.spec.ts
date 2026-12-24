@@ -25,7 +25,9 @@ describe('knowledge-display.utils — BabelCDB category tags', () => {
 
   it('surfaces a category tag in displayTags when no higher-priority rule tag is present', () => {
     const tags = toDisplayTags(['category_special_summon']);
-    expect(tags).toEqual([{ id: 'category_special_summon', labelKey: 'knowledge.tag.categorySpecialSummon' }]);
+    expect(tags).toEqual([
+      { id: 'category_special_summon', labelKey: 'knowledge.tag.categorySpecialSummon' },
+    ]);
   });
 
   it('ranks rule-engine tags above category tags when both are present', () => {

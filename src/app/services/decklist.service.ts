@@ -117,10 +117,7 @@ export class DecklistService {
       if (targetSection === 'main') {
         insertAt = 0;
       } else if (targetSection === 'extra') {
-        insertAt = cards.reduce(
-          (idx, c, i) => (resolveDeckSection(c) === 'main' ? i + 1 : idx),
-          0,
-        );
+        insertAt = cards.reduce((idx, c, i) => (resolveDeckSection(c) === 'main' ? i + 1 : idx), 0);
       } else {
         insertAt = cards.length;
       }

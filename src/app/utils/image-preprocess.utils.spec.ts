@@ -1,4 +1,10 @@
-import { binarize, meanLuminance, otsuThreshold, stretchContrast, toGrayscale } from './image-preprocess.utils';
+import {
+  binarize,
+  meanLuminance,
+  otsuThreshold,
+  stretchContrast,
+  toGrayscale,
+} from './image-preprocess.utils';
 
 function rgbaFrom(values: number[]): Uint8ClampedArray {
   const out = new Uint8ClampedArray(values.length * 4);

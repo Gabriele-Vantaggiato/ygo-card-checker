@@ -6,15 +6,22 @@ import { DecklistPanelComponent } from '../../../components/decklist-panel/deckl
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-decklist-page',
   standalone: true,
-  imports: [DecklistPanelComponent, RouterLink],  template: `
+  imports: [DecklistPanelComponent, RouterLink],
+  template: `
     <main class="page-main page-stack">
-@if (showIntentLab) {
-  <a routerLink="/intent-runtime">Apri Intent Runtime</a>
-}
-<app-decklist-panel />
+      @if (showIntentLab) {
+        <a routerLink="/intent-runtime">Apri Intent Runtime</a>
+      }
+      <div class="flex justify-end">
+        <a class="btn btn-sm btn-outline btn-primary" routerLink="/adaptive-lab"
+          >Adaptive Deck Lab</a
+        >
+      </div>
+      <app-decklist-panel />
     </main>
   `,
 })
 export class DecklistPage {
-  readonly showIntentLab = isDevMode() && ['127.0.0.1', 'localhost'].includes(window.location.hostname);
+  readonly showIntentLab =
+    isDevMode() && ['127.0.0.1', 'localhost'].includes(window.location.hostname);
 }

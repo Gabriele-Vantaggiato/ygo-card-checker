@@ -17,7 +17,8 @@ const USER_AGENT = 'ygo-card-checker-index-builder/1.0';
 const opts = { cache: 'tools/card-index/.cache', n: 200, src: 'full', seed: 7 };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
-  const a = argv[i], v = argv[++i];
+  const a = argv[i],
+    v = argv[++i];
   if (a === '--index') opts.index = v;
   else if (a === '--cache') opts.cache = v;
   else if (a === '--n') opts.n = Number(v);
@@ -31,7 +32,9 @@ const cacheDir = path.resolve(opts.cache);
 
 const file = fs.readFileSync(path.resolve(opts.index));
 const index = decodeIndex(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
-console.log(`index: ${index.meta.count} rows, dim ${index.meta.dim}, ${index.meta.model} ${index.meta.dtype}`);
+console.log(
+  `index: ${index.meta.count} rows, dim ${index.meta.dim}, ${index.meta.model} ${index.meta.dtype}`,
+);
 console.log(`recipe: ${index.meta.recipe}`);
 
 // Distinct card ids; the primary image of a card has image id === card id.
@@ -53,17 +56,25 @@ async function sourceImage(id) {
   const f = path.join(dir, `${id}.jpg`);
   if (fs.existsSync(f) && fs.statSync(f).size > 0) return fs.readFileSync(f);
   await sleep(120);
-  const r = await fetch(`https://images.ygoprodeck.com/images/cards/${id}.jpg`, { headers: { 'User-Agent': USER_AGENT } });
+  const r = await fetch(`https://images.ygoprodeck.com/images/cards/${id}.jpg`, {
+    headers: { 'User-Agent': USER_AGENT },
+  });
   if (!r.ok) return null;
   const b = Buffer.from(await r.arrayBuffer());
   fs.writeFileSync(f, b);
   return b;
 }
 
-await initEmbedder({ cacheDir: path.join(cacheDir, 'hf'), dtype: opts.queryDtype ?? index.meta.dtype });
+await initEmbedder({
+  cacheDir: path.join(cacheDir, 'hf'),
+  dtype: opts.queryDtype ?? index.meta.dtype,
+});
 const LEVELS = ['mild', 'medium', 'harsh'];
 const stats = Object.fromEntries(LEVELS.map((l) => [l, { top1: 0, top5: 0, top1Full: 0, n: 0 }]));
-let used = 0, msEmbed = 0, msSearch = 0, searches = 0;
+let used = 0,
+  msEmbed = 0,
+  msSearch = 0,
+  searches = 0;
 for (const id of cardIds) {
   if (used >= opts.n) break;
   const src = await sourceImage(id);
@@ -90,5 +101,15 @@ for (const id of cardIds) {
   if (used % 50 === 0) console.log(`  ${used}/${opts.n} queries`);
 }
 const pct = (x, n) => +((100 * x) / n).toFixed(1);
-console.table(LEVELS.map((l) => ({ level: l, N: stats[l].n, top1: pct(stats[l].top1, stats[l].n), top5: pct(stats[l].top5, stats[l].n), top1_fullOnly: pct(stats[l].top1Full, stats[l].n) })));
-console.log(`src=${opts.src}; query dtype ${opts.queryDtype ?? index.meta.dtype}; avg embed (full+art) ${(msEmbed / searches).toFixed(0)} ms, avg search ${(msSearch / searches).toFixed(2)} ms over ${index.meta.count} rows`);
+console.table(
+  LEVELS.map((l) => ({
+    level: l,
+    N: stats[l].n,
+    top1: pct(stats[l].top1, stats[l].n),
+    top5: pct(stats[l].top5, stats[l].n),
+    top1_fullOnly: pct(stats[l].top1Full, stats[l].n),
+  })),
+);
+console.log(
+  `src=${opts.src}; query dtype ${opts.queryDtype ?? index.meta.dtype}; avg embed (full+art) ${(msEmbed / searches).toFixed(0)} ms, avg search ${(msSearch / searches).toFixed(2)} ms over ${index.meta.count} rows`,
+);

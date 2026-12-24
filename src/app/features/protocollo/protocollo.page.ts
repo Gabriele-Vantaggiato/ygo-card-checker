@@ -1,0 +1,677 @@
+import { ArenaGestureDirective, type ArenaDrag } from './arena-gesture.directive';
+import {
+  sameAddress,
+  cardActions,
+  dropActions,
+  placeAction,
+  addressKey,
+} from './arena-interaction';
+import type { ArenaAddress, ArenaZone, ArenaCard, ArenaOption } from './protocollo.models';
+import {
+  afterNextRender,
+  ElementRef,
+  Injector,
+  viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute, RouterLink, Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { I18nService } from '../../services/i18n.service';
+import {
+  parseYdkeUrl,
+  splitDeckIntoYdkeSections,
+  ydkeSectionsToUrl,
+} from '../../services/ydke.service';
+import { DecklistStore } from '../decklist/stores/decklist.store';
+import {
+  bag,
+  deckErrors,
+  EMPTY_DECK,
+  parseYdk,
+  type LabDeck,
+  type LabCard,
+} from '../../core/duel-lab/deck-engine';
+import {
+  buildProtocol,
+  suggestedMarkers,
+  type ProtocolSnapshot,
+} from '../../core/duel-lab/protocol-analysis';
+import { ProtocolCatalogService } from '../../core/duel-lab/protocol-catalog.service';
+import type { PreviewCard } from '../../shared/ui/card-preview/card-preview.component';
+import { CardPreviewDirective } from '../../shared/ui/card-preview/card-preview.directive';
+import { ArenaCardComponent } from './arena-card.component';
+import { ProtocolloBridgeService, type ArenaSetup } from './protocollo-bridge.service';
+import type {
+  Academy,
+  ArchiveDuel,
+  ArenaCommand,
+  ArenaHint,
+  ArenaState,
+  DrillKind,
+} from './protocollo.models';
+
+@Component({
+  selector: 'app-protocollo',
+  standalone: true,
+  imports: [
+    FormsModule,
+    RouterLink,
+    ArenaCardComponent,
+    CardPreviewDirective,
+    ArenaGestureDirective,
+  ],
+  templateUrl: './protocollo.page.html',
+  styleUrl: './protocollo.page.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ProtocolloPage {
+  private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  private readonly arenaPanel = viewChild<ElementRef<HTMLElement>>('arenaPanel');
+  private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+  private readonly protocol = inject(ProtocolCatalogService);
+  private readonly bridge = inject(ProtocolloBridgeService);
+  private readonly i18n = inject(I18nService);
+  private readonly destroy = inject(DestroyRef);
+  readonly store = inject(DecklistStore);
+  readonly tab = signal<'study' | 'arena' | 'academy'>('study');
+  readonly data = this.protocol.data;
+  readonly academy = signal<Academy | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly name = signal('Protocollo64');
+  readonly deck = signal<LabDeck>(EMPTY_DECK());
+  readonly input = signal('');
+  readonly choice = signal('');
+  readonly goal = signal<number | null>(null);
+  readonly markers = signal<number[]>([]);
+  readonly seed = signal(64);
+  readonly report = signal<ProtocolSnapshot | null>(null);
+  readonly opponents = computed(() => {
+    const unique = new Map<
+      string,
+      NonNullable<ReturnType<typeof this.data>>['opponents'][number]
+    >();
+    for (const d of this.data()?.opponents ?? [])
+      if (!unique.has(d.archetype || d.name)) unique.set(d.archetype || d.name, d);
+    return [...unique.values()];
+  });
+  readonly opponentId = signal('');
+  readonly opponent = computed(
+    () => this.opponents().find((d) => d.id === this.opponentId()) ?? null,
+  );
+  readonly listErrors = computed(() =>
+    this.data() ? deckErrors(this.deck(), this.data()!.cards) : ['loading'],
+  );
+  readonly rows = computed(() => [...bag(this.deck().main)].map(([id, count]) => ({ id, count })));
+  readonly seat = signal<0 | 1>(0);
+  readonly opening = signal<number[]>([]);
+  readonly openingCount = computed(() => (this.seat() === 0 ? 6 : 5));
+  readonly openingValid = computed(
+    () =>
+      !this.opening().length ||
+      (this.opening().length === this.openingCount() &&
+        [...bag(this.opening())].every(([id, n]) => n <= (bag(this.deck().main).get(id) ?? 0))),
+  );
+  readonly cpu = signal<'rogue-goat' | 'hat-v1'>('hat-v1');
+  readonly busy = signal(false);
+  readonly local = signal<'unchecked' | 'ready' | 'unavailable'>('unchecked');
+  readonly archiveReady = signal(false);
+  readonly arena = signal<ArenaState | null>(null);
+  readonly hint = signal<ArenaHint | null>(null);
+  readonly selected = signal<number[]>([]);
+  readonly logs = signal<string[]>([]);
+  readonly drillKind = signal<DrillKind>('opening');
+  readonly drillOpponent = signal(-1);
+  readonly drillIndex = signal(0);
+  readonly reveal = signal(false);
+  readonly drillList = computed(
+    () =>
+      this.academy()?.drills.filter(
+        (d) =>
+          d.kind === this.drillKind() &&
+          (this.drillOpponent() === -1 || d.op === this.drillOpponent()),
+      ) ?? [],
+  );
+  readonly drill = computed(
+    () => this.drillList()[this.drillIndex() % Math.max(1, this.drillList().length)] ?? null,
+  );
+  readonly archiveRow = signal(1);
+  readonly archiveDuel = signal<ArchiveDuel | null>(null);
+  readonly archivePosition = signal(0);
+  readonly archiveScene = computed(
+    () => this.archiveDuel()?.positions[this.archivePosition()] ?? null,
+  );
+  readonly nameIndex = computed(
+    () => new Map([...(this.data()?.cards.values() ?? [])].map((c) => [c.name, c])),
+  );
+  readonly branchFrom = signal(0);
+  readonly alternative = signal(false);
+  readonly hasBranch = signal(false);
+  private otherBranch: { id: string; state: ArenaState; logs: string[] } | null = null;
+  readonly focused = signal<ArenaAddress | null>(null);
+  readonly desiredPlace = signal<ArenaAddress | null>(null);
+  readonly dragging = signal<ArenaDrag | null>(null);
+  readonly focusedOptions = computed(() => {
+    const options = this.arena()?.prompt?.options ?? [],
+      focus = this.focused(),
+      target = this.desiredPlace();
+    if (!focus) return options;
+    const relevant = target ? dropActions(options, focus, target) : cardActions(options, focus);
+    return relevant.length ? relevant : options;
+  });
+  addr(owner: number, zone: ArenaZone, sequence: number): ArenaAddress {
+    return { owner, zone, sequence };
+  }
+  addrKey(address: ArenaAddress) {
+    return addressKey(address);
+  }
+  isFocused(address: ArenaAddress) {
+    return sameAddress(address, this.focused());
+  }
+  isPlace(address: ArenaAddress) {
+    return !!placeAction(this.arena()?.prompt?.options ?? [], address);
+  }
+  isMaterial(address: ArenaAddress) {
+    return (this.arena()?.prompt?.selection ?? []).some(
+      (o) => sameAddress(o.source, address) && this.selected().includes(o.id),
+    );
+  }
+  focusedCard(): ArenaCard | null {
+    const focus = this.focused();
+    return focus ? this.cardAt(focus) : null;
+  }
+  reserveGroups(a: ArenaState): { label: string; zone: ArenaZone; cards: ArenaCard[] }[] {
+    return [
+      { label: 'GY', zone: 'GRAVE', cards: a.own.grave },
+      { label: 'Extra', zone: 'EXTRA', cards: a.own.extra },
+      { label: this.t('Bandite', 'Banished'), zone: 'REMOVED', cards: a.own.banished },
+    ];
+  }
+  cardAt(address: ArenaAddress): ArenaCard | null {
+    const state = this.arena();
+    if (!state) return null;
+    const player = address.owner === state.seat ? state.own : state.enemy;
+    const list =
+      address.zone === 'HAND'
+        ? player.hand
+        : address.zone === 'MZONE'
+          ? player.monsters
+          : address.zone === 'SZONE'
+            ? player.spells
+            : address.zone === 'EXTRA'
+              ? player.extra
+              : address.zone === 'GRAVE'
+                ? player.grave
+                : address.zone === 'REMOVED'
+                  ? player.banished
+                  : [];
+    return list.find((c) => c?.sequence === address.sequence) ?? null;
+  }
+  clearFocus() {
+    this.focused.set(null);
+    this.desiredPlace.set(null);
+  }
+  pickCard(address: ArenaAddress) {
+    if (this.busy()) return;
+    const prompt = this.arena()?.prompt;
+    if (!prompt) return;
+    const place = placeAction(prompt.options, address);
+    if (place) {
+      void this.action('option', place.id, this.actionLabel(place));
+      return;
+    }
+    const selection = prompt.selection.find((o) => sameAddress(o.source, address));
+    if (selection) {
+      this.toggleSelection(selection.id, prompt.max);
+      this.focused.set(address);
+      return;
+    }
+    this.desiredPlace.set(null);
+    this.focused.set(address);
+  }
+  dropCard(source: ArenaAddress, destination: ArenaAddress) {
+    if (this.busy() || this.cardAt(destination)) return;
+    const prompt = this.arena()?.prompt;
+    if (!prompt) return;
+    const legal = dropActions(prompt.options, source, destination);
+    this.focused.set(source);
+    if (!legal.length) {
+      this.desiredPlace.set(null);
+      this.error.set(
+        this.t('Nessuna mossa offerta per questa zona.', 'No offered action for this zone.'),
+      );
+      return;
+    }
+    this.desiredPlace.set(destination);
+    this.error.set('');
+    if (legal.length === 1) void this.action('option', legal[0].id, this.actionLabel(legal[0]));
+  }
+  actionLabel(option: ArenaOption) {
+    const labels: Record<string, [string, string]> = {
+      summon: ['Evoca', 'Summon'],
+      special: ['Evoca speciale', 'Special summon'],
+      'set-monster': ['Posiziona mostro', 'Set monster'],
+      'set-spell': ['Posiziona magia/trappola', 'Set spell/trap'],
+      activate: ['Attiva', 'Activate'],
+      position: ['Cambia posizione', 'Change position'],
+      attack: ['Attacca', 'Attack'],
+      select: ['Seleziona', 'Select'],
+      unselect: ['Deseleziona', 'Unselect'],
+      place: ['Scegli zona', 'Choose zone'],
+    };
+    const pair = labels[option.action ?? ''];
+    return pair && option.code
+      ? this.t(...pair) + ' · ' + this.cardName(option.code)
+      : option.label;
+  }
+
+  private session: string | null = null;
+  private disposed = false;
+  constructor() {
+    this.destroy.onDestroy(() => {
+      this.disposed = true;
+      void this.closeArena();
+    });
+    void this.load();
+  }
+  t(it: string, en: string) {
+    return this.i18n.lang() === 'it' ? it : en;
+  }
+  private async load() {
+    try {
+      const [data, academy] = await Promise.all([
+        this.protocol.load(),
+        firstValueFrom(this.http.get<Academy>('/assets/data/protocollo/academy.json')),
+      ]);
+      this.academy.set(academy);
+      const query = this.route.snapshot.queryParamMap;
+      const code = query.get('ydke');
+      const imported = code && code.length < 2000 ? parseYdkeUrl(code) : null;
+      const saved = this.store.decklists().find((d) => d.id === query.get('deckId'));
+      this.setDeck(
+        imported ?? (saved ? splitDeckIntoYdkeSections(saved.cards) : parseYdk(academy.deck)),
+        query.get('name')?.slice(0, 180) ?? saved?.name ?? 'Protocollo64 · V1',
+      );
+      const goal = Number(query.get('seedGoal'));
+      if (data.cards.has(goal) && [...this.deck().main, ...this.deck().extra].includes(goal))
+        this.goal.set(goal);
+      const raw = query.get('markers');
+      if (raw !== null && raw.length < 800)
+        this.markers.set([
+          ...new Set(
+            raw
+              .split(',')
+              .map(Number)
+              .filter((x) => this.deck().main.includes(x)),
+          ),
+        ]);
+      const opening = query.get('opening');
+      if (opening && opening.length < 100) {
+        const ids = opening.split(',').map(Number);
+        this.seat.set(ids.length === 5 ? 1 : 0);
+        this.opening.set(ids);
+        if (!this.openingValid()) this.opening.set([]);
+      }
+      this.tab.set(query.get('tab') === 'arena' ? 'arena' : 'study');
+      this.opponentId.set(this.opponents()[0]?.id ?? '');
+      this.analyze();
+      if (query.keys.length)
+        await this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: {},
+          replaceUrl: true,
+        });
+      void this.checkBridge();
+    } catch (e) {
+      this.error.set(String((e as Error).message));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+  private setDeck(deck: LabDeck, name: string) {
+    this.deck.set({ main: [...deck.main], extra: [...deck.extra], side: [...deck.side] });
+    this.name.set(name);
+    this.goal.set(null);
+    this.markers.set(
+      name.startsWith('Protocollo64')
+        ? [92729410, 72537897, 41386308].filter((id) => deck.main.includes(id))
+        : suggestedMarkers(deck, this.data()?.profiles ?? new Map()),
+    );
+    this.opening.set([]);
+    this.report.set(null);
+    this.error.set('');
+    this.input.set(ydkeSectionsToUrl(deck));
+  }
+  useSaved(id: string) {
+    if (this.arena()) return;
+    this.choice.set(id);
+    const saved = this.store.decklists().find((d) => d.id === id);
+    if (saved) {
+      this.setDeck(splitDeckIntoYdkeSections(saved.cards), saved.name);
+      this.analyze();
+    }
+  }
+  useOriginal() {
+    if (!this.arena() && this.academy()) {
+      this.setDeck(parseYdk(this.academy()!.deck), 'Protocollo64 · V1');
+      this.analyze();
+    }
+  }
+  importDeck() {
+    if (this.arena()) return;
+    try {
+      const parsed = parseYdkeUrl(this.input());
+      if (!parsed || !this.data() || deckErrors(parsed, this.data()!.cards).length)
+        throw Error(this.t('Lista non valida HAT', 'Invalid HAT deck'));
+      this.setDeck(parsed, this.t('Mazzo importato', 'Imported deck'));
+      this.analyze();
+    } catch (e) {
+      this.error.set(String((e as Error).message));
+    }
+  }
+  card(id: number | null | undefined): LabCard | undefined {
+    return id ? this.data()?.cards.get(id) : undefined;
+  }
+  preview(id: number | null | undefined): PreviewCard | null {
+    const c = this.card(id);
+    return c
+      ? {
+          id: c.id,
+          name: c.name,
+          type: c.type,
+          attribute: c.attribute ?? undefined,
+          level: c.level ?? undefined,
+          imageUrlSmall: c.imageSmall ?? null,
+        }
+      : null;
+  }
+  art(id: number) {
+    return (
+      this.card(id)?.imageSmall ?? 'https://images.ygoprodeck.com/images/cards_small/' + id + '.jpg'
+    );
+  }
+  cardName(id: number | null | undefined) {
+    return this.card(id)?.name ?? (id ? 'Card ' + id : this.t('Carta coperta', 'Hidden card'));
+  }
+  archiveCard(name: string) {
+    return this.nameIndex().get(name);
+  }
+  toggleMarker(id: number) {
+    this.markers.update((m) => (m.includes(id) ? m.filter((v) => v !== id) : [...m, id]));
+    this.report.set(null);
+  }
+  analyze() {
+    const data = this.data();
+    if (!data || this.listErrors().length) return;
+    try {
+      this.report.set(
+        buildProtocol(this.deck(), data, {
+          goalId: this.goal(),
+          source: 'adaptive',
+          markers: this.markers(),
+          seed: Number(this.seed()) >>> 0,
+          trials: 1500,
+          handSize: this.openingCount(),
+        }),
+      );
+    } catch (e) {
+      this.error.set(String((e as Error).message));
+    }
+  }
+  pct(n: number | null) {
+    return n === null ? 'N/D' : (100 * n).toFixed(1) + '%';
+  }
+  transfer() {
+    return {
+      ydke: ydkeSectionsToUrl(this.deck()),
+      name: this.name(),
+      seedGoal: this.goal(),
+      markers: this.markers().join(','),
+    };
+  }
+  addOpening(id: number) {
+    if (
+      this.arena() ||
+      this.opening().length >= this.openingCount() ||
+      (bag(this.opening()).get(id) ?? 0) >= (bag(this.deck().main).get(id) ?? 0)
+    )
+      return;
+    this.opening.update((h) => [...h, id]);
+  }
+  removeOpening(i: number) {
+    if (!this.arena()) this.opening.update((h) => h.filter((_, j) => i !== j));
+  }
+  countOpening(id: number) {
+    return bag(this.opening()).get(id) ?? 0;
+  }
+  train(hand: number[]) {
+    this.seat.set(hand.length === 5 ? 1 : 0);
+    this.opening.set([...hand]);
+    this.tab.set('arena');
+  }
+  setSeat(value: number) {
+    this.seat.set(value === 1 ? 1 : 0);
+    this.opening.set([]);
+    this.report.set(null);
+  }
+  async checkBridge() {
+    try {
+      const h = await this.bridge.health();
+      this.local.set(h.ok && h.arenaSupported ? 'ready' : 'unavailable');
+      this.archiveReady.set(!!h.archiveSupported);
+    } catch {
+      this.local.set('unavailable');
+      this.archiveReady.set(false);
+    }
+  }
+  async startArena() {
+    if (
+      this.busy() ||
+      this.arena() ||
+      this.listErrors().length ||
+      !this.openingValid() ||
+      !this.opponent()
+    )
+      return;
+    this.busy.set(true);
+    this.error.set('');
+    this.logs.set([]);
+    this.branchFrom.set(0);
+    try {
+      const setup: ArenaSetup = {
+        deck: this.deck(),
+        opponent: this.opponent()!,
+        seat: this.seat(),
+        seed: Number(this.seed()) >>> 0,
+        cpuProfile: this.cpu(),
+        goalId: this.goal(),
+        goalPolicy: !!this.goal(),
+        ...(this.opening().length ? { opening: this.opening() } : {}),
+      };
+      const r = await this.bridge.start(setup);
+      if (this.disposed) {
+        await this.bridge.close(r.id);
+        return;
+      }
+      this.session = r.id;
+      this.arena.set(r.state);
+      afterNextRender(() => this.arenaPanel()?.nativeElement.scrollIntoView({ block: 'start' }), {
+        injector: this.injector,
+      });
+      this.hint.set(null);
+      this.selected.set([]);
+    } catch (e) {
+      this.error.set(String((e as Error).message));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  async action(kind: 'option' | 'select' | 'hint' | 'apply-hint', id?: number, label?: string) {
+    const session = this.session,
+      prompt = this.arena()?.prompt;
+    if (!session || !prompt || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    const command: ArenaCommand =
+      kind === 'option'
+        ? { kind, id: id!, serial: prompt.serial }
+        : kind === 'select'
+          ? { kind, ids: [...this.selected()], serial: prompt.serial }
+          : { kind, serial: prompt.serial };
+    try {
+      let response = await this.bridge.command(session, command);
+      if (session !== this.session) return;
+      if (response.hint) this.hint.set(response.hint);
+      if (response.state) {
+        this.logs.update((v) => [
+          ...v,
+          label ?? (kind === 'apply-hint' ? (this.hint()?.label ?? 'Hint') : 'Selection'),
+        ]);
+        this.arena.set(response.state);
+        const target = this.desiredPlace();
+        this.desiredPlace.set(null);
+        this.focused.set(null);
+        if (kind === 'option' && target && response.state.prompt) {
+          const placement = placeAction(response.state.prompt.options, target);
+          if (placement) {
+            const next = await this.bridge.command(session, {
+              kind: 'option',
+              serial: response.state.prompt.serial,
+              id: placement.id,
+            });
+            if (next.state && session === this.session) {
+              this.arena.set(next.state);
+              this.logs.update((v) => [...v, placement.label]);
+            }
+          }
+        }
+        this.hint.set(null);
+        this.selected.set([]);
+      }
+    } catch (e) {
+      this.error.set(String((e as Error).message));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  toggleSelection(id: number, max: number) {
+    this.selected.update((v) =>
+      v.includes(id) ? v.filter((x) => x !== id) : v.length < max ? [...v, id] : v,
+    );
+  }
+  async forkArena() {
+    if (!this.session || !this.arena() || this.busy() || this.otherBranch) return;
+    const original = { id: this.session, state: this.arena()!, logs: [...this.logs()] };
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const b = await this.bridge.branch(original.id, this.branchFrom());
+      if (this.disposed) {
+        await this.bridge.close(b.id);
+        return;
+      }
+      this.otherBranch = original;
+      this.session = b.id;
+      this.arena.set(b.state);
+      this.logs.set(original.logs.slice(0, b.decisions));
+      this.alternative.set(true);
+      this.hasBranch.set(true);
+      this.hint.set(null);
+      this.selected.set([]);
+    } catch (e) {
+      this.error.set(String((e as Error).message));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  switchBranch() {
+    if (!this.otherBranch || !this.session || !this.arena() || this.busy()) return;
+    const next = this.otherBranch;
+    this.otherBranch = { id: this.session, state: this.arena()!, logs: [...this.logs()] };
+    this.session = next.id;
+    this.arena.set(next.state);
+    this.logs.set(next.logs);
+    this.alternative.update((v) => !v);
+    this.hint.set(null);
+    this.selected.set([]);
+  }
+  async closeArena() {
+    const session = this.session;
+    this.session = null;
+    const other = this.otherBranch;
+    this.otherBranch = null;
+    this.alternative.set(false);
+    this.hasBranch.set(false);
+    if (other) void this.bridge.close(other.id).catch(() => {});
+    this.arena.set(null);
+    this.clearFocus();
+    this.dragging.set(null);
+    this.hint.set(null);
+    this.selected.set([]);
+    if (session)
+      try {
+        await this.bridge.close(session);
+      } catch {}
+  }
+  phase(code: string) {
+    return (
+      (
+        {
+          '1': 'Draw',
+          '2': 'Standby',
+          '4': 'Main 1',
+          '8': 'Battle Start',
+          '16': 'Battle Step',
+          '32': 'Damage',
+          '64': 'Damage Calculation',
+          '128': 'Battle',
+          '256': 'Main 2',
+          '512': 'End',
+        } as Record<string, string>
+      )[code] ?? code
+    );
+  }
+  nextDrill() {
+    this.drillIndex.update((i) => i + 1);
+    this.reveal.set(false);
+  }
+  changeKind(kind: DrillKind) {
+    this.drillKind.set(kind);
+    this.drillIndex.set(0);
+    this.reveal.set(false);
+  }
+  changeOpponent(id: number) {
+    this.drillOpponent.set(id);
+    this.drillIndex.set(0);
+    this.reveal.set(false);
+  }
+  async openArchive(row: number) {
+    if (!this.archiveReady() || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const duel = await this.bridge.archive(row - 1);
+      this.archiveDuel.set(duel);
+      this.archivePosition.set(0);
+      this.reveal.set(false);
+    } catch (e) {
+      this.error.set(String((e as Error).message));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+  moveArchive(delta: number) {
+    const max = (this.archiveDuel()?.positions.length ?? 1) - 1;
+    this.archivePosition.update((i) => Math.max(0, Math.min(max, i + delta)));
+    this.reveal.set(false);
+  }
+}

@@ -5,8 +5,10 @@ describe('Combo sheet archive', () => {
   let memory: Map<string, string>;
   beforeEach(() => {
     memory = new Map();
-    spyOn(Storage.prototype, 'getItem').and.callFake(k => memory.get(k) ?? null);
-    spyOn(Storage.prototype, 'setItem').and.callFake((k, v) => { memory.set(k, v); });
+    spyOn(Storage.prototype, 'getItem').and.callFake((k) => memory.get(k) ?? null);
+    spyOn(Storage.prototype, 'setItem').and.callFake((k, v) => {
+      memory.set(k, v);
+    });
   });
   it('restores independent sheets and does not retain mutable draft references', () => {
     const library = new ComboSheetLibraryService();
@@ -40,17 +42,23 @@ describe('Combo sheet archive', () => {
     sheet.tabs[0].combos[0].startingCards = [-1];
     expect(isComboSheet(sheet)).toBeFalse();
     sheet.tabs[0].combos[0].startingCards = [];
-    sheet.tabs[0].combos[0].startFlow = [{ card: NaN, join: 'arrow', action: '', zone: '', caption: '' }];
+    sheet.tabs[0].combos[0].startFlow = [
+      { card: NaN, join: 'arrow', action: '', zone: '', caption: '' },
+    ];
     expect(isComboSheet(sheet)).toBeFalse();
     expect(isComboSheet({ ...newComboSheet(), tags: Array(31).fill('tag') })).toBeFalse();
   });
   it('round-trips a shipped MDPro4 guide without dropping annotations or occurrences', async () => {
-    const fixture = await fetch('/test-fixtures/combo-sheets/mdpro4-chimera.json').then(r => r.json());
+    const fixture = await fetch('/test-fixtures/combo-sheets/mdpro4-chimera.json').then((r) =>
+      r.json(),
+    );
     expect(isComboSheet(fixture)).toBeTrue();
     const library = new ComboSheetLibraryService();
     expect(library.save(fixture)).toBeTrue();
     expect(new ComboSheetLibraryService().sheets()[0]).toEqual(fixture);
     expect(fixture.tabs[0].combos[0].startFlow.length).toBeGreaterThan(0);
-    expect(fixture.tabs[0].combos[0].steps.some((s: { flow?: unknown[] }) => s.flow?.length)).toBeTrue();
+    expect(
+      fixture.tabs[0].combos[0].steps.some((s: { flow?: unknown[] }) => s.flow?.length),
+    ).toBeTrue();
   });
 });

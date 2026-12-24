@@ -24,7 +24,10 @@ export function mechanicOfType(type: string | null | undefined): Mechanic | null
 }
 
 /** The banned mechanic of this card in the format, or null when the card is allowed. */
-export function bannedMechanicFor(formatId: string, type: string | null | undefined): Mechanic | null {
+export function bannedMechanicFor(
+  formatId: string,
+  type: string | null | undefined,
+): Mechanic | null {
   const mechanic = mechanicOfType(type);
   return mechanic && (FORMAT_BANNED_MECHANICS[formatId] ?? []).includes(mechanic) ? mechanic : null;
 }

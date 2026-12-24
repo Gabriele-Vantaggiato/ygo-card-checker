@@ -1,67 +1,411 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../services/auth.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DecklistStore } from '../decklist/stores/decklist.store';
 import { IntentWorkspaceService } from './intent-workspace.service';
-import { PANEL_CATALOG, type PanelKind, type WorkspaceDefinition, type WorkspaceTheme } from './intent-contract';
+import {
+  PANEL_CATALOG,
+  type PanelKind,
+  type WorkspaceDefinition,
+  type WorkspaceTheme,
+} from './intent-contract';
 import type { Decklist } from '../../models/decklist.model';
+import { I18nService } from '../../services/i18n.service';
+import {
+  parseYdkeUrl,
+  splitDeckIntoYdkeSections,
+  ydkeSectionsToUrl,
+} from '../../services/ydke.service';
+import { type LabDeck, type ReferenceDeck, deckErrors } from '../../core/duel-lab/deck-engine';
+import { ProtocolCatalogService } from '../../core/duel-lab/protocol-catalog.service';
+import {
+  type ProtocolSnapshot,
+  resolveGoal,
+  blueprintForGoal,
+  deckFromSections,
+  suggestedMarkers,
+} from '../../core/duel-lab/protocol-analysis';
 import type { SimulationCard } from './intent-simulator';
 import { hypergeometricPmf } from '../../utils/hypergeo.utils';
-import { computeTypeStats, deckSections, sectionCardCount, splitDeckSections } from '../../utils/deck-card.utils';
+import {
+  computeTypeStats,
+  deckSections,
+  sectionCardCount,
+  splitDeckSections,
+} from '../../utils/deck-card.utils';
 import { INTENT_EXAMPLES, interpretIntentAction } from './intent-actions';
 import { mainDeckSnapshot } from './intent-simulator';
 
 @Component({
-  selector: 'app-intent-workspace-page', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-intent-workspace-page',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './intent-workspace.page.html',
-  styleUrls: ['./intent-workspace.page.surface.css', './intent-workspace.page.panels.css', './intent-workspace.page.css'],
+  styleUrls: [
+    './intent-workspace.page.surface.css',
+    './intent-workspace.page.panels.css',
+    './intent-workspace.page.css',
+    './intent-workspace.protocol.css',
+  ],
 })
 export class IntentWorkspacePage {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly i18n = inject(I18nService);
+  private readonly destroy = inject(DestroyRef);
+  protected readonly protocolEngine = inject(ProtocolCatalogService);
+  protected readonly transferredDeck = signal<Decklist | null>(null);
+  protected readonly transferredGoal = signal<number | null>(null);
+  private readonly transferredSections = signal<LabDeck | null>(null);
+  protected readonly protocolBusy = signal(false);
+  protected readonly protocolError = signal('');
+  protected readonly cpuChoice = signal<'hat-v1' | 'rogue-goat'>('rogue-goat');
+  protected readonly opponentChoice = signal('');
+  protected readonly duelCount = signal(4);
+  private duelController: AbortController | null = null;
   protected readonly examples = INTENT_EXAMPLES;
   protected readonly store = inject(DecklistStore);
   protected readonly runtime = inject(IntentWorkspaceService);
   protected readonly panelCatalog = PANEL_CATALOG;
-  protected readonly request = signal('Prendi il mio mazzo e simula 10.000 mani iniziali. Mostrami le probabilità di pescata, le mani più frequenti e un grafico con tema scuro su due colonne.');
+  protected readonly request = signal(
+    'Prendi il mio mazzo e simula 10.000 mani iniziali. Mostrami le probabilità di pescata, le mani più frequenti e un grafico con tema scuro su due colonne.',
+  );
   protected readonly modification = signal('');
   protected readonly deckSelection = signal(this.store.activeDecklistId() ?? '');
   protected readonly selectedStarters = signal<number[]>([]);
   protected readonly sampleIndex = signal(0);
   protected readonly errorMessage = signal('');
-  protected readonly platformSession = toSignal(inject(AuthService).session$, { initialValue: null });
+  protected readonly platformSession = toSignal(inject(AuthService).session$, {
+    initialValue: null,
+  });
   protected readonly planning = signal(false);
   protected readonly notice = signal('');
   protected readonly selectedDeck = computed<Decklist | null>(() =>
-    this.store.decklists().find((d) => d.id === this.deckSelection()) ?? this.store.activeDecklist());
+    this.transferredDeck()?.id === this.deckSelection()
+      ? this.transferredDeck()
+      : (this.store.decklists().find((d) => d.id === this.deckSelection()) ??
+        this.store.activeDecklist()),
+  );
   protected readonly deckCounts = computed(() => {
     const decks = splitDeckSections(this.selectedDeck()?.cards ?? []);
-    return { main: sectionCardCount(decks.main), extra: sectionCardCount(decks.extra), side: sectionCardCount(decks.side) };
+    return {
+      main: sectionCardCount(decks.main),
+      extra: sectionCardCount(decks.extra),
+      side: sectionCardCount(decks.side),
+    };
   });
   protected readonly showDeckAnalysis = signal(false);
-  protected readonly deckAnalysis = computed(() => deckSections(this.selectedDeck()?.cards ?? []).map(({ key, cards }) => ({
-    name: key === 'main' ? 'Main Deck' : key === 'extra' ? 'Extra Deck' : 'Side Deck',
-    copies: sectionCardCount(cards), distinct: new Set(cards.map((card) => card.id)).size, ...computeTypeStats(cards),
-  })));
-  protected readonly candidateStarters = computed(() => mainDeckSnapshot(this.selectedDeck()?.cards ?? []));
-  protected readonly visiblePanels = computed(() => this.runtime.active()?.panels.filter((p) => p.visible) ?? []);
+  protected readonly deckAnalysis = computed(() =>
+    deckSections(this.selectedDeck()?.cards ?? []).map(({ key, cards }) => ({
+      name: key === 'main' ? 'Main Deck' : key === 'extra' ? 'Extra Deck' : 'Side Deck',
+      copies: sectionCardCount(cards),
+      distinct: new Set(cards.map((card) => card.id)).size,
+      ...computeTypeStats(cards),
+    })),
+  );
+  protected readonly candidateStarters = computed(() =>
+    mainDeckSnapshot(this.selectedDeck()?.cards ?? []),
+  );
+  protected readonly visiblePanels = computed(
+    () => this.runtime.active()?.panels.filter((p) => p.visible) ?? [],
+  );
+  protected readonly opponents = computed(() => {
+    const refs = this.protocolEngine.data()?.opponents ?? [],
+      seen = new Set<string>();
+    const result: ReferenceDeck[] = [];
+    for (const ref of refs) {
+      const archetype = ref.archetype || ref.name.split(' - ')[0];
+      if (!seen.has(archetype)) {
+        seen.add(archetype);
+        result.push(ref);
+      }
+    }
+    return result.slice(0, 100);
+  });
+  constructor() {
+    this.destroy.onDestroy(() => this.duelController?.abort());
+    const q = this.route.snapshot.queryParamMap;
+    if (q.has('ydke'))
+      void this.receiveAdaptive(
+        q.get('ydke')!,
+        q.get('name') ?? 'Adaptive variant',
+        q.get('seedGoal'),
+        q.get('markers'),
+      );
+    else if (this.runtime.active()?.protocol) void this.loadProtocolOptions();
+  }
+  protected tr(it: string, en: string): string {
+    return this.i18n.lang() === 'it' ? it : en;
+  }
+  private async loadProtocolOptions(): Promise<void> {
+    try {
+      await this.protocolEngine.load();
+      if (!this.opponentChoice()) this.opponentChoice.set(this.opponents()[0]?.id ?? '');
+    } catch {
+      this.protocolError.set(this.tr('Catalogo HAT non disponibile.', 'HAT catalog unavailable.'));
+    }
+  }
+  private async receiveAdaptive(
+    ydke: string,
+    name: string,
+    goalValue: string | null,
+    markerValue: string | null,
+  ): Promise<void> {
+    this.planning.set(true);
+    try {
+      if (ydke.length > 3000) throw Error('YDKE non valido.');
+      const sections = parseYdkeUrl(ydke);
+      if (
+        ydkeSectionsToUrl(sections) !== ydke ||
+        sections.main.length > 60 ||
+        sections.extra.length > 15 ||
+        sections.side.length > 15
+      )
+        throw Error('YDKE non valido.');
+      const data = await this.protocolEngine.load(),
+        issues = deckErrors(sections, data.cards);
+      if (issues.length)
+        throw Error(
+          'La variante deve superare la legalità HAT prima del trasferimento: ' +
+            issues.slice(0, 3).join(', '),
+        );
+      const goalId = goalValue && /^\d{1,10}$/.test(goalValue) ? Number(goalValue) : null;
+      const deck = deckFromSections(
+        sections,
+        data.cards,
+        name.slice(0, 100) || 'Adaptive variant',
+        'intent:' + crypto.randomUUID(),
+      );
+      this.transferredDeck.set(deck);
+      this.transferredGoal.set(goalId);
+      this.transferredSections.set(sections);
+      this.deckSelection.set(deck.id);
+      const isBlueprint =
+        goalId !== null &&
+        !!data.cards.get(goalId) &&
+        !!blueprintForGoal(data.cards.get(goalId)!, data.cards);
+      const imported =
+        markerValue === null ? null : markerValue === '' ? [] : markerValue.split(',').map(Number);
+      if (
+        imported !== null &&
+        (!imported.every((id) => Number.isSafeInteger(id) && sections.main.includes(id)) ||
+          imported.length > 60)
+      )
+        throw Error('Marker Adaptive non validi.');
+      this.selectedStarters.set(
+        imported === null
+          ? suggestedMarkers(sections, data.profiles, isBlueprint)
+          : [...new Set(imported)],
+      );
+      this.request.set(
+        'Protocollo HAT: analizza brick, starter e debolezze. Simula 1500 mani seed:64',
+      );
+      await this.runtime.create(this.request(), deck, this.selectedStarters(), 1500, {
+        goalId,
+        source: 'adaptive',
+        deckSnapshot: sections,
+      });
+      this.notice.set(
+        this.tr(
+          'Variante Adaptive importata in una scrivania indipendente, senza salvare un nuovo mazzo.',
+          'Adaptive variant imported into an independent workspace without saving a new deck.',
+        ),
+      );
+      this.opponentChoice.set(this.opponents()[0]?.id ?? '');
+      await this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    } catch (e) {
+      this.errorMessage.set(e instanceof Error ? e.message : 'Import non valido.');
+    } finally {
+      this.planning.set(false);
+    }
+  }
+  private async createProtocol(
+    prompt: string,
+    goalText: string | null,
+    duels: number | null,
+  ): Promise<void> {
+    const data = await this.protocolEngine.load();
+    let deck = this.selectedDeck(),
+      goalId: number | null = null,
+      source: ProtocolSnapshot['source'] = 'saved';
+    let markers = this.selectedStarters();
+    if (goalText) {
+      const goal = resolveGoal(goalText, data.cards);
+      if (!goal)
+        throw Error(
+          'Carta obiettivo HAT non trovata o ambigua. Usa il nome inglese completo, il passcode o C5.',
+        );
+      goalId = goal.id;
+      const blueprint = blueprintForGoal(goal, data.cards);
+      if (!blueprint) {
+        this.notice.set(
+          this.tr(
+            'Nessun prototipo verificato per questa carta. Aprila in Adaptive per costruire il mazzo manualmente.',
+            'No supported blueprint for this card. Open Adaptive to build manually.',
+          ),
+        );
+        await this.router.navigate(['/adaptive-lab'], { queryParams: { seed: goalId } });
+        return;
+      }
+      // Only a supported blueprint, not a general natural-language deck optimizer.
+      if (
+        /\bsenza utopia\b|\bwithout utopia\b/i.test(prompt) &&
+        [...blueprint.main, ...blueprint.extra].some((id) =>
+          /utopia/i.test(data.cards.get(id)?.name ?? ''),
+        )
+      )
+        throw Error('Il prototipo verificato non soddisfa l’esclusione Utopia.');
+      deck = deckFromSections(
+        blueprint,
+        data.cards,
+        goal.name + ' · Adaptive',
+        'intent:' + crypto.randomUUID(),
+      );
+      source = 'blueprint';
+      markers = suggestedMarkers(blueprint, data.profiles, true);
+      this.transferredDeck.set(deck);
+      this.transferredGoal.set(goalId);
+      this.transferredSections.set(blueprint);
+      this.deckSelection.set(deck.id);
+      this.selectedStarters.set(markers);
+    } else if (deck?.id === this.transferredDeck()?.id) {
+      source = 'adaptive';
+      goalId = this.transferredGoal();
+    }
+    if (!deck) throw Error('Seleziona un mazzo HAT o specifica una carta obiettivo.');
+    const sections =
+      (deck.id === this.transferredDeck()?.id ? this.transferredSections() : null) ??
+      splitDeckIntoYdkeSections(deck.cards);
+    if (!markers.length) markers = suggestedMarkers(sections, data.profiles);
+    const workspace = await this.runtime.create(prompt, deck, markers, 1500, {
+      goalId,
+      source,
+      deckSnapshot: sections,
+    });
+    this.opponentChoice.set(this.opponents()[0]?.id ?? '');
+    this.notice.set(
+      this.tr(
+        'Protocollo creato con campione condiviso Adaptive. Nessuna modifica alle decklist originali.',
+        'Protocol created using the shared Adaptive sample. Original decklists unchanged.',
+      ),
+    );
+    if (duels !== null && workspace.protocol && this.opponentChoice()) {
+      if (/\bcpu\s+hat(?:[- ]v1)?\b/i.test(prompt)) this.cpuChoice.set('hat-v1');
+      this.duelCount.set(duels);
+      await this.runProtocolMatch(workspace);
+    }
+  }
+  protected async runProtocolMatch(workspace: WorkspaceDefinition): Promise<void> {
+    if (this.protocolBusy() || !workspace.protocol) return;
+    this.protocolError.set('');
+    this.protocolBusy.set(true);
+    const ctl = new AbortController();
+    this.duelController = ctl;
+    try {
+      const data = await this.protocolEngine.load();
+      const opponent =
+        data.opponents.find((d) => d.id === this.opponentChoice()) ?? this.opponents()[0];
+      if (!opponent) throw Error('Avversario HAT non disponibile.');
+      const count = Number(this.duelCount());
+      const match = await this.protocolEngine.match(
+        workspace.protocol,
+        opponent,
+        count,
+        workspace.simulation.seed,
+        ctl.signal,
+        this.cpuChoice(),
+      );
+      if (!ctl.signal.aborted) this.runtime.storeMatch(workspace.id, match);
+    } catch (e) {
+      this.protocolError.set(
+        ctl.signal.aborted
+          ? this.tr('Simulazione interrotta.', 'Simulation cancelled.')
+          : this.tr('Duelli non completati: ', 'Duels not completed: ') +
+              (e instanceof Error ? e.message : 'Errore del bridge'),
+      );
+    } finally {
+      if (this.duelController === ctl) {
+        this.duelController = null;
+        this.protocolBusy.set(false);
+      }
+    }
+  }
+  protected cancelMatch(): void {
+    this.duelController?.abort();
+  }
+  protected async openProtocolStudio(w: WorkspaceDefinition): Promise<void> {
+    if (!w.protocol) return;
+    await this.router.navigate(['/protocollo'], {
+      queryParams: {
+        ydke: ydkeSectionsToUrl(w.protocol.deck),
+        name: w.deckName,
+        seedGoal: w.protocol.goalId,
+        markers: w.protocol.markers.join(','),
+      },
+    });
+  }
+  protected async openAdaptive(w: WorkspaceDefinition): Promise<void> {
+    if (!w.protocol) return;
+    await this.router.navigate(['/adaptive-lab'], {
+      queryParams: {
+        ydke: ydkeSectionsToUrl(w.protocol.deck),
+        name: w.deckName,
+        seedGoal: w.protocol.goalId,
+        markers: w.protocol.markers.join(','),
+      },
+    });
+  }
+  protected protocolRate(value: number | null): string {
+    return value === null ? 'N/D' : this.percent(value);
+  }
+  protected reasonLabel(value: string): string {
+    return (
+      (
+        {
+          rankup: this.tr('Via Rank-Up', 'Rank-Up route'),
+          direct: this.tr('Citazione diretta', 'Direct mention'),
+          family: this.tr('Archetipo / famiglia', 'Archetype / family'),
+          cohort: this.tr('Presenza in liste HAT', 'HAT list co-occurrence'),
+          mechanic: this.tr('Interazione da verificare', 'Interaction to verify'),
+          level: this.tr('Tipo e livello', 'Type and Level'),
+          copy: this.tr('Aumenta copie', 'Increase copies'),
+        } as Record<string, string>
+      )[value] ?? value
+    );
+  }
 
   protected async create(): Promise<void> {
     if (this.planning()) return;
-    this.errorMessage.set(''); this.notice.set('');
+    this.errorMessage.set('');
+    this.notice.set('');
     const deck = this.selectedDeck();
     this.planning.set(true);
     try {
       const action = interpretIntentAction(this.request());
       switch (action.kind) {
         case 'search':
-          await this.router.navigate(['/search'], { queryParams: { q: action.query, ...action.filters } });
+          await this.router.navigate(['/search'], {
+            queryParams: { q: action.query, ...action.filters },
+          });
           return;
         case 'decks':
-          await this.router.navigate(['/decklist'], { queryParams: action.action === 'list' ? {} : { tool: action.action, deckId: action.action === 'check' ? deck?.id : undefined } });
+          await this.router.navigate(['/decklist'], {
+            queryParams:
+              action.action === 'list'
+                ? {}
+                : { tool: action.action, deckId: action.action === 'check' ? deck?.id : undefined },
+          });
           return;
         case 'combo':
           await this.router.navigate([action.view === 'sheets' ? '/combo' : '/flow'], {
@@ -71,7 +415,11 @@ export class IntentWorkspacePage {
         case 'deck':
           if (!deck) throw new Error('Scegli o crea prima una decklist.');
           await this.router.navigate(['/decklist'], {
-            queryParams: { deckId: deck.id, editor: '1', tool: action.action === 'edit' ? null : action.action },
+            queryParams: {
+              deckId: deck.id,
+              editor: '1',
+              tool: action.action === 'edit' ? null : action.action,
+            },
           });
           return;
         case 'deck-analysis':
@@ -79,60 +427,106 @@ export class IntentWorkspacePage {
           this.showDeckAnalysis.set(true);
           this.notice.set('Composizione del mazzo calcolata dalle carte selezionate.');
           return;
+        case 'protocol':
+          await this.createProtocol(this.request(), action.goal, action.duels);
+          this.sampleIndex.set(0);
+          return;
         case 'workspace':
           if (!deck) throw new Error('Scegli o crea prima una decklist.');
           await this.runtime.create(this.request(), deck, this.selectedStarters());
       }
       this.sampleIndex.set(0);
-      this.notice.set('Ambiente creato e salvato nel browser. Puoi modificarlo, sospenderlo e riaprirlo.');
-    } catch (error) { this.errorMessage.set(error instanceof Error ? error.message : 'Simulazione non disponibile.'); }
-    finally { this.planning.set(false); }
+      this.notice.set(
+        'Ambiente creato e salvato nel browser. Puoi modificarlo, sospenderlo e riaprirlo.',
+      );
+    } catch (error) {
+      this.errorMessage.set(
+        error instanceof Error ? error.message : 'Simulazione non disponibile.',
+      );
+    } finally {
+      this.planning.set(false);
+    }
   }
 
   protected async modify(): Promise<void> {
     if (this.planning()) return;
-    this.errorMessage.set(''); this.notice.set('');
+    this.errorMessage.set('');
+    this.notice.set('');
     if (!this.modification().trim()) return;
     this.planning.set(true);
     try {
       await this.runtime.modify(this.modification());
       this.notice.set('Composizione aggiornata e salvata.');
       this.modification.set('');
-    } catch (error) { this.errorMessage.set(error instanceof Error ? error.message : 'Modifica non disponibile.'); }
-    finally { this.planning.set(false); }
+    } catch (error) {
+      this.errorMessage.set(error instanceof Error ? error.message : 'Modifica non disponibile.');
+    } finally {
+      this.planning.set(false);
+    }
   }
 
   protected chooseWorkspace(id: string): void {
     this.runtime.setActive(id);
+    if (this.runtime.active()?.protocol) void this.loadProtocolOptions();
     this.sampleIndex.set(0);
-    this.errorMessage.set(''); this.notice.set('Ambiente ripristinato dalla memoria locale.');
+    this.errorMessage.set('');
+    this.notice.set('Ambiente ripristinato dalla memoria locale.');
   }
 
-  protected toggleCriterion(id: number, value: boolean, workspace: WorkspaceDefinition): void {
+  protected async toggleCriterion(
+    id: number,
+    value: boolean,
+    workspace: WorkspaceDefinition,
+  ): Promise<void> {
     const current = workspace.simulation.starterIds;
-    this.runtime.updateCriterion(value ? [...current, id] : current.filter((candidate) => candidate !== id));
-    this.notice.set('Criterio aggiornato: le statistiche sono state ricalcolate sullo stesso campione.');
+    try {
+      await this.runtime.updateCriterion(
+        value ? [...current, id] : current.filter((candidate) => candidate !== id),
+      );
+    } catch (e) {
+      this.errorMessage.set(e instanceof Error ? e.message : 'Errore Protocollo');
+      return;
+    }
+    this.notice.set(
+      'Criterio aggiornato: le statistiche sono state ricalcolate sullo stesso campione.',
+    );
   }
 
   protected toggleBeforeCreate(id: number, value: boolean): void {
-    this.selectedStarters.update((ids) => value ? [...ids, id] : ids.filter((candidate) => candidate !== id));
+    this.selectedStarters.update((ids) =>
+      value ? [...ids, id] : ids.filter((candidate) => candidate !== id),
+    );
   }
 
-  protected setTheme(value: WorkspaceTheme): void { this.runtime.updatePresentation({ theme: value }); }
-  protected setScale(value: WorkspaceDefinition['scale']): void { this.runtime.updatePresentation({ scale: value }); }
+  protected setTheme(value: WorkspaceTheme): void {
+    this.runtime.updatePresentation({ theme: value });
+  }
+  protected setScale(value: WorkspaceDefinition['scale']): void {
+    this.runtime.updatePresentation({ scale: value });
+  }
   protected setColumns(value: number | string): void {
     const count = Number(value);
-    if (count === 1 || count === 2 || count === 3) this.runtime.updatePresentation({ columns: count });
+    if (count === 1 || count === 2 || count === 3)
+      this.runtime.updatePresentation({ columns: count });
   }
 
-  protected drawAgain(): void {
-    this.runtime.rerun(); this.sampleIndex.set(0);
+  protected async drawAgain(): Promise<void> {
+    try {
+      await this.runtime.rerun();
+    } catch (e) {
+      this.errorMessage.set(e instanceof Error ? e.message : 'Errore Protocollo');
+      return;
+    }
+    this.sampleIndex.set(0);
     this.notice.set('Nuova simulazione eseguita e salvata.');
   }
 
   protected deleteCurrent(): void {
     const active = this.runtime.active();
-    if (active && confirm(`Eliminare l'ambiente «${active.name}»? La decklist rimarrà invariata.`)) {
+    if (
+      active &&
+      confirm(`Eliminare l'ambiente «${active.name}»? La decklist rimarrà invariata.`)
+    ) {
       this.runtime.deleteWorkspace(active.id);
     }
   }
@@ -144,17 +538,34 @@ export class IntentWorkspacePage {
   protected cardById(workspace: WorkspaceDefinition, id: number): SimulationCard | undefined {
     return workspace.cards.find((card) => card.id === id);
   }
-  protected percent(value: number): string { return (value * 100).toLocaleString('it-IT', { maximumFractionDigits: 2 }) + '%'; }
-  protected percentage(value: number): number { return Math.min(100, Math.max(0, value * 100)); }
-  protected drawPercent(value: number, samples: number): string { return this.percent(value / samples); }
-  protected hasStarter(workspace: WorkspaceDefinition, id: number): boolean { return workspace.simulation.starterIds.includes(id); }
-  protected panelLabel(kind: PanelKind): string { return PANEL_CATALOG.find((p) => p.kind === kind)?.title ?? kind; }
-  protected appearanceCount(workspace: WorkspaceDefinition): number { return workspace.simulation.appearances.length; }
-  protected humanDate(value: string): string { return new Date(value).toLocaleString('it-IT'); }
+  protected percent(value: number): string {
+    return (value * 100).toLocaleString('it-IT', { maximumFractionDigits: 2 }) + '%';
+  }
+  protected percentage(value: number): number {
+    return Math.min(100, Math.max(0, value * 100));
+  }
+  protected drawPercent(value: number, samples: number): string {
+    return this.percent(value / samples);
+  }
+  protected hasStarter(workspace: WorkspaceDefinition, id: number): boolean {
+    return workspace.simulation.starterIds.includes(id);
+  }
+  protected panelLabel(kind: PanelKind): string {
+    return PANEL_CATALOG.find((p) => p.kind === kind)?.title ?? kind;
+  }
+  protected appearanceCount(workspace: WorkspaceDefinition): number {
+    return workspace.simulation.appearances.length;
+  }
+  protected humanDate(value: string): string {
+    return new Date(value).toLocaleString('it-IT');
+  }
   protected exactBrickRate(workspace: WorkspaceDefinition): number | null {
     const { starterIds, deckSize, handSize } = workspace.simulation;
     if (!starterIds.length) return null;
-    const copies = workspace.cards.reduce((total, card) => total + (starterIds.includes(card.id) ? card.quantity : 0), 0);
+    const copies = workspace.cards.reduce(
+      (total, card) => total + (starterIds.includes(card.id) ? card.quantity : 0),
+      0,
+    );
     return hypergeometricPmf(deckSize, copies, handSize, 0);
   }
 }

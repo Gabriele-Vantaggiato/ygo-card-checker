@@ -25,7 +25,15 @@
     [attr.aria-label]="'search.advancedFilters.searchButton' | translate"
     (click)="search.emit()"
   >
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-5 w-5" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      class="h-5 w-5"
+      aria-hidden="true"
+    >
       <circle cx="11" cy="11" r="7" />
       <path d="M20 20l-3.5-3.5" />
     </svg>
@@ -39,11 +47,22 @@
     [attr.aria-label]="'search.advancedFilters.toggle' | translate"
     (click)="filtersToggle.emit()"
   >
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="h-5 w-5"
+      aria-hidden="true"
+    >
       <path d="M4 4h16l-6 8v6l-4 2v-8z" />
     </svg>
     @if (filterCount() > 0) {
-      <span class="badge badge-primary badge-xs absolute -top-1 -right-1 px-1">{{ filterCount() }}</span>
+      <span class="badge badge-primary badge-xs absolute -top-1 -right-1 px-1">{{
+        filterCount()
+      }}</span>
     }
   </button>
 </div>

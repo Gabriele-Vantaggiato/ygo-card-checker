@@ -17,7 +17,9 @@ describe('DeckCooccurrenceService', () => {
   };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     service = TestBed.inject(DeckCooccurrenceService);
     http = TestBed.inject(HttpTestingController);
   });

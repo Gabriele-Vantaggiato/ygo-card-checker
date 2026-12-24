@@ -14,7 +14,10 @@ const ashBlossom = parser.parse({
 });
 assert.ok(ashBlossom.roles.includes('handtrap'), 'Ash Blossom should be tagged handtrap');
 assert.ok(ashBlossom.triggers.includes('anytime'), 'Ash Blossom should trigger anytime');
-assert.ok(ashBlossom.outcomes.includes('negate_effect'), 'Ash Blossom should have negate_effect outcome');
+assert.ok(
+  ashBlossom.outcomes.includes('negate_effect'),
+  'Ash Blossom should have negate_effect outcome',
+);
 
 // Starter: searches the Deck, no control requirement.
 const searcher = parser.parse({

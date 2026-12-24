@@ -60,9 +60,7 @@ async function main(): Promise<void> {
   const formats = loadFormats();
   const localBanlists = loadLocalBanlists(formats);
   const cards = db
-    .prepare(
-      'SELECT id, name, tcg_date, ban_tcg, ban_goat, formats_json FROM cards ORDER BY id',
-    )
+    .prepare('SELECT id, name, tcg_date, ban_tcg, ban_goat, formats_json FROM cards ORDER BY id')
     .all() as DbCardRow[];
 
   const insertLegality = db.prepare(
@@ -99,7 +97,7 @@ async function main(): Promise<void> {
       for (const format of formats) {
         const localBanlist =
           format.banlistSource === 'local' && format.banlistId
-            ? localBanlists.get(format.banlistId) ?? null
+            ? (localBanlists.get(format.banlistId) ?? null)
             : null;
         const result = evaluateCardForFormat(card, format, localBanlist);
 

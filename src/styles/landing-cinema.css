@@ -314,7 +314,7 @@
 .lp-cinema .lp-manifesto h2 {
   position: relative;
   font:
-    500 clamp(37px, 6.4cqw, 90px)/1.12 'Cinzel',
+    500 clamp(37px, 6.4cqw, 90px) / 1.12 'Cinzel',
     Georgia,
     serif;
   letter-spacing: -0.05em;

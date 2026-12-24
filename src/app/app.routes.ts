@@ -31,17 +31,32 @@ export const routes: Routes = [
       },
       {
         path: 'combo',
-        loadComponent: () => import('./features/combo-sheets/combo-sheets.page').then(m => m.ComboSheetsPage),
+        loadComponent: () =>
+          import('./features/combo-sheets/combo-sheets.page').then((m) => m.ComboSheetsPage),
       },
       {
         path: 'intent',
         loadComponent: () =>
-          import('./features/intent-runtime/intent-workspace.page').then(m => m.IntentWorkspacePage),
+          import('./features/intent-runtime/intent-workspace.page').then(
+            (m) => m.IntentWorkspacePage,
+          ),
       },
       {
         path: 'intent-runtime',
         loadComponent: () =>
-          import('./features/decklist/pages/intent-decklist.page').then(m => m.IntentDecklistPage),
+          import('./features/decklist/pages/intent-decklist.page').then(
+            (m) => m.IntentDecklistPage,
+          ),
+      },
+      {
+        path: 'adaptive-lab',
+        loadComponent: () =>
+          import('./features/adaptive-lab/adaptive-lab.page').then((m) => m.AdaptiveLabPage),
+      },
+      {
+        path: 'protocollo',
+        loadComponent: () =>
+          import('./features/protocollo/protocollo.page').then((m) => m.ProtocolloPage),
       },
       {
         path: 'decklist',
@@ -60,6 +75,11 @@ export const routes: Routes = [
       },
       {
         path: 'replay',
+        redirectTo: 'protocollo/replay',
+        pathMatch: 'full',
+      },
+      {
+        path: 'protocollo/replay',
         loadComponent: () =>
           import('./features/replay/pages/replay.page').then((m) => m.ReplayPage),
       },

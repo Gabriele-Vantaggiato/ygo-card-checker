@@ -8,8 +8,24 @@
  * Link entry: [targetId, relationCode, score]            (see RELATION_CODES)
  */
 
-export const ROLE_BITS = { starter: 1, extender: 2, handtrap: 4, interaction: 8, removal: 16, draw: 32 };
-export const KIND_CODES = { other: 0, monster: 1, spell: 2, trap: 3, fusion: 4, synchro: 5, xyz: 6, link: 7 };
+export const ROLE_BITS = {
+  starter: 1,
+  extender: 2,
+  handtrap: 4,
+  interaction: 8,
+  removal: 16,
+  draw: 32,
+};
+export const KIND_CODES = {
+  other: 0,
+  monster: 1,
+  spell: 2,
+  trap: 3,
+  fusion: 4,
+  synchro: 5,
+  xyz: 6,
+  link: 7,
+};
 
 /** Finer functional flags used by the brick-rate and synergy models. */
 export const FLAG_BITS = {
@@ -31,7 +47,15 @@ export const FLAG_BITS = {
   ritualSpell: 32768,
 };
 
-export const RELATION_CODES = { gy: 1, engine: 2, search: 3, mention: 4, shared: 5, archetype: 6, series: 7 };
+export const RELATION_CODES = {
+  gy: 1,
+  engine: 2,
+  search: 3,
+  mention: 4,
+  shared: 5,
+  archetype: 6,
+  series: 7,
+};
 const RELATION_BY_NAME = {
   gy_synergy: RELATION_CODES.gy,
   engine: RELATION_CODES.engine,
@@ -45,11 +69,22 @@ const RELATION_BY_NAME = {
 function rolesFromTags(tags) {
   const has = (...names) => names.some((n) => tags.has(n));
   let mask = 0;
-  if (has('searches_deck', 'searches_monster', 'searches_spell', 'searches_trap', 'ss_from_deck')) mask |= ROLE_BITS.starter;
+  if (has('searches_deck', 'searches_monster', 'searches_spell', 'searches_trap', 'ss_from_deck'))
+    mask |= ROLE_BITS.starter;
   if (has('ss_from_hand', 'ss_from_gy', 'revives_from_gy')) mask |= ROLE_BITS.extender;
   if (has('hand_trap')) mask |= ROLE_BITS.handtrap;
   if (has('negates', 'category_negate')) mask |= ROLE_BITS.interaction;
-  if (has('destroys', 'banishes', 'bounce_to_hand', 'category_destroy', 'category_banish', 'category_return_to_hand')) mask |= ROLE_BITS.removal;
+  if (
+    has(
+      'destroys',
+      'banishes',
+      'bounce_to_hand',
+      'category_destroy',
+      'category_banish',
+      'category_return_to_hand',
+    )
+  )
+    mask |= ROLE_BITS.removal;
   if (has('draw', 'category_draw')) mask |= ROLE_BITS.draw;
   return mask;
 }
@@ -57,22 +92,37 @@ function rolesFromTags(tags) {
 function flagsFromCard(tags, card, kind, level) {
   const has = (...names) => names.some((n) => tags.has(n));
   let mask = 0;
-  if (has('searches_deck', 'searches_monster', 'searches_spell', 'searches_trap')) mask |= FLAG_BITS.search;
+  if (has('searches_deck', 'searches_monster', 'searches_spell', 'searches_trap'))
+    mask |= FLAG_BITS.search;
   if (has('ss_from_deck')) mask |= FLAG_BITS.ssDeck;
   if (has('ss_from_hand')) mask |= FLAG_BITS.ssHand;
   if (has('ss_from_gy', 'revives_from_gy')) mask |= FLAG_BITS.ssGy;
-  if (has('sends_to_gy', 'mills', 'discards', 'hand_to_gy', 'self_to_gy', 'category_send_to_gy')) mask |= FLAG_BITS.gyFill;
+  if (has('sends_to_gy', 'mills', 'discards', 'hand_to_gy', 'self_to_gy', 'category_send_to_gy'))
+    mask |= FLAG_BITS.gyFill;
   if (has('gy_effect', 'gy_interaction')) mask |= FLAG_BITS.gyUse;
   if (has('quick_effect')) mask |= FLAG_BITS.quick;
   if (has('trigger_effect')) mask |= FLAG_BITS.trigger;
-  if (/Continuous/i.test(card.race ?? '') || /Continuous/i.test(card.type ?? '')) mask |= FLAG_BITS.continuous;
+  if (/Continuous/i.test(card.race ?? '') || /Continuous/i.test(card.type ?? ''))
+    mask |= FLAG_BITS.continuous;
   if (has('negates', 'category_negate')) mask |= FLAG_BITS.negate;
-  if (has('destroys', 'banishes', 'bounce_to_hand', 'category_destroy', 'category_banish', 'category_return_to_hand')) mask |= FLAG_BITS.removal;
+  if (
+    has(
+      'destroys',
+      'banishes',
+      'bounce_to_hand',
+      'category_destroy',
+      'category_banish',
+      'category_return_to_hand',
+    )
+  )
+    mask |= FLAG_BITS.removal;
   if (has('draw', 'category_draw')) mask |= FLAG_BITS.draw;
   if (has('hand_trap')) mask |= FLAG_BITS.handtrap;
   if (kind === KIND_CODES.monster && level > 0 && level <= 4) mask |= FLAG_BITS.normalSummonable;
-  if (/Ritual/i.test(card.type ?? '') && /Monster/i.test(card.type ?? '')) mask |= FLAG_BITS.ritualMonster;
-  if (/Spell/i.test(card.type ?? '') && /Ritual/i.test(card.race ?? '')) mask |= FLAG_BITS.ritualSpell;
+  if (/Ritual/i.test(card.type ?? '') && /Monster/i.test(card.type ?? ''))
+    mask |= FLAG_BITS.ritualMonster;
+  if (/Spell/i.test(card.type ?? '') && /Ritual/i.test(card.race ?? ''))
+    mask |= FLAG_BITS.ritualSpell;
   return mask;
 }
 
@@ -144,12 +194,16 @@ export function buildUsage(decks, now = Date.now()) {
   for (const deck of decks) {
     if (deck.source !== 'tournament') continue;
     const placement = deck.placement ?? 8;
-    const placementWeight = placement <= 1 ? 1.6 : placement <= 2 ? 1.35 : placement <= 4 ? 1.15 : 1;
-    const ageYears = deck.eventDate ? Math.max(0, (now - Date.parse(deck.eventDate)) / (365.25 * 24 * 3600 * 1000)) : 3;
+    const placementWeight =
+      placement <= 1 ? 1.6 : placement <= 2 ? 1.35 : placement <= 4 ? 1.15 : 1;
+    const ageYears = deck.eventDate
+      ? Math.max(0, (now - Date.parse(deck.eventDate)) / (365.25 * 24 * 3600 * 1000))
+      : 3;
     const recency = Math.max(0.5, 1 - ageYears * 0.08);
     const weight = placementWeight * recency;
     total += weight;
-    for (const id of new Set([...deck.main, ...deck.extra])) weights.set(id, (weights.get(id) ?? 0) + weight);
+    for (const id of new Set([...deck.main, ...deck.extra]))
+      weights.set(id, (weights.get(id) ?? 0) + weight);
   }
   const usage = {};
   if (total === 0) return usage;

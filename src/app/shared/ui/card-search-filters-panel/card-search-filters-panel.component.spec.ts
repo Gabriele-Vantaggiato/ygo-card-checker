@@ -83,7 +83,9 @@ describe('CardSearchFiltersPanelComponent', () => {
 
   it('renders an option for every known category tag', () => {
     const fixture = setup();
-    const options = fixture.nativeElement.querySelectorAll('[data-testid="category-tag-select"] option');
+    const options = fixture.nativeElement.querySelectorAll(
+      '[data-testid="category-tag-select"] option',
+    );
     // +1 for the "any" placeholder option
     expect(options.length).toBe(fixture.componentInstance.searchCategoryTags.length + 1);
   });

@@ -10,7 +10,12 @@ import { SearchToolbarComponent } from '../../shared/ui/search-toolbar/search-to
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-card-search',
   standalone: true,
-  imports: [CardSearchResultRowComponent, TranslatePipe, LoadingSkeletonComponent, SearchToolbarComponent],
+  imports: [
+    CardSearchResultRowComponent,
+    TranslatePipe,
+    LoadingSkeletonComponent,
+    SearchToolbarComponent,
+  ],
   host: { class: 'block' },
   template: `
     <div class="checker-search w-full relative">

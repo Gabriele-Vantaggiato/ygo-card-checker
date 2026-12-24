@@ -65,12 +65,15 @@ function buildPrompt(
   const categoryList = DECK_ROLE_CATEGORIES.map((c) => `- ${c.id}`).join('\n');
   const deckList = deckCards.map((c) => `- id ${c.cardId}: ${c.name} — "${c.desc}"`).join('\n');
   const poolList = candidatePool
-    .map((c) => `- id ${c.id}: ${c.name} (${c.type}${c.archetype ? `, archetype: ${c.archetype}` : ''})`)
+    .map(
+      (c) =>
+        `- id ${c.id}: ${c.name} (${c.type}${c.archetype ? `, archetype: ${c.archetype}` : ''})`,
+    )
     .join('\n');
 
   if (lang === 'it') {
     return [
-      'Sei un assistente per l\'analisi di un mazzo Yu-Gi-Oh! esistente.',
+      "Sei un assistente per l'analisi di un mazzo Yu-Gi-Oh! esistente.",
       'Per ognuna di queste categorie funzionali FISSE (usa SOLO questi id, non inventarne altri):',
       categoryList,
       '',
@@ -120,7 +123,11 @@ export function parseAndValidateAnalysis(
   } catch {
     return [];
   }
-  if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as { categories?: unknown }).categories)) {
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    !Array.isArray((parsed as { categories?: unknown }).categories)
+  ) {
     return [];
   }
 

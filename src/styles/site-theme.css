@@ -1,0 +1,287 @@
+/* Application palette. All workspaces share these design tokens. Card-type and
+   attribute colors remain semantic and intentionally independent from the theme. */
+html[data-ygo-theme='emerald'] {
+  --color-base-100: #142730;
+  --color-base-200: #0d1b25;
+  --color-base-300: #35565e;
+  --color-base-content: #e4f6ef;
+  --color-primary: #a3eddb;
+  --color-primary-content: #0c2625;
+  --color-secondary: #9dc0ee;
+  --color-secondary-content: #172335;
+  --color-accent: #ecc57a;
+  --color-accent-content: #2a1e10;
+  --color-neutral: #11252e;
+  --color-neutral-content: #d6efeb;
+}
+html[data-ygo-theme='gold'] {
+  --color-base-100: #1c1c22;
+  --color-base-200: #111217;
+  --color-base-300: #484039;
+  --color-base-content: #f5efe4;
+  --color-primary: #e0bd79;
+  --color-primary-content: #25190e;
+  --color-secondary: #a9c1ef;
+  --color-secondary-content: #182237;
+  --color-accent: #e6ad89;
+  --color-accent-content: #28170e;
+  --color-neutral: #202127;
+  --color-neutral-content: #f0e9dc;
+}
+html[data-ygo-theme='arcane'] {
+  --color-base-100: #282239;
+  --color-base-200: #171222;
+  --color-base-300: #54476b;
+  --color-base-content: #f3edff;
+  --color-primary: #cbb6ff;
+  --color-primary-content: #23153d;
+  --color-secondary: #9bc9ef;
+  --color-secondary-content: #162538;
+  --color-accent: #f3c58f;
+  --color-accent-content: #2f1e0e;
+  --color-neutral: #252033;
+  --color-neutral-content: #eee5ff;
+}
+html[data-ygo-theme] {
+  --ygo-surface: var(--color-base-100);
+  --ygo-surface-strong: var(--color-base-200);
+  --ygo-surface-raised: color-mix(in srgb, var(--color-base-100) 91%, var(--color-primary) 9%);
+  --ygo-edge: var(--color-base-300);
+  --ygo-muted: color-mix(in srgb, var(--color-base-content) 76%, var(--color-base-200));
+  --ygo-highlight: var(--color-primary);
+  --ygo-selected: color-mix(in srgb, var(--color-base-100) 75%, var(--color-primary) 25%);
+  --ygo-selected-edge: color-mix(in srgb, var(--color-primary) 62%, var(--color-base-300));
+  --ygo-cta-bg: color-mix(in srgb, var(--color-base-100) 75%, var(--color-accent) 25%);
+  --ygo-cta-edge: var(--color-accent);
+  background: var(--color-base-200);
+  color-scheme: dark;
+}
+.app-sidebar-link.app-nav-flagship,
+.mobile-tab.app-nav-flagship {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-base-100));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 35%, transparent);
+  font-weight: 700;
+}
+.app-sidebar-link-active.app-nav-flagship,
+.mobile-tab-active.app-nav-flagship {
+  background: var(--ygo-selected);
+}
+.app-nav-flagship-dot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--color-primary) 58%, transparent);
+}
+.app-nav-flagship-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--color-primary);
+}
+.site-theme-picker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+.site-theme-picker label {
+  font-size: 0.72rem;
+  color: var(--ygo-muted);
+  font-weight: 600;
+}
+.site-theme-picker select {
+  min-height: 36px;
+  width: 120px;
+  background-color: var(--color-base-100);
+  color: var(--color-base-content);
+  border-color: var(--ygo-edge);
+}
+.lab-navbar h1 {
+  color: var(--color-primary);
+}
+.lab-navbar .lab-navbar-caption {
+  color: var(--ygo-muted);
+}
+html[data-ygo-theme] .duel-landing {
+  --lp-bg: var(--ygo-surface-strong);
+  --lp-ink: var(--color-base-content);
+  --lp-muted: var(--ygo-muted);
+  --lp-gold: var(--color-primary);
+  --lp-accent: var(--color-primary);
+}
+html[data-ygo-theme] .duel-landing .lp-scene {
+  --lp-accent: var(--color-primary);
+}
+html[data-ygo-theme] .duel-landing .lp-button-gold {
+  background: linear-gradient(
+    115deg,
+    var(--color-primary),
+    color-mix(in srgb, var(--color-primary) 75%, var(--color-accent))
+  );
+  color: var(--color-primary-content);
+  box-shadow: 0 6px 26px color-mix(in srgb, var(--color-primary) 16%, transparent);
+}
+html[data-ygo-theme] .duel-landing .lp-button-gold:hover {
+  background: color-mix(in srgb, var(--color-primary) 85%, white);
+  box-shadow: 0 6px 36px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+.lp-flagship-kicker {
+  color: var(--color-primary);
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.11em;
+}
+.lp-feature-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin-top: 12px;
+}
+.lp-feature-nav a {
+  color: var(--ygo-muted);
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 6px 0;
+}
+.lp-feature-nav a:hover,
+.lp-feature-nav a:focus-visible {
+  color: var(--color-primary);
+}
+/* Intent retains explicit per-surface user themes; its default desk and shell
+   inherit the application palette. Legacy midnight/parchment surfaces remain intact. */
+html[data-ygo-theme] .intent-page {
+  --ir-gold: var(--color-primary);
+  --ir-ink: var(--ygo-surface-strong);
+  --ir-muted: var(--ygo-muted);
+}
+html[data-ygo-theme] .intent-page .intent-header {
+  background:
+    radial-gradient(
+      ellipse at 78% 33%,
+      color-mix(in srgb, var(--color-primary) 14%, transparent),
+      transparent 53%
+    ),
+    linear-gradient(
+      128deg,
+      var(--ygo-surface) 0%,
+      var(--ygo-surface-raised) 48%,
+      var(--ygo-surface-strong) 100%
+    );
+}
+html[data-ygo-theme] .intent-page .intent-overline,
+html[data-ygo-theme] .intent-page .intent-eyebrow,
+html[data-ygo-theme] .intent-page .intent-header-emblem,
+html[data-ygo-theme] .intent-page .intent-tab-icon {
+  color: var(--color-primary);
+}
+html[data-ygo-theme] .intent-page .intent-chip,
+html[data-ygo-theme] .intent-page .intent-starter-chip {
+  color: var(--color-base-content);
+  background: var(--ygo-surface-raised);
+  border-color: var(--ygo-edge);
+}
+html[data-ygo-theme] .intent-page .intent-tab {
+  color: var(--ygo-muted);
+  background: var(--ygo-surface);
+  border-color: var(--ygo-edge);
+}
+html[data-ygo-theme] .intent-page .intent-tab-active,
+html[data-ygo-theme] .intent-page .intent-starter-active {
+  color: var(--color-base-content);
+  background: var(--ygo-selected);
+  border-color: var(--ygo-selected-edge);
+}
+html[data-ygo-theme] .intent-surface:not(.intent-midnight):not(.intent-parchment) {
+  --ir-surface: var(--ygo-surface-strong);
+  --ir-panel: var(--ygo-surface);
+  --ir-border: var(--ygo-edge);
+  --ir-text: var(--color-base-content);
+  --ir-subtext: var(--ygo-muted);
+  --ir-accent: var(--color-primary);
+  --ir-bar: color-mix(in srgb, var(--color-primary) 78%, var(--color-base-200));
+}
+@media (max-width: 767px) {
+  .site-theme-picker label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .site-theme-picker select {
+    width: 92px;
+    font-size: 0.73rem;
+    min-height: 38px;
+    padding-inline: 6px 18px;
+  }
+  .studio-navbar.lab-navbar {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .lab-navbar h1 {
+    font-size: 0.85rem;
+    white-space: normal;
+    line-height: 1.04;
+  }
+  .mobile-tab.app-nav-flagship {
+    min-width: 70px;
+  }
+  .mobile-tab.app-nav-flagship .mobile-tab-label {
+    max-width: 76px;
+    font-size: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .adaptive-lab .lab-card-tile,
+  .adaptive-lab .lab-filter-icon,
+  .adaptive-lab .lab-stage-nav > button {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Keep the cinematic landing art, but tint its surrounding scenery with the
+   chosen palette rather than keeping a second, permanently gold interface. */
+html[data-ygo-theme] .duel-landing.lp-cinema {
+  background: var(--ygo-surface-strong);
+}
+html[data-ygo-theme] .duel-landing.lp-cinema .lp-hero .lp-pin {
+  background:
+    radial-gradient(
+      ellipse at 74% 53%,
+      color-mix(in srgb, var(--color-primary) 10%, transparent),
+      transparent 62%
+    ),
+    var(--ygo-surface-strong);
+}
+html[data-ygo-theme] .duel-landing.lp-cinema .lp-title-line em {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-base-content),
+    var(--color-primary) 65%,
+    var(--color-accent)
+  );
+}
+html[data-ygo-theme] .duel-landing.lp-cinema .lp-resume {
+  background: linear-gradient(115deg, var(--ygo-surface-raised), var(--ygo-surface-strong));
+}
+html[data-ygo-theme] .duel-landing.lp-cinema .lp-finale {
+  background:
+    radial-gradient(
+      ellipse at 50% 80%,
+      color-mix(in srgb, var(--color-primary) 13%, transparent),
+      transparent 64%
+    ),
+    var(--ygo-surface-strong);
+}

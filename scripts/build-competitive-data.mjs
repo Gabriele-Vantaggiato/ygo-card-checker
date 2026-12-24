@@ -14,15 +14,21 @@ import { buildCardMeta, buildSynergyLinks, buildUsage } from './lib/deck-roulett
 const DATA = join(dirname(fileURLToPath(import.meta.url)), '../src/assets/data');
 const POOL_DIR = join(DATA, 'deck-roulette');
 const catalog = new Map(
-  JSON.parse(readFileSync(join(DATA, 'deck-builder/catalog.json'), 'utf8')).map((c) => [String(c.id), c]),
+  JSON.parse(readFileSync(join(DATA, 'deck-builder/catalog.json'), 'utf8')).map((c) => [
+    String(c.id),
+    c,
+  ]),
 );
 const related = JSON.parse(readFileSync(join(DATA, 'card-knowledge/related.json'), 'utf8')).entries;
 
 const ids = new Set();
 const usage = {};
-for (const file of readdirSync(POOL_DIR).filter((f) => /^(goat|edison|tengu|hat|tcg)\.json$/.test(f))) {
+for (const file of readdirSync(POOL_DIR).filter((f) =>
+  /^(goat|edison|tengu|hat|tcg)\.json$/.test(f),
+)) {
   const pool = JSON.parse(readFileSync(join(POOL_DIR, file), 'utf8'));
-  for (const deck of pool.decks) for (const id of [...deck.main, ...deck.extra, ...deck.side]) ids.add(id);
+  for (const deck of pool.decks)
+    for (const id of [...deck.main, ...deck.extra, ...deck.side]) ids.add(id);
   usage[pool.formatId] = buildUsage(pool.decks);
 }
 
@@ -33,5 +39,7 @@ writeFileSync(join(POOL_DIR, 'synergy.json'), JSON.stringify({ version: 1, links
 writeFileSync(join(POOL_DIR, 'usage.json'), JSON.stringify({ version: 1, usage }));
 console.log(
   `cards=${Object.keys(cards).length} linked=${Object.keys(links).length} ` +
-    Object.entries(usage).map(([f, u]) => `${f}:${Object.keys(u).length}`).join(' '),
+    Object.entries(usage)
+      .map(([f, u]) => `${f}:${Object.keys(u).length}`)
+      .join(' '),
 );

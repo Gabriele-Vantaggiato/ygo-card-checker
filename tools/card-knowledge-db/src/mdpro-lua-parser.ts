@@ -54,7 +54,9 @@ export function parseMdproLua(cardId: number, name: string, lua: string): MdproP
     steps.push({
       id: 'mdpro-deck-mill',
       when: 'trigger',
-      actions: [{ op: 'mill', from: 'deck', to: 'gy', filter: extractRaceFilter(lua) ?? undefined, qty: 1 }],
+      actions: [
+        { op: 'mill', from: 'deck', to: 'gy', filter: extractRaceFilter(lua) ?? undefined, qty: 1 },
+      ],
       produces: ['gy_fill'],
     });
   }
@@ -87,7 +89,13 @@ export function parseMdproLua(cardId: number, name: string, lua: string): MdproP
     roles.add('starter');
     const actions: EffectAction[] = [
       { op: 'discard', from: 'hand', to: 'gy', filter: 'monster', qty: 1, note: 'cost' },
-      { op: 'ss', from: 'gy', to: 'monster', filter: extractRaceFilter(lua) ?? 'monster in GY', qty: 1 },
+      {
+        op: 'ss',
+        from: 'gy',
+        to: 'monster',
+        filter: extractRaceFilter(lua) ?? 'monster in GY',
+        qty: 1,
+      },
     ];
     steps.push({
       id: 'mdpro-hand-cost-ss-gy',
@@ -110,7 +118,13 @@ export function parseMdproLua(cardId: number, name: string, lua: string): MdproP
       when: 'gy',
       cost: extractGyCost(lua),
       actions: [
-        { op: 'ss', from: 'gy', to: 'monster', filter: extractRaceFilter(lua) ?? 'monster in GY', qty: 1 },
+        {
+          op: 'ss',
+          from: 'gy',
+          to: 'monster',
+          filter: extractRaceFilter(lua) ?? 'monster in GY',
+          qty: 1,
+        },
       ],
       produces: ['ss_from_gy', 'gy_effect'],
     });
@@ -119,7 +133,13 @@ export function parseMdproLua(cardId: number, name: string, lua: string): MdproP
       id: 'mdpro-ss-gy',
       when: 'activate',
       actions: [
-        { op: 'ss', from: 'gy', to: 'monster', filter: extractRaceFilter(lua) ?? 'monster in GY', qty: 1 },
+        {
+          op: 'ss',
+          from: 'gy',
+          to: 'monster',
+          filter: extractRaceFilter(lua) ?? 'monster in GY',
+          qty: 1,
+        },
       ],
       produces: ['ss_from_gy'],
     });
@@ -178,11 +198,19 @@ function extractRaceFilter(lua: string): string | null {
   if (!race?.[1]) {
     return null;
   }
-  const canonical: Record<string, string> = { PSYCHO: 'Psychic', WINDBEAST: 'Winged Beast', BEASTWARRIOR: 'Beast-Warrior', SEASERPENT: 'Sea Serpent', DIVINE: 'Divine-Beast' };
-  const label = canonical[race[1]] ?? race[1]
-    .toLowerCase()
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
+  const canonical: Record<string, string> = {
+    PSYCHO: 'Psychic',
+    WINDBEAST: 'Winged Beast',
+    BEASTWARRIOR: 'Beast-Warrior',
+    SEASERPENT: 'Sea Serpent',
+    DIVINE: 'Divine-Beast',
+  };
+  const label =
+    canonical[race[1]] ??
+    race[1]
+      .toLowerCase()
+      .split('_')
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
   return `${label} monster`;
 }

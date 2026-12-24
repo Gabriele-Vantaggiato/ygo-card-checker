@@ -1,0 +1,1412 @@
+import { ProtocolCatalogService } from '../../core/duel-lab/protocol-catalog.service';
+import { duelBridgeUrl } from '../../core/duel-lab/bridge-endpoint';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  EffectGraphIndex,
+  effectLinks,
+  studyProtocol,
+  validOpening,
+} from '../../core/duel-lab/effect-graph';
+import {
+  bujinBlueprint,
+  bujinCompact,
+  bujinMetrics,
+  BUJIN_YAMATO,
+  BUJIN_MARKERS,
+} from '../../core/duel-lab/bujin-blueprint';
+import { FormsModule } from '@angular/forms';
+import { CardPreviewDirective } from '../../shared/ui/card-preview/card-preview.directive';
+import { PreviewCard } from '../../shared/ui/card-preview/card-preview.component';
+import { TranslatePipe } from '../../shared/pipes/translate.pipe';
+import { YgoCard } from '../../models/ygo-card.model';
+import { YgoApiService } from '../../services/ygo-api.service';
+import { CardSearchIndexService, SearchIndexEntry } from '../../services/card-search-index.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DecklistStore } from '../decklist/stores/decklist.store';
+import { I18nService } from '../../services/i18n.service';
+import { FormatStore } from '../../core/stores/format.store';
+import { DecklistCard, DeckSection } from '../../models/decklist.model';
+import { SemanticCardProfile } from '../../models/semantic-card.model';
+import {
+  splitDeckIntoYdkeSections,
+  ydkeSectionsToUrl,
+  parseYdkeUrl,
+} from '../../services/ydke.service';
+import {
+  LabDeck,
+  LabCard,
+  ReferenceDeck,
+  Candidate,
+  HandReport,
+  EMPTY_DECK,
+  cloneDeck,
+  deckErrors,
+  bag,
+  parseYdk,
+  serializeYdk,
+  editDeck,
+  evaluateHands,
+  recommend,
+  DuelOutcome,
+  pairedWinDelta,
+  rankUpRoutes,
+  rank4Blueprint,
+  rank4AstralAccess,
+  pairedSwapOpening,
+} from '../../core/duel-lab/deck-engine';
+
+interface Health {
+  ok: boolean;
+  trainingSupported?: boolean;
+  cpuProfiles?: Array<string | { id: string; name?: string }>;
+  engineVersion?: string;
+  profile?: unknown;
+  limitations?: unknown;
+}
+interface DuelReport {
+  cpuProfile?: string;
+  training?: boolean;
+  trainingOpening?: number[];
+  goalId?: number | null;
+  goalReached?: number | null;
+  goalRate?: number | null;
+  status: string;
+  profile: unknown;
+  seed: number;
+  games: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  capped: number;
+  failed: number;
+  winRate: number | null;
+  averageTurns: number | null;
+  results?: (DuelOutcome & { openingMatch?: boolean; openingIds?: number[]; turns?: number })[];
+}
+interface Comparison {
+  base: HandReport | null;
+  draft: HandReport | null;
+  goalBase?: number | null;
+  goalDraft?: number | null;
+}
+const LOOPBACK = duelBridgeUrl();
+type DeckRow = { id: number; cards: number; card?: LabCard; section: DeckSection };
+@Component({
+  selector: 'app-adaptive-lab',
+  standalone: true,
+  imports: [FormsModule, CardPreviewDirective, TranslatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './adaptive-lab.page.html',
+  styleUrls: ['./adaptive-lab.page.css', './adaptive-lab.controls.css', './adaptive-lab.cards.css'],
+})
+export class AdaptiveLabPage {
+  readonly store = inject(DecklistStore);
+  readonly formats = inject(FormatStore);
+  readonly i18n = inject(I18nService);
+  private readonly http = inject(HttpClient);
+  private readonly destroy = inject(DestroyRef);
+  readonly catalog = signal<ReadonlyMap<number, LabCard>>(new Map());
+  readonly profiles = signal<ReadonlyMap<number, SemanticCardProfile>>(new Map());
+  readonly corpus = signal<ReferenceDeck[]>([]);
+  readonly localRefs = signal<ReferenceDeck[]>([]);
+  readonly dataReady = signal(false);
+  readonly loading = signal(true);
+  readonly loadError = signal(false);
+  readonly base = signal<LabDeck>(EMPTY_DECK());
+  readonly draft = signal<LabDeck>(EMPTY_DECK());
+  readonly source = signal('');
+  readonly variantName = signal('');
+  readonly savedChoice = signal('');
+  readonly refChoice = signal('');
+  readonly seedGoal = signal<number | null>(null);
+  readonly bujinPlan = computed(() => bujinBlueprint(this.goalCard(), this.catalog()));
+  readonly bujinReport = computed(() =>
+    this.seedGoal() === BUJIN_YAMATO
+      ? bujinMetrics(
+          this.draft(),
+          this.catalog(),
+          Number(this.seed()) >>> 0,
+          Math.min(5000, Math.max(100, Math.trunc(Number(this.trials()) || 1500))),
+          this.handSize(),
+        )
+      : null,
+  );
+  readonly goalCard = computed(() =>
+    this.seedGoal() !== null ? this.catalog().get(this.seedGoal()!) : undefined,
+  );
+  readonly goalRoutes = computed(() => rankUpRoutes(this.goalCard(), this.catalog()));
+  readonly goalBlueprint = computed(() => {
+    const goal = this.goalCard();
+    return goal ? rank4Blueprint(goal, this.catalog()) : null;
+  });
+  readonly anchor = signal<number | null>(null);
+  readonly query = signal('');
+  readonly section = signal<'main' | 'extra'>('main');
+  readonly rogue = signal(true);
+  readonly cut = signal<number | null>(null);
+  readonly workspaceTab = signal<'build' | 'test' | 'protocol'>('build');
+  readonly deckSection = signal<DeckSection>('main');
+  readonly poolMode = signal<'synergy' | 'all' | 'effect'>('synergy');
+  readonly poolQuery = signal('');
+  readonly filterKind = signal('all');
+  readonly filterAttr = signal('all');
+  readonly filterRace = signal('all');
+  readonly filterArchetype = signal('all');
+  readonly filterSupport = signal('all');
+  readonly filterPage = signal(0);
+  readonly inspected = signal<LabCard | null>(null);
+  readonly detail = signal<YgoCard | null>(null);
+  readonly detailLoading = signal(false);
+  readonly localDetails = signal<ReadonlyMap<number, SearchIndexEntry>>(new Map());
+  readonly exportOpen = signal(false);
+  readonly goalPolicy = signal(false);
+  readonly ydkeCode = computed(() => ydkeSectionsToUrl(this.draft()));
+  readonly kindFilters = [
+    { id: 'all', glyph: '◉', it: 'Tutte', en: 'All' },
+    { id: 'monster', glyph: '♞', it: 'Mostri', en: 'Monsters' },
+    { id: 'spell', glyph: '✧', it: 'Magie', en: 'Spells' },
+    { id: 'trap', glyph: '⛨', it: 'Trappole', en: 'Traps' },
+    { id: 'xyz', glyph: '✦', it: 'Xyz', en: 'Xyz' },
+    { id: 'synchro', glyph: '✷', it: 'Synchro', en: 'Synchro' },
+    { id: 'fusion', glyph: '◇', it: 'Fusioni', en: 'Fusion' },
+  ];
+  readonly attributeFilters = [
+    { id: 'all', glyph: '◉' },
+    { id: 'DARK', glyph: '☾' },
+    { id: 'LIGHT', glyph: '☀' },
+    { id: 'EARTH', glyph: '▲' },
+    { id: 'WATER', glyph: '💧' },
+    { id: 'FIRE', glyph: '♨' },
+    { id: 'WIND', glyph: '≋' },
+    { id: 'DIVINE', glyph: '✴' },
+  ];
+  readonly supportFilters = [
+    { id: 'all', glyph: '◉', it: 'Tutto', en: 'All' },
+    { id: 'rankup', glyph: '↟', it: 'Rank-Up', en: 'Rank-Up' },
+    { id: 'starter', glyph: '⚡', it: 'Starter', en: 'Starter' },
+    { id: 'extender', glyph: '⤴', it: 'Extender', en: 'Extender' },
+    { id: 'engine_piece', glyph: '⚙', it: 'Engine', en: 'Engine' },
+    { id: 'handtrap', glyph: '⚔', it: 'Handtrap', en: 'Handtrap' },
+    { id: 'boardbreaker', glyph: '✹', it: 'Rimozione', en: 'Breaker' },
+  ];
+  readonly races = computed(() =>
+    [
+      ...new Set(
+        [...this.catalog().values()]
+          .filter((c) => /Monster/.test(c.type))
+          .map((c) => c.race)
+          .filter((x): x is string => !!x),
+      ),
+    ].sort(),
+  );
+  readonly quickArchetypes = computed(() =>
+    [
+      ...new Set(
+        [
+          this.goalCard()?.archetype,
+          ...this.draft().main.map((id) => this.catalog().get(id)?.archetype),
+          ...this.draft().extra.map((id) => this.catalog().get(id)?.archetype),
+        ].filter((x): x is string => !!x),
+      ),
+    ].slice(0, 8),
+  );
+  readonly archetypes = computed(() =>
+    [
+      ...new Set(
+        [...this.catalog().values()].map((c) => c.archetype).filter((x): x is string => !!x),
+      ),
+    ].sort(),
+  );
+  readonly visibleDeckRows = computed(() =>
+    this.cards().filter((r) => r.section === this.deckSection()),
+  );
+  readonly manualMarkers = signal<number[]>([]);
+  readonly marked = computed(() => new Set(this.manualMarkers()));
+  readonly pairFirst = signal<number | null>(null);
+  readonly pairSecond = signal<number | null>(null);
+  readonly seed = signal(64);
+  readonly trials = signal(1500);
+  readonly handSize = signal(6);
+  readonly samples = signal<Comparison | null>(null);
+  readonly undoStack = signal<LabDeck[]>([]);
+  readonly feedback = signal('');
+  readonly opponentChoice = signal('');
+  readonly duelGames = signal(20);
+  readonly health = signal<Health | null>(null);
+  readonly engineStatus = signal<'idle' | 'connecting' | 'ready' | 'unavailable'>('idle');
+  readonly duelBusy = signal(false);
+  readonly duelReports = signal<{ base: DuelReport; draft: DuelReport; opponent: string } | null>(
+    null,
+  );
+  readonly duelError = signal('');
+  private controller: AbortController | null = null;
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly graph = signal<EffectGraphIndex | null>(null);
+  readonly graphStatus = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  readonly anchorGraph = computed(() => this.graph()?.cards[this.anchor() ?? -1] ?? null);
+  readonly inspectedGraph = computed(() => this.graph()?.cards[this.inspected()?.id ?? -1] ?? null);
+  readonly graphLinks = computed(() =>
+    effectLinks(this.catalog().get(this.anchor() ?? -1), this.graph(), this.catalog()),
+  );
+  readonly anchorRoutes = computed(() =>
+    rankUpRoutes(this.catalog().get(this.anchor() ?? -1), this.catalog()),
+  );
+  readonly helpfulLinks = computed(() =>
+    this.graphLinks()
+      .filter((x) => !x.excluded)
+      .slice(0, 40),
+  );
+  readonly blockedLinks = computed(() =>
+    this.graphLinks()
+      .filter((x) => x.excluded)
+      .slice(0, 12),
+  );
+  readonly protocolReport = signal<ReturnType<typeof studyProtocol>>(null);
+  readonly evolutionCut = signal<number | null>(null);
+  readonly evolutionResults = signal<
+    Array<{
+      id: number;
+      cut: number;
+      goal: number | null;
+      noStarter: number;
+      multipleStarters: number;
+      trialCount: number;
+      deltaNoStarter: number;
+      deltaGoal: number | null;
+    }>
+  >([]);
+  readonly cpuProfile = signal<'rogue-goat' | 'hat-v1'>('rogue-goat');
+  readonly profileAvailable = computed(
+    () =>
+      !!this.health()?.cpuProfiles?.some((p) =>
+        typeof p === 'string' ? p === 'hat-v1' : p.id === 'hat-v1',
+      ),
+  );
+  readonly effectiveProfile = computed(() =>
+    this.profileAvailable() ? this.cpuProfile() : 'rogue-goat',
+  );
+  readonly scenarioSeat = signal<0 | 1>(0);
+  readonly scenarioHand = signal<number[]>([]);
+  readonly scenarioReport = signal<DuelReport | null>(null);
+  readonly scenarioCount = computed(() => (this.scenarioSeat() === 0 ? 6 : 5));
+  readonly scenarioValid = computed(() =>
+    validOpening(this.draft(), this.scenarioHand(), this.scenarioCount()),
+  );
+  readonly scenarioRows = computed(() => this.mainRows().filter((r) => !!r.card));
+  readonly scenarioBag = computed(() => bag(this.scenarioHand()));
+  private readonly api = inject(YgoApiService);
+  private readonly searchIndex = inject(CardSearchIndexService);
+  readonly inspectedLocal = computed(() => {
+    const card = this.inspected();
+    return card ? this.localDetails().get(card.id) : undefined;
+  });
+  readonly detailText = computed(() => this.detail()?.desc || this.inspectedLocal()?.desc || '');
+  readonly detailFallback = computed(
+    () => !this.detail()?.desc && !!this.inspectedLocal()?.desc && this.i18n.lang() === 'it',
+  );
+  readonly errors = computed(() =>
+    this.dataReady() ? deckErrors(this.draft(), this.catalog()) : [],
+  );
+  readonly baseErrors = computed(() =>
+    this.dataReady() ? deckErrors(this.base(), this.catalog()) : [],
+  );
+  readonly cards = computed(() => this.rows(this.draft()));
+  readonly baseRows = computed(() => this.rows(this.base()));
+  readonly mainRows = computed(() => this.cards().filter((r) => r.section === 'main'));
+  readonly searchCards = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    if (q.length < 2) return [];
+    return [...this.catalog().values()]
+      .filter((c) => c.name.toLowerCase().includes(q) || String(c.id) === q)
+      .slice(0, 12);
+  });
+  readonly rawSuggestions = computed(() =>
+    this.dataReady()
+      ? recommend(
+          this.draft(),
+          this.anchor(),
+          this.catalog(),
+          this.profiles(),
+          this.corpus(),
+          this.section(),
+          this.rogue(),
+          160,
+        )
+      : [],
+  );
+  readonly filteredPool = computed(() => {
+    const q = this.poolQuery().trim().toLowerCase(),
+      section = this.section(),
+      glyph = this.filterKind(),
+      attr = this.filterAttr(),
+      race = this.filterRace(),
+      arch = this.filterArchetype(),
+      support = this.filterSupport();
+    const owned = bag([...this.draft().main, ...this.draft().extra, ...this.draft().side]);
+    const effectCandidates = this.graphLinks().filter((x) => !x.excluded);
+    const graphIds = new Set([
+      ...effectCandidates.map((x) => x.id),
+      ...this.anchorRoutes().flatMap((r) => [r.spell.id, ...r.targets.map((c) => c.id)]),
+    ]);
+    const source =
+      this.poolMode() === 'effect'
+        ? [...this.catalog().values()]
+            .filter((c) => graphIds.has(c.id) && !!c.isExtraDeck === (section === 'extra'))
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(
+              (card) =>
+                ({
+                  card,
+                  score: 0,
+                  cohortHits: 0,
+                  cohortSize: 0,
+                  globalHits: 0,
+                  reasons: ['lua'],
+                  roles: this.profiles().get(card.id)?.roles ?? [],
+                }) as Candidate,
+            )
+        : this.poolMode() === 'all'
+          ? [...this.catalog().values()]
+              .filter((c) => !!c.isExtraDeck === (section === 'extra'))
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map(
+                (card) =>
+                  ({
+                    card,
+                    score: 0,
+                    cohortHits: 0,
+                    cohortSize: 0,
+                    globalHits: 0,
+                    reasons: ['pool'],
+                    roles: this.profiles().get(card.id)?.roles ?? [],
+                  }) as Candidate,
+              )
+          : this.rawSuggestions();
+    return source.filter((v) => {
+      const c = v.card,
+        t = c.type.toLowerCase();
+      return (
+        (glyph === 'all' || t.includes(glyph)) &&
+        (attr === 'all' || c.attribute === attr) &&
+        (race === 'all' || c.race === race) &&
+        (arch === 'all' || c.archetype === arch) &&
+        (support === 'all' ||
+          (support === 'rankup'
+            ? c.name.startsWith('Rank-Up-Magic') || v.reasons.includes('rankup')
+            : v.roles.includes(support))) &&
+        (!q ||
+          c.name.toLowerCase().includes(q) ||
+          String(c.id) === q ||
+          (c.archetype ?? '').toLowerCase().includes(q)) &&
+        (owned.get(c.id) ?? 0) < c.max
+      );
+    });
+  });
+  readonly suggestions = computed(() =>
+    this.filteredPool().slice(this.filterPage() * 42, this.filterPage() * 42 + 42),
+  );
+  readonly poolPages = computed(() => Math.max(1, Math.ceil(this.filteredPool().length / 42)));
+  readonly selectedOpponent = computed(
+    () =>
+      [...this.localRefs(), ...this.corpus()].find((d) => d.id === this.opponentChoice()) ?? null,
+  );
+  readonly representativeOpponents = computed(() => {
+    const items: ReferenceDeck[] = [],
+      seen = new Set<string>();
+    for (const d of [...this.localRefs(), ...this.corpus()]) {
+      const a = d.archetype || d.name.split(' — ')[0];
+      if (!seen.has(a)) {
+        items.push(d);
+        seen.add(a);
+      }
+    }
+    return items.slice(0, 100);
+  });
+  readonly paired = computed(() => {
+    const r = this.duelReports();
+    return pairedWinDelta(r?.base.results ?? [], r?.draft.results ?? []);
+  });
+  readonly changed = computed(() => JSON.stringify(this.base()) !== JSON.stringify(this.draft()));
+  readonly eligibleToDuel = computed(
+    () =>
+      this.engineStatus() === 'ready' &&
+      !this.baseErrors().length &&
+      !this.errors().length &&
+      !!this.selectedOpponent() &&
+      this.dataReady(),
+  );
+  constructor() {
+    this.load();
+    this.searchIndex
+      .loadIndex$()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (rows) => this.localDetails.set(new Map(rows.map((row) => [row.id, row]))),
+        error: () => {},
+      });
+    effect((onCleanup) => {
+      const card = this.inspected(),
+        lang = this.i18n.lang();
+      this.detail.set(null);
+      this.detailLoading.set(!!card);
+      if (!card) return;
+      const request = this.api.getCardById$(card.id, lang).subscribe({
+        next: (detail) => {
+          this.detail.set(detail);
+          this.detailLoading.set(false);
+        },
+        error: () => this.detailLoading.set(false),
+      });
+      onCleanup(() => request.unsubscribe());
+    });
+    this.destroy.onDestroy(() => this.controller?.abort());
+  }
+  preview(c: LabCard | undefined): PreviewCard | null {
+    if (!c) return null;
+    const local = this.localDetails().get(c.id);
+    return {
+      id: c.id,
+      name: c.name,
+      type: c.type,
+      attribute: c.attribute ?? undefined,
+      level: c.level ?? undefined,
+      atk: local?.atk ?? undefined,
+      def: local?.def ?? undefined,
+      imageUrlSmall: this.art(c),
+      desc: this.i18n.lang() === 'en' ? local?.desc : undefined,
+      fallbackDesc: local?.desc,
+    };
+  }
+  t(it: string, en: string) {
+    return this.i18n.lang() === 'it' ? it : en;
+  }
+  name(id: number): string {
+    return this.catalog().get(id)?.name ?? this.t('Carta', 'Card') + ' ' + id;
+  }
+  private readonly sharedCatalog = inject(ProtocolCatalogService);
+  async load() {
+    this.loading.set(true);
+    this.loadError.set(false);
+    try {
+      const data = await this.sharedCatalog.load();
+      if (this.destroy.destroyed) return;
+      this.catalog.set(data.cards);
+      this.profiles.set(data.profiles);
+      this.corpus.set([...data.opponents]);
+      this.dataReady.set(true);
+      this.loading.set(false);
+      const active = this.store.activeDecklist();
+      if (active && active.cards.length) {
+        this.savedChoice.set(active.id);
+        this.setBaseline(splitDeckIntoYdkeSections(active.cards), active.name);
+      } else if (data.opponents.length) {
+        this.refChoice.set(data.opponents[0].id);
+        this.setBaseline(data.opponents[0], data.opponents[0].name);
+      } else this.setBaseline(EMPTY_DECK(), this.t('Nuovo engine', 'New engine'));
+      this.applyTransfer();
+      const first = this.representativeOpponents()[0];
+      if (first) this.opponentChoice.set(first.id);
+    } catch {
+      this.loadError.set(true);
+      this.loading.set(false);
+    }
+  }
+  rows(deck: LabDeck): DeckRow[] {
+    return (['main', 'extra', 'side'] as const).flatMap((section) =>
+      [...bag(deck[section])].map(([id, cards]) => ({
+        id,
+        cards,
+        card: this.catalog().get(id),
+        section,
+      })),
+    );
+  }
+  sectionCount(d: LabDeck, s: DeckSection) {
+    return d[s].length;
+  }
+  setBaseline(deck: LabDeck, name: string) {
+    this.controller?.abort();
+    this.seedGoal.set(null);
+    this.base.set(cloneDeck(deck));
+    this.draft.set(cloneDeck(deck));
+    this.source.set(name);
+    this.variantName.set(name + ' · Adaptive');
+    this.anchor.set(deck.main[0] ?? deck.extra[0] ?? null);
+    this.cut.set(null);
+    this.undoStack.set([]);
+    this.feedback.set('');
+    this.manualMarkers.set(
+      [...new Set(deck.main)].filter(
+        (id) =>
+          this.profiles().get(id)?.roles.includes('starter') || [41386308, 72537897].includes(id),
+      ),
+    );
+    this.pairFirst.set(null);
+    this.pairSecond.set(null);
+    this.scenarioHand.set([]);
+    this.invalidate();
+  }
+  useSaved(id: string) {
+    this.savedChoice.set(id);
+    const d = this.store.decklists().find((x) => x.id === id);
+    if (d) {
+      this.refChoice.set('');
+      this.setBaseline(splitDeckIntoYdkeSections(d.cards), d.name);
+    }
+  }
+  useReference(id: string) {
+    this.refChoice.set(id);
+    const d = this.corpus().find((x) => x.id === id);
+    if (d) {
+      this.savedChoice.set('');
+      this.setBaseline(d, d.name);
+    }
+  }
+  startSeed(card: LabCard) {
+    this.savedChoice.set('');
+    this.refChoice.set('');
+    const plan = rank4Blueprint(card, this.catalog()),
+      bujin = bujinBlueprint(card, this.catalog());
+    const d = plan?.deck ?? bujin ?? EMPTY_DECK();
+    if (!plan && !bujin) d[card.isExtraDeck ? 'extra' : 'main'] = [card.id];
+    this.setBaseline(d, bujin ? 'Bujin · Cycle Lab' : card.name);
+    this.seedGoal.set(card.id);
+    this.anchor.set(card.id);
+    this.query.set('');
+    this.section.set('main');
+    this.poolMode.set('synergy');
+    this.resetFilters();
+    this.workspaceTab.set('build');
+    if (plan || bujin) {
+      this.manualMarkers.set(
+        (bujin ? BUJIN_MARKERS : [65367484, 25259669, 18063928, 94656263, 423585, 45950291]).filter(
+          (id) => d.main.includes(id),
+        ),
+      );
+      this.feedback.set(
+        this.t(
+          'Prototipo da carta chiave generato: 40 carte, verifica HAT.',
+          'Seed prototype generated: 40 cards, HAT checked.',
+        ),
+      );
+      this.sample();
+    }
+  }
+  compareBujinCompact() {
+    const compact = bujinCompact(this.base(), this.catalog());
+    if (compact) {
+      this.commitDraft(compact);
+      this.variantName.set('Bujin · Cycle Lab - Compact');
+      this.manualMarkers.set(BUJIN_MARKERS);
+      this.sample();
+      this.workspaceTab.set('test');
+      this.feedback.set(
+        this.t(
+          'Variante compatta: meno carte dipendenti dal banish.',
+          'Compact variant: fewer banish-dependent cards.',
+        ),
+      );
+    }
+  }
+  setAnchor(id: number) {
+    this.anchor.set(id);
+    this.query.set('');
+    this.poolMode.set('synergy');
+    this.resetFilters();
+  }
+  async importFile(event: Event) {
+    const el = event.target as HTMLInputElement,
+      file = el.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 100_000) throw Error('file-size');
+      const d = parseYdk(await file.text());
+      this.savedChoice.set('');
+      this.refChoice.set('');
+      this.setBaseline(d, file.name.replace(/\.ydk$/i, ''));
+    } catch {
+      this.feedback.set(
+        this.t(
+          'File YDK non valido. Nessun mazzo modificato.',
+          'Invalid YDK file. No deck changed.',
+        ),
+      );
+    } finally {
+      el.value = '';
+    }
+  }
+  addLocalOpponent(event: Event) {
+    const el = event.target as HTMLInputElement,
+      file = el.files?.[0];
+    if (!file) return;
+    void (async () => {
+      try {
+        if (file.size > 100_000) throw Error('size');
+        const d = parseYdk(await file.text());
+        if (deckErrors(d, this.catalog()).length) throw Error('legality');
+        const ref: ReferenceDeck = {
+          ...d,
+          id: 'local-' + crypto.randomUUID(),
+          name: file.name.replace(/\.ydk$/i, ''),
+          archetype: file.name,
+        };
+        this.localRefs.update((x) => [ref, ...x]);
+        this.opponentChoice.set(ref.id);
+        this.duelReports.set(null);
+        this.feedback.set(
+          this.t(
+            'Avversario importato solo in questa sessione.',
+            'Opponent imported for this session only.',
+          ),
+        );
+      } catch {
+        this.feedback.set(
+          this.t(
+            'Avversario non importato: controlla formato HAT e copie.',
+            'Opponent not imported: check HAT legality and copies.',
+          ),
+        );
+      } finally {
+        el.value = '';
+      }
+    })();
+  }
+  invalidate() {
+    this.controller?.abort();
+    this.evolutionResults.set([]);
+    this.protocolReport.set(null);
+    this.scenarioReport.set(null);
+    this.samples.set(null);
+    this.duelReports.set(null);
+    this.duelError.set('');
+  }
+  setSection(section: 'main' | 'extra') {
+    this.section.set(section);
+    this.cut.set(null);
+    this.resetFilters();
+  }
+  tryAdd(c: Candidate) {
+    const next = editDeck(this.draft(), this.section(), c.card.id, this.cut(), this.catalog());
+    if (!next) {
+      this.feedback.set(
+        this.t(
+          'Limite raggiunto: scegli una carta da sostituire.',
+          'Limit reached: choose a card to replace.',
+        ),
+      );
+      return;
+    }
+    this.commitDraft(next);
+    this.cut.set(null);
+    this.feedback.set(
+      this.t(
+        'Variante aggiornata; il mazzo originale è intatto.',
+        'Variant updated; original deck unchanged.',
+      ),
+    );
+  }
+  remove(row: DeckRow) {
+    const next = editDeck(this.draft(), row.section, null, row.id, this.catalog());
+    if (next) this.commitDraft(next);
+  }
+  commitDraft(d: LabDeck) {
+    this.undoStack.update((s) => [...s.slice(-19), cloneDeck(this.draft())]);
+    this.draft.set(d);
+    this.invalidate();
+  }
+  undo() {
+    const x = this.undoStack();
+    if (!x.length) return;
+    this.draft.set(x[x.length - 1]);
+    this.undoStack.set(x.slice(0, -1));
+    this.invalidate();
+  }
+  reset() {
+    this.draft.set(cloneDeck(this.base()));
+    this.undoStack.set([]);
+    this.cut.set(null);
+    this.invalidate();
+  }
+  toggleMarker(id: number) {
+    this.manualMarkers.update((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+    this.invalidate();
+  }
+  sample() {
+    const seed = Math.max(0, Math.min(0xffffffff, Math.trunc(Number(this.seed()) || 0))) >>> 0;
+    this.seed.set(seed);
+    const trials = Math.max(100, Math.min(5000, Math.trunc(Number(this.trials()) || 1500)));
+    this.trials.set(trials);
+    const pair = [this.pairFirst(), this.pairSecond()].filter((x): x is number => x != null);
+    const markers = this.marked(),
+      cats = this.catalog(),
+      n = this.handSize();
+    this.samples.set({
+      base: evaluateHands(this.base(), cats, markers, pair, seed, trials, n),
+      draft: evaluateHands(this.draft(), cats, markers, pair, seed, trials, n),
+      goalBase: rank4AstralAccess(this.base(), this.goalCard(), cats, seed, trials, n),
+      goalDraft: rank4AstralAccess(this.draft(), this.goalCard(), cats, seed, trials, n),
+    });
+  }
+  pct(v: number | null | undefined) {
+    return v == null ? '—' : (100 * v).toFixed(1) + '%';
+  }
+  delta(a: number | null | undefined, b: number | null | undefined) {
+    return a == null || b == null
+      ? '—'
+      : (b - a >= 0 ? '+' : '') + ((b - a) * 100).toFixed(1) + ' pp';
+  }
+  reason(r: string) {
+    return (
+      (
+        {
+          pool: this.t('Pool HAT', 'HAT pool'),
+          lua: this.t('Evidenza LUA da verificare', 'Lua evidence to verify'),
+          rankup: this.t('Via Rank-Up compatibile', 'Compatible Rank-Up route'),
+          direct: this.t('Citazione diretta', 'Direct mention'),
+          family: this.t('Archetipo / famiglia', 'Archetype / family'),
+          cohort: this.t('Co-presenza in liste HAT', 'HAT list co-occurrence'),
+          mechanic: this.t('Compatibilità effetto da verificare', 'Effect interaction to verify'),
+          level: this.t('Stesso Tipo e Livello', 'Same Type and Level'),
+          copy: this.t('Aumenta copie', 'Increase copies'),
+        } as Record<string, string>
+      )[r] ?? r
+    );
+  }
+  validation(error: string) {
+    const [kind, id, cap] = error.split(':');
+    if (kind === 'main-size')
+      return this.t('Main: servono 40–60 carte.', 'Main: 40–60 cards required.');
+    if (kind === 'extra-size' || kind === 'side-size')
+      return this.t(
+        kind === 'extra-size' ? 'Extra: massimo 15.' : 'Side: massimo 15.',
+        kind === 'extra-size' ? 'Extra: maximum 15.' : 'Side: maximum 15.',
+      );
+    if (kind === 'card')
+      return (
+        this.name(+id) +
+        this.t(' non presente nel pool HAT verificato.', ' is not in the checked HAT pool.')
+      );
+    if (kind === 'limit') return this.name(+id) + this.t(': massimo ', ': maximum ') + cap;
+    return this.name(+id) + this.t(': sezione non corretta.', ': invalid section.');
+  }
+  saveVariant() {
+    if (!this.dataReady() || this.errors().length) return;
+    const name = this.variantName().trim();
+    if (!name) {
+      this.feedback.set(this.t('Dai un nome alla variante.', 'Name your variant.'));
+      return;
+    }
+    const cards: DecklistCard[] = this.cards().map((row) => ({
+      id: row.id,
+      name: row.card!.name,
+      type: row.card!.type,
+      imageUrlSmall: row.card!.imageSmall ?? null,
+      quantity: row.cards,
+      section: row.section,
+      banlistStatus:
+        row.card!.max === 1 ? 'Limited' : row.card!.max === 2 ? 'Semi-Limited' : 'Unlimited',
+      legalityVerdict: row.card!.max < 3 ? 'restricted' : 'legal',
+    }));
+    this.store.createDecklistFromCards(name, cards);
+    this.feedback.set(
+      this.t(
+        'Salvata come nuovo mazzo; nessun mazzo preesistente è stato sovrascritto.',
+        'Saved as a new deck; no existing deck overwritten.',
+      ),
+    );
+  }
+  resetFilters() {
+    this.poolQuery.set('');
+    this.filterKind.set('all');
+    this.filterAttr.set('all');
+    this.filterRace.set('all');
+    this.filterArchetype.set('all');
+    this.filterSupport.set('all');
+    this.filterPage.set(0);
+  }
+  chooseKind(id: string) {
+    this.filterKind.set(id);
+    this.filterPage.set(0);
+    if (['xyz', 'synchro', 'fusion'].includes(id)) this.section.set('extra');
+    if (['spell', 'trap'].includes(id)) this.section.set('main');
+  }
+  setPoolMode(mode: 'synergy' | 'all' | 'effect') {
+    if (mode === 'effect') this.loadGraph();
+    this.poolMode.set(mode);
+    this.filterPage.set(0);
+  }
+  changePage(n: number) {
+    this.filterPage.set(Math.max(0, Math.min(this.poolPages() - 1, n)));
+  }
+  icon(
+    group: 'kind' | 'attribute' | 'support' | 'race' | 'archetype' | 'stage',
+    id: string,
+  ): string {
+    const path = (folder: string, file: string) =>
+      LOOPBACK + '/icons/' + folder + '/' + file + '.png';
+    if (group === 'attribute' && id !== 'all') return path('attribute-orbs', id.toLowerCase());
+    if (group === 'race' && id !== 'all')
+      return path('yugipedia', 'types-' + id.toLowerCase().replace(/[^a-z]/g, ''));
+    if (group === 'kind') {
+      const k =
+        (
+          {
+            monster: 'type-effect',
+            spell: 'type-spell',
+            trap: 'type-trap',
+            xyz: 'type-xyz',
+            synchro: 'type-synchro',
+            fusion: 'type-fusion',
+            ritual: 'type-ritual',
+          } as Record<string, string>
+        )[id] ?? 'action-card-stack';
+      return path('pixel', k);
+    }
+    if (group === 'support') {
+      const k = (
+        {
+          starter: 'genres-search-deck',
+          extender: 'genres-special-summon',
+          engine_piece: 'genres-recover-cards-from-graveyard',
+          handtrap: 'genres-cancel-out-effect',
+          boardbreaker: 'genres-destroy-monster',
+        } as Record<string, string>
+      )[id];
+      if (k) return path('yugipedia', k);
+      return path('pixel', id === 'rankup' ? 'action-level-up' : 'action-card-stack');
+    }
+    if (group === 'archetype') return path('yugipedia', 'genres-type');
+    if (group === 'stage')
+      return path(
+        'pixel',
+        id === 'build'
+          ? 'action-card-stack'
+          : id === 'test'
+            ? 'action-battle'
+            : id === 'protocol'
+              ? 'action-collection'
+              : 'action-card',
+      );
+    return path('pixel', 'action-card-stack');
+  }
+  iconMissing(e: Event) {
+    const t = e.target as HTMLImageElement;
+    t.style.display = 'none';
+  }
+  chooseRace(id: string) {
+    this.filterRace.set(id);
+    this.filterPage.set(0);
+    if (id !== 'all') this.filterKind.set('monster');
+  }
+  chooseArchetype(id: string) {
+    this.filterArchetype.set(id);
+    this.filterPage.set(0);
+  }
+  art(c: LabCard | undefined) {
+    return (
+      c?.imageSmall ??
+      (c ? 'https://images.ygoprodeck.com/images/cards_small/' + c.id + '.jpg' : '')
+    );
+  }
+  kind(c: LabCard | undefined) {
+    if (!c) return '';
+    return /xyz/i.test(c.type)
+      ? 'xyz'
+      : /synchro/i.test(c.type)
+        ? 'synchro'
+        : /fusion/i.test(c.type)
+          ? 'fusion'
+          : /spell/i.test(c.type)
+            ? 'spell'
+            : /trap/i.test(c.type)
+              ? 'trap'
+              : 'monster';
+  }
+  inspectCard(c: LabCard | undefined) {
+    if (c) {
+      this.detail.set(null);
+      this.detailLoading.set(true);
+      this.inspected.set(c);
+    }
+  }
+  increase(row: DeckRow) {
+    const n = editDeck(this.draft(), row.section, row.id, null, this.catalog());
+    if (n) this.commitDraft(n);
+  }
+  addInspected() {
+    const card = this.inspected();
+    if (!card) return;
+    const n = editDeck(
+      this.draft(),
+      card.isExtraDeck ? 'extra' : 'main',
+      card.id,
+      null,
+      this.catalog(),
+    );
+    if (n) {
+      this.commitDraft(n);
+      this.feedback.set(this.t('Carta aggiunta alla variante.', 'Card added to variant.'));
+    } else this.feedback.set(this.t('Limite copie o sezione.', 'Copy or section limit.'));
+  }
+  async copyYdke() {
+    const value = this.ydkeCode();
+    const check = parseYdkeUrl(value);
+    if (JSON.stringify(check) !== JSON.stringify(this.draft())) {
+      this.feedback.set(this.t('Errore di verifica YDKE.', 'YDKE validation error.'));
+      return;
+    }
+    this.exportOpen.set(true);
+    try {
+      await navigator.clipboard.writeText(value);
+      this.feedback.set(this.t('YDKE copiato e verificato.', 'YDKE copied and checked.'));
+      return;
+    } catch {}
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.readOnly = true;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch {
+    } finally {
+      area.remove();
+    }
+    this.feedback.set(
+      copied
+        ? this.t('YDKE copiato e verificato.', 'YDKE copied and checked.')
+        : this.t(
+            'Seleziona il codice qui sotto e premi Ctrl+C.',
+            'Select the code below and press Ctrl+C.',
+          ),
+    );
+  }
+  downloadYdk() {
+    const blob = new Blob([serializeYdk(this.draft())], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob),
+      a = document.createElement('a');
+    a.href = url;
+    a.download =
+      (this.variantName()
+        .replace(/[^\w .-]/g, '')
+        .trim() || 'adaptive') + '.ydk';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  private applyTransfer() {
+    const p = this.route.snapshot.queryParamMap;
+    const code = p.get('ydke'),
+      id = p.get('deckId'),
+      seed = p.get('seed'),
+      goal = p.get('seedGoal');
+    if (code && code.length < 2000) {
+      try {
+        const parsed = parseYdkeUrl(code);
+        if (!parsed || !parsed.main.length || deckErrors(parsed, this.catalog()).length)
+          throw Error('deck');
+        this.setBaseline(
+          parsed,
+          (p.get('name') ?? this.t('Variante Intent', 'Intent variant')).slice(0, 180),
+        );
+        this.savedChoice.set('');
+        this.refChoice.set('');
+        const g = Number(goal);
+        if (goal && this.catalog().has(g) && [...parsed.main, ...parsed.extra].includes(g)) {
+          this.seedGoal.set(g);
+          this.anchor.set(g);
+        }
+        const rawMarkers = p.get('markers');
+        if (rawMarkers !== null && rawMarkers.length < 800) {
+          const ids = rawMarkers
+            .split(',')
+            .filter((x) => /^\d+$/.test(x))
+            .map(Number)
+            .filter((x) => parsed.main.includes(x));
+          this.manualMarkers.set([...new Set(ids)]);
+        } else if (g === BUJIN_YAMATO) {
+          this.manualMarkers.set(BUJIN_MARKERS.filter((id) => parsed.main.includes(id)));
+        } else if (g === 69757518) {
+          this.manualMarkers.set(
+            [65367484, 25259669, 18063928, 94656263, 423585, 45950291].filter((id) =>
+              parsed.main.includes(id),
+            ),
+          );
+        }
+        this.feedback.set(
+          this.t(
+            'Variante ricevuta da Intent; originale intatto.',
+            'Variant received from Intent; original intact.',
+          ),
+        );
+      } catch {
+        this.feedback.set(this.t('Trasferimento non valido per HAT.', 'Invalid HAT transfer.'));
+      }
+    } else if (id) {
+      const saved = this.store.decklists().find((x) => x.id === id);
+      if (saved) this.useSaved(id);
+    } else if (seed) {
+      const c = this.catalog().get(Number(seed));
+      if (c) this.startSeed(c);
+    }
+  }
+  openProtocolStudio(arena = false) {
+    if (this.errors().length) return;
+    void this.router.navigate(['/protocollo'], {
+      queryParams: {
+        ydke: this.ydkeCode(),
+        name: this.variantName().slice(0, 180),
+        seedGoal: this.seedGoal(),
+        markers: [...this.marked()].join(','),
+        tab: arena ? 'arena' : 'study',
+        opening: arena ? this.scenarioHand().join(',') : null,
+      },
+    });
+  }
+  openIntent() {
+    if (this.errors().length) return;
+    void this.router.navigate(['/intent'], {
+      queryParams: {
+        ydke: this.ydkeCode(),
+        name: this.variantName().slice(0, 180),
+        seedGoal: this.seedGoal(),
+        markers: [...this.marked()].join(','),
+      },
+    });
+  }
+  openProtocol() {
+    this.workspaceTab.set('protocol');
+    this.loadGraph();
+    this.runProtocol();
+  }
+  loadGraph() {
+    if (this.graphStatus() === 'loading' || this.graphStatus() === 'ready') return;
+    this.graphStatus.set('loading');
+    this.http
+      .get<EffectGraphIndex>('/assets/data/effect-scripts/hat-effect-graph.json')
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (g) => {
+          if (g.version !== 1 || g.format !== 'hat' || !g.cards) {
+            this.graphStatus.set('error');
+            return;
+          }
+          this.graph.set(g);
+          this.graphStatus.set('ready');
+        },
+        error: () => this.graphStatus.set('error'),
+      });
+  }
+  graphRelation(r: string) {
+    return (
+      (
+        {
+          'effect-discard': this.t('Scarta per effetto', 'Discards by effect'),
+          'cost-discard': this.t(
+            'Scarta per costo: non attiva il trigger',
+            'Discard cost: does not trigger',
+          ),
+          'grave-setup': this.t('Può alimentare il cimitero', 'May fill the GY'),
+          'grave-recursion': this.t('Recupero dal cimitero', 'GY recursion'),
+        } as Record<string, string>
+      )[r] ?? r
+    );
+  }
+  buildEvolution() {
+    const cut = this.evolutionCut(),
+      deck = this.draft(),
+      catalog = this.catalog(),
+      profiles = this.profiles(),
+      marks = this.marked();
+    if (
+      cut === null ||
+      !deck.main.includes(cut) ||
+      !marks.size ||
+      deckErrors(deck, catalog).length
+    ) {
+      this.evolutionResults.set([]);
+      return;
+    }
+    const seed = Number(this.seed()) >>> 0,
+      trialCount = Math.min(1500, Math.max(100, Math.trunc(Number(this.trials()) || 1500))),
+      n = this.handSize(),
+      goal = this.goalCard();
+    const baseline = studyProtocol(deck, catalog, profiles, marks, seed, trialCount, n);
+    if (!baseline) return;
+    const goalRate = rank4AstralAccess(deck, goal, catalog, seed, trialCount, n);
+    const candidates = [
+      ...new Set([
+        ...this.graphLinks()
+          .filter((v) => !v.excluded)
+          .map((v) => v.id)
+          .slice(0, 6),
+        ...recommend(
+          deck,
+          this.anchor(),
+          catalog,
+          profiles,
+          this.corpus(),
+          'main',
+          this.rogue(),
+          24,
+        ).map((v) => v.card.id),
+      ]),
+    ]
+      .filter((id) => id !== cut)
+      .slice(0, 18);
+    const options = [];
+    for (const id of candidates) {
+      const variant = editDeck(deck, 'main', id, cut, catalog);
+      if (!variant || deckErrors(variant, catalog).length) continue;
+      const candidateMarks = new Set(marks);
+      if (profiles.get(id)?.roles.includes('starter')) candidateMarks.add(id);
+      const sampler = (i: number, count: number) =>
+        pairedSwapOpening(deck.main, seed, i, count, cut, id);
+      const report = studyProtocol(
+        variant,
+        catalog,
+        profiles,
+        candidateMarks,
+        seed,
+        trialCount,
+        n,
+        sampler,
+      );
+      if (!report) continue;
+      const rate = rank4AstralAccess(variant, goal, catalog, seed, trialCount, n, sampler);
+      if (
+        goalRate !== null &&
+        rate !== null &&
+        rate <= goalRate &&
+        report.noStarter >= baseline.noStarter &&
+        report.multipleStarters <= baseline.multipleStarters
+      )
+        continue;
+      options.push({
+        id,
+        cut,
+        goal: rate,
+        noStarter: report.noStarter,
+        multipleStarters: report.multipleStarters,
+        trialCount,
+        deltaNoStarter: report.noStarter - baseline.noStarter,
+        deltaGoal: rate !== null && goalRate !== null ? rate - goalRate : null,
+      });
+    }
+    options.sort(
+      (a, b) =>
+        (b.deltaGoal ?? 0) - (a.deltaGoal ?? 0) ||
+        a.deltaNoStarter - b.deltaNoStarter ||
+        b.multipleStarters - a.multipleStarters ||
+        a.id - b.id,
+    );
+    this.evolutionResults.set(options.slice(0, 8));
+  }
+  applyEvolution(id: number, cut: number) {
+    const next = editDeck(this.draft(), 'main', id, cut, this.catalog());
+    if (!next || deckErrors(next, this.catalog()).length) return;
+    const marks = new Set(this.manualMarkers());
+    if (this.profiles().get(id)?.roles.includes('starter')) marks.add(id);
+    this.manualMarkers.set([...marks]);
+    this.commitDraft(next);
+    this.runProtocol();
+    this.feedback.set(
+      this.t('Variante applicata, puoi annullarla.', 'Variant applied; undo is available.'),
+    );
+  }
+  runProtocol() {
+    const trials = Math.max(100, Math.min(5000, Math.trunc(Number(this.trials()) || 1500)));
+    this.protocolReport.set(
+      studyProtocol(
+        this.draft(),
+        this.catalog(),
+        this.profiles(),
+        this.marked(),
+        Number(this.seed()) >>> 0,
+        trials,
+        this.handSize(),
+      ),
+    );
+  }
+  scenarioAdd(id: number) {
+    if (
+      this.scenarioHand().length >= this.scenarioCount() ||
+      (this.scenarioBag().get(id) ?? 0) >= (bag(this.draft().main).get(id) ?? 0)
+    )
+      return;
+    this.scenarioHand.update((h) => [...h, id]);
+    this.scenarioReport.set(null);
+  }
+  scenarioRemove(i: number) {
+    this.scenarioHand.update((h) => h.filter((_, idx) => idx !== i));
+    this.scenarioReport.set(null);
+  }
+  scenarioUse(hand: number[]) {
+    this.scenarioSeat.set(hand.length === 5 ? 1 : 0);
+    if (validOpening(this.draft(), hand, hand.length)) {
+      this.scenarioHand.set([...hand]);
+      this.scenarioReport.set(null);
+    }
+  }
+  async runScenario() {
+    if (!this.scenarioValid() || !this.eligibleToDuel() || this.duelBusy()) return;
+    const foe = this.selectedOpponent()!,
+      ctl = new AbortController();
+    this.controller = ctl;
+    this.duelBusy.set(true);
+    this.duelError.set('');
+    this.scenarioReport.set(null);
+    const timer = setTimeout(() => ctl.abort(), 60_000);
+    try {
+      const response = await fetch(LOOPBACK + '/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'omit',
+        body: JSON.stringify({
+          deck: this.draft(),
+          opponent: { main: foe.main, extra: foe.extra, side: foe.side },
+          seed: Number(this.seed()) >>> 0,
+          games: 1,
+          cpuProfile: this.effectiveProfile(),
+          training: { seat: this.scenarioSeat(), opening: this.scenarioHand() },
+        }),
+        signal: ctl.signal,
+      });
+      const result = await response.json();
+      if (!response.ok || result.training !== true)
+        throw Error(result.error ?? 'training unavailable');
+      this.scenarioReport.set(result);
+    } catch (e) {
+      this.duelError.set(
+        this.t('Scenario non completato: ', 'Scenario incomplete: ') +
+          String((e as Error).message).slice(0, 150),
+      );
+    } finally {
+      clearTimeout(timer);
+      if (this.controller === ctl) {
+        this.controller = null;
+        this.duelBusy.set(false);
+      }
+    }
+  }
+  async connect() {
+    this.engineStatus.set('connecting');
+    this.health.set(null);
+    this.duelError.set('');
+    try {
+      const response = await fetch(LOOPBACK + '/health', {
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!response.ok) throw Error('health');
+      const health = (await response.json()) as Health;
+      if (!health.ok) throw Error('engine');
+      this.health.set(health);
+      this.engineStatus.set('ready');
+    } catch {
+      this.engineStatus.set('unavailable');
+      this.duelError.set(
+        this.t(
+          'Motore locale non raggiungibile. Avvialo sul PC oppure usa le simulazioni di mano.',
+          'Local engine unavailable. Start it on the PC or use hand sampling.',
+        ),
+      );
+    }
+  }
+  async simulate() {
+    if (!this.eligibleToDuel() || this.duelBusy()) return;
+    const foe = this.selectedOpponent()!,
+      a = cloneDeck(this.base()),
+      b = cloneDeck(this.draft()),
+      seed = Number(this.seed()) >>> 0;
+    const games = Math.max(2, Math.min(100, Math.trunc(Number(this.duelGames()) || 20)));
+    this.duelGames.set(games);
+    const ctl = new AbortController();
+    this.controller = ctl;
+    this.duelBusy.set(true);
+    this.duelReports.set(null);
+    this.duelError.set('');
+    const run = async (deck: LabDeck) => {
+      const response = await fetch(LOOPBACK + '/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'omit',
+        body: JSON.stringify({
+          deck,
+          opponent: { main: foe.main, extra: foe.extra, side: foe.side },
+          seed,
+          games,
+          cpuProfile: this.effectiveProfile(),
+          goalPolicy: this.goalPolicy(),
+          goalId:
+            this.seedGoal() !== null && [...deck.main, ...deck.extra].includes(this.seedGoal()!)
+              ? this.seedGoal()
+              : null,
+        }),
+        signal: ctl.signal,
+      });
+      const body = await response.json();
+      if (!response.ok || !['complete', 'partial'].includes(body.status))
+        throw Error(body.error ?? 'simulation');
+      return body as DuelReport;
+    };
+    const timer = setTimeout(() => ctl.abort(), 390_000);
+    try {
+      const base = await run(a),
+        draft = await run(b);
+      if (!ctl.signal.aborted) this.duelReports.set({ base, draft, opponent: foe.name });
+    } catch (e) {
+      if (!ctl.signal.aborted)
+        this.duelError.set(
+          this.t('Simulazione non completata: ', 'Simulation failed: ') +
+            String((e as Error).message).slice(0, 180),
+        );
+      else this.duelError.set(this.t('Simulazione interrotta.', 'Simulation cancelled.'));
+    } finally {
+      clearTimeout(timer);
+      if (this.controller === ctl) {
+        this.controller = null;
+        this.duelBusy.set(false);
+      }
+    }
+  }
+  downloadComparison() {
+    const reports = this.duelReports();
+    if (!reports) return;
+    const content = {
+      schema: 1,
+      source: this.source(),
+      variantName: this.variantName(),
+      baseline: this.base(),
+      variant: this.draft(),
+      opponent: this.selectedOpponent(),
+      reports,
+      paired: this.paired(),
+    };
+    const url = URL.createObjectURL(
+        new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' }),
+      ),
+      a = document.createElement('a');
+    a.href = url;
+    a.download = 'adaptive-duel-comparison.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  cancel() {
+    this.controller?.abort();
+  }
+}

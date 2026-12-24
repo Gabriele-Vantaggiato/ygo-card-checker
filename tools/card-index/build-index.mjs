@@ -9,7 +9,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { initEmbedder, embedFull, embedArt, degrade, augSeed, MODEL_ID, DTYPE, DIM } from './embedder.mjs';
+import {
+  initEmbedder,
+  embedFull,
+  embedArt,
+  degrade,
+  augSeed,
+  MODEL_ID,
+  DTYPE,
+  DIM,
+} from './embedder.mjs';
 import { encodeIndex, quantizeInt8 } from '../../src/app/utils/card-index.format.ts';
 
 const CARDINFO_URL = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
@@ -19,7 +28,13 @@ const REQUEST_GAP_MS = 120;
 const AUG_LEVELS = ['mild', 'medium']; // k-th augmentation uses AUG_LEVELS[k % 2] (spike 05)
 
 function parseArgs(argv) {
-  const opts = { cache: 'tools/card-index/.cache', aug: 3, concurrency: 1, limit: 0, sampleSeed: 1234 };
+  const opts = {
+    cache: 'tools/card-index/.cache',
+    aug: 3,
+    concurrency: 1,
+    limit: 0,
+    sampleSeed: 1234,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -47,7 +62,8 @@ const recipeTag = (aug) =>
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fmtDur = (s) => {
   s = Math.max(0, Math.round(s));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  const h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60);
   return h ? `${h}h${String(m).padStart(2, '0')}m` : `${m}m${String(s % 60).padStart(2, '0')}s`;
 };
 
@@ -100,7 +116,9 @@ function planRows(cards, limit, seed) {
   }
   const rows = [];
   for (const c of list) {
-    c.card_images.forEach((img, k) => rows.push({ cardId: c.id, imageId: img.id, alt: k > 0, name: c.name }));
+    c.card_images.forEach((img, k) =>
+      rows.push({ cardId: c.id, imageId: img.id, alt: k > 0, name: c.name }),
+    );
   }
   return { rows, cards: list.length };
 }
@@ -110,16 +128,23 @@ async function main() {
   const cacheDir = path.resolve(opts.cache);
   const imgDir = path.join(cacheDir, 'img');
   const tag = recipeTag(opts.aug);
-  const embDir = path.join(cacheDir, `emb-${createHash('sha1').update(tag).digest('hex').slice(0, 10)}`);
+  const embDir = path.join(
+    cacheDir,
+    `emb-${createHash('sha1').update(tag).digest('hex').slice(0, 10)}`,
+  );
   for (const d of [cacheDir, imgDir, embDir]) fs.mkdirSync(d, { recursive: true });
   fs.writeFileSync(path.join(embDir, 'RECIPE.txt'), tag + '\n');
   const missingFile = path.join(cacheDir, 'missing-images.json');
-  const missing = new Set(fs.existsSync(missingFile) ? JSON.parse(fs.readFileSync(missingFile, 'utf8')) : []);
+  const missing = new Set(
+    fs.existsSync(missingFile) ? JSON.parse(fs.readFileSync(missingFile, 'utf8')) : [],
+  );
 
   const cards = await loadCards(cacheDir, opts.refreshCards);
   const { rows, cards: nCards } = planRows(cards, opts.limit, opts.sampleSeed);
   const altRows = rows.filter((r) => r.alt).length;
-  console.log(`${nCards} cards, ${rows.length} rows (${altRows} alternate-art rows), aug=${opts.aug}, concurrency=${opts.concurrency}`);
+  console.log(
+    `${nCards} cards, ${rows.length} rows (${altRows} alternate-art rows), aug=${opts.aug}, concurrency=${opts.concurrency}`,
+  );
   console.log(`cache: ${cacheDir}`);
 
   const embFile = (r) => path.join(embDir, `${r.imageId}.f32`);
@@ -131,10 +156,13 @@ async function main() {
   process.on('SIGINT', () => {
     if (stopping) process.exit(130);
     stopping = true;
-    console.log('\nSIGINT: finishing in-flight cards, progress is saved; re-run the same command to resume.');
+    console.log(
+      '\nSIGINT: finishing in-flight cards, progress is saved; re-run the same command to resume.',
+    );
   });
 
-  if (todo.length) await initEmbedder({ cacheDir: path.join(cacheDir, 'hf'), threads: opts.threads });
+  if (todo.length)
+    await initEmbedder({ cacheDir: path.join(cacheDir, 'hf'), threads: opts.threads });
 
   // Downloader: a single polite producer that prefetches images ahead of the embed workers.
   const PREFETCH = 24;
@@ -144,17 +172,19 @@ async function main() {
   let dlChain = Promise.resolve();
   const download = (i) => {
     const r = todo[i];
-    const p = (dlChain = dlChain.then(async () => {
-      const f = imgFile(r);
-      if (fs.existsSync(f) && fs.statSync(f).size > 0) return fs.readFileSync(f);
-      const wait = lastReq + REQUEST_GAP_MS - Date.now();
-      if (wait > 0) await sleep(wait);
-      lastReq = Date.now();
-      const res = await fetchRetry(IMG_URL(r.imageId));
-      if (res.status === 404) return null;
-      writeAtomic(f, res.body);
-      return res.body;
-    }).catch((e) => ({ error: e })));
+    const p = (dlChain = dlChain
+      .then(async () => {
+        const f = imgFile(r);
+        if (fs.existsSync(f) && fs.statSync(f).size > 0) return fs.readFileSync(f);
+        const wait = lastReq + REQUEST_GAP_MS - Date.now();
+        if (wait > 0) await sleep(wait);
+        lastReq = Date.now();
+        const res = await fetchRetry(IMG_URL(r.imageId));
+        if (res.status === 404) return null;
+        writeAtomic(f, res.body);
+        return res.body;
+      })
+      .catch((e) => ({ error: e })));
     ready.set(i, p);
   };
   const pump = (upTo) => {
@@ -162,7 +192,9 @@ async function main() {
   };
 
   const t0 = Date.now();
-  let done = 0, failed = 0, cursor = 0;
+  let done = 0,
+    failed = 0,
+    cursor = 0;
   const reportEvery = 50;
   const worker = async () => {
     while (!stopping) {
@@ -178,7 +210,9 @@ async function main() {
         console.log(`  404 image ${r.imageId} (card ${r.cardId} ${r.name}) - skipped`);
       } else if (got?.error) {
         failed++;
-        console.log(`  download failed ${r.imageId}: ${got.error.message} - will retry on next run`);
+        console.log(
+          `  download failed ${r.imageId}: ${got.error.message} - will retry on next run`,
+        );
       } else {
         try {
           const vec = await embedRow(got, r.imageId, opts.aug);
@@ -192,20 +226,27 @@ async function main() {
       if (done % reportEvery === 0 || done === todo.length) {
         const el = (Date.now() - t0) / 1000;
         const rate = done / el;
-        console.log(`  ${done}/${todo.length}  ${(rate * 60).toFixed(1)} rows/min  elapsed ${fmtDur(el)}  ETA ${fmtDur((todo.length - done) / rate)}`);
+        console.log(
+          `  ${done}/${todo.length}  ${(rate * 60).toFixed(1)} rows/min  elapsed ${fmtDur(el)}  ETA ${fmtDur((todo.length - done) / rate)}`,
+        );
       }
     }
   };
   await Promise.all(Array.from({ length: opts.concurrency }, worker));
   await dlChain.catch(() => {});
   const elapsed = (Date.now() - t0) / 1000;
-  if (todo.length) console.log(`processed ${done} rows in ${fmtDur(elapsed)} (${((done / elapsed) * 60).toFixed(1)} rows/min)`);
+  if (todo.length)
+    console.log(
+      `processed ${done} rows in ${fmtDur(elapsed)} (${((done / elapsed) * 60).toFixed(1)} rows/min)`,
+    );
   if (stopping) {
     console.log('stopped before completion: index NOT written. Re-run to resume.');
     process.exit(130);
   }
   if (failed) {
-    console.log(`${failed} rows failed (network/embedding): index NOT written. Re-run to retry them.`);
+    console.log(
+      `${failed} rows failed (network/embedding): index NOT written. Re-run to retry them.`,
+    );
     process.exit(1);
   }
 
@@ -249,8 +290,11 @@ async function main() {
     builtAt: new Date().toISOString(),
   };
   writeAtomic(outFile.replace(/\.bin$/, '') + '.meta.json', JSON.stringify(meta, null, 2) + '\n');
-  console.log(`wrote ${outFile} (${(bin.byteLength / 1048576).toFixed(2)} MB, ${count} rows, ${meta.cards} cards, ${meta.altRows} alt rows, ${skipped.length} skipped)`);
-  if (skipped.length) console.log('skipped (404):', skipped.map((r) => `${r.imageId} ${r.name}`).join('; '));
+  console.log(
+    `wrote ${outFile} (${(bin.byteLength / 1048576).toFixed(2)} MB, ${count} rows, ${meta.cards} cards, ${meta.altRows} alt rows, ${skipped.length} skipped)`,
+  );
+  if (skipped.length)
+    console.log('skipped (404):', skipped.map((r) => `${r.imageId} ${r.name}`).join('; '));
 }
 
 /**

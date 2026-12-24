@@ -144,7 +144,10 @@ export function consensusSlots(
     for (const [section, ids] of sections) {
       for (const [cardId, qty] of countCopies(ids)) {
         const key = `${section}:${cardId}`;
-        const entry = perCard.get(key) ?? { qtys: new Array<number>(matches.length).fill(0), firstRank: rank };
+        const entry = perCard.get(key) ?? {
+          qtys: new Array<number>(matches.length).fill(0),
+          firstRank: rank,
+        };
         entry.qtys[rank] = qty;
         perCard.set(key, entry);
       }
@@ -204,7 +207,13 @@ export function planPoolAdds(
   const elsewhere = (cardId: number, section: PoolSection): number =>
     sectionsOfDeck
       .filter((other) => other !== section)
-      .reduce((sum, other) => sum + (userBySection.get(`${other}:${cardId}`) ?? 0) + (planned.get(`${other}:${cardId}`)?.quantity ?? 0), 0);
+      .reduce(
+        (sum, other) =>
+          sum +
+          (userBySection.get(`${other}:${cardId}`) ?? 0) +
+          (planned.get(`${other}:${cardId}`)?.quantity ?? 0),
+        0,
+      );
   /** Most copies this section may hold for the card: its total cap minus the copies sitting in other sections. */
   const sectionCap = (cardId: number, section: PoolSection): number =>
     Math.max(0, (caps.get(cardId) ?? DEFAULT_COPY_CAP) - elsewhere(cardId, section));
@@ -239,13 +248,19 @@ export function planPoolAdds(
     }
     const chosen = optimizeMainFill(
       userMain,
-      mainSlots.map((slot) => ({ cardId: slot.cardId, copy: slot.copy, probability: slot.probability })),
+      mainSlots.map((slot) => ({
+        cardId: slot.cardId,
+        copy: slot.copy,
+        probability: slot.probability,
+      })),
       gaps.main,
       options.competitive,
       options.optimizer,
     );
     for (const pick of chosen) {
-      const slot = mainSlots.find((candidate) => candidate.cardId === pick.cardId && candidate.copy === pick.copy);
+      const slot = mainSlots.find(
+        (candidate) => candidate.cardId === pick.cardId && candidate.copy === pick.copy,
+      );
       if (slot) take(slot);
     }
   } else {
@@ -255,10 +270,15 @@ export function planPoolAdds(
   const mainCopiesAfterMain = new Map<number, number>();
   for (const [key, qty] of userBySection) {
     const [section, id] = key.split(':');
-    if (section === 'main') mainCopiesAfterMain.set(Number(id), (mainCopiesAfterMain.get(Number(id)) ?? 0) + qty);
+    if (section === 'main')
+      mainCopiesAfterMain.set(Number(id), (mainCopiesAfterMain.get(Number(id)) ?? 0) + qty);
   }
   for (const add of planned.values()) {
-    if (add.section === 'main') mainCopiesAfterMain.set(add.cardId, (mainCopiesAfterMain.get(add.cardId) ?? 0) + add.quantity);
+    if (add.section === 'main')
+      mainCopiesAfterMain.set(
+        add.cardId,
+        (mainCopiesAfterMain.get(add.cardId) ?? 0) + add.quantity,
+      );
   }
   const monsters = meta ? buildMonsterPool(mainCopiesAfterMain, meta) : null;
   const penalty = options.unreachablePenalty ?? DEFAULT_UNREACHABLE_PENALTY;
@@ -288,7 +308,8 @@ export function planPoolAdds(
         fromDeck: '',
       }),
     });
-    for (const pick of picks) take(pick.staple ? { ...pick.slot, stapleShare: pick.staple.share } : pick.slot);
+    for (const pick of picks)
+      take(pick.staple ? { ...pick.slot, stapleShare: pick.staple.share } : pick.slot);
   };
 
   if (options.staples) {
@@ -297,7 +318,12 @@ export function planPoolAdds(
   } else {
     let extraSlots = bySection('extra');
     if (meta) {
-      extraSlots = [...extraSlots].sort((a, b) => b.probability * reachability(b) - a.probability * reachability(a) || a.rank - b.rank || a.copy - b.copy);
+      extraSlots = [...extraSlots].sort(
+        (a, b) =>
+          b.probability * reachability(b) - a.probability * reachability(a) ||
+          a.rank - b.rank ||
+          a.copy - b.copy,
+      );
     }
     extraSlots.slice(0, Math.max(gaps.extra, 0)).forEach(take);
     bySection('side').slice(0, Math.max(gaps.side, 0)).forEach(take);

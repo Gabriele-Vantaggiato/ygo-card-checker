@@ -7,26 +7,26 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-  @if (open()) {
-    <dialog class="modal modal-open" [attr.aria-label]="ariaLabel()">
-      <div class="duel-modal w-full max-w-lg">
-        @if (titleKey()) {
-          <h3 class="font-bold text-lg">{{ titleKey()! | translate }}</h3>
-        }
-        <ng-content />
-        @if (showClose()) {
-          <div class="modal-action mt-4">
-            <button type="button" class="btn btn-ghost btn-sm" (click)="closed.emit()">
-              {{ closeKey() | translate }}
-            </button>
-          </div>
-        }
-      </div>
-      <form method="dialog" class="modal-backdrop">
-        <button type="button" (click)="closed.emit()">close</button>
-      </form>
-    </dialog>
-  }
+    @if (open()) {
+      <dialog class="modal modal-open" [attr.aria-label]="ariaLabel()">
+        <div class="duel-modal w-full max-w-lg">
+          @if (titleKey()) {
+            <h3 class="font-bold text-lg">{{ titleKey()! | translate }}</h3>
+          }
+          <ng-content />
+          @if (showClose()) {
+            <div class="modal-action mt-4">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="closed.emit()">
+                {{ closeKey() | translate }}
+              </button>
+            </div>
+          }
+        </div>
+        <form method="dialog" class="modal-backdrop">
+          <button type="button" (click)="closed.emit()">close</button>
+        </form>
+      </dialog>
+    }
   `,
 })
 export class DuelModalComponent {

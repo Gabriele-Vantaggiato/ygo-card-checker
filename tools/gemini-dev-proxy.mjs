@@ -17,10 +17,7 @@ const UPSTREAM = 'generativelanguage.googleapis.com';
 function sendCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'Content-Type, X-goog-api-key, x-goog-api-key',
-  );
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-goog-api-key, x-goog-api-key');
 }
 
 const server = http.createServer((req, res) => {

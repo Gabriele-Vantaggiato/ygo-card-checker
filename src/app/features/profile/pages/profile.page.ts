@@ -8,7 +8,10 @@ import { AuthService } from '../../../services/auth.service';
 import { DeckSyncService } from '../../../services/deck-sync.service';
 import { Profile, ProfileService, PublicDeck } from '../../../services/profile.service';
 import { decklistToYdkeUrl } from '../../../services/ydke.service';
-import { AiProvider, AiProviderPreferencesService } from '../../../services/ai-provider-preferences.service';
+import {
+  AiProvider,
+  AiProviderPreferencesService,
+} from '../../../services/ai-provider-preferences.service';
 
 /**
  * Profile page: view/edit own profile (username, avatar, friend code), publish
@@ -65,13 +68,21 @@ import { AiProvider, AiProviderPreferencesService } from '../../../services/ai-p
                   [(ngModel)]="usernameDraft"
                   name="usernameDraft"
                 />
-                <button class="btn btn-sm btn-primary" [disabled]="savingUsername()" (click)="saveUsername()">
+                <button
+                  class="btn btn-sm btn-primary"
+                  [disabled]="savingUsername()"
+                  (click)="saveUsername()"
+                >
                   @if (savingUsername()) {
                     <span class="loading loading-spinner loading-xs"></span>
                   }
                   Salva
                 </button>
-                <button class="btn btn-sm btn-ghost" [disabled]="savingUsername()" (click)="cancelEditUsername()">
+                <button
+                  class="btn btn-sm btn-ghost"
+                  [disabled]="savingUsername()"
+                  (click)="cancelEditUsername()"
+                >
                   Annulla
                 </button>
               </div>
@@ -81,7 +92,9 @@ import { AiProvider, AiProviderPreferencesService } from '../../../services/ai-p
             } @else {
               <div class="flex items-center gap-2">
                 <span class="font-semibold text-lg">{{ p.username }}</span>
-                <button class="btn btn-xs btn-ghost" (click)="startEditUsername(p)">Modifica</button>
+                <button class="btn btn-xs btn-ghost" (click)="startEditUsername(p)">
+                  Modifica
+                </button>
               </div>
             }
 
@@ -105,7 +118,11 @@ import { AiProvider, AiProviderPreferencesService } from '../../../services/ai-p
                 [(ngModel)]="avatarCardIdDraft"
                 name="avatarCardIdDraft"
               />
-              <button class="btn btn-xs btn-outline" [disabled]="savingAvatar()" (click)="saveAvatar()">
+              <button
+                class="btn btn-xs btn-outline"
+                [disabled]="savingAvatar()"
+                (click)="saveAvatar()"
+              >
                 @if (savingAvatar()) {
                   <span class="loading loading-spinner loading-xs"></span>
                 }
@@ -123,17 +140,40 @@ import { AiProvider, AiProviderPreferencesService } from '../../../services/ai-p
         <section class="space-y-3 rounded-lg border border-base-300/60 p-4">
           <div>
             <h2 class="section-title">Modello decisionale</h2>
-            <p class="text-sm text-base-content/60">Scegli dove eseguire l’assistenza. Le chiavi restano nel tuo browser e non vengono salvate su Vercel.</p>
+            <p class="text-sm text-base-content/60">
+              Scegli dove eseguire l’assistenza. Le chiavi restano nel tuo browser e non vengono
+              salvate su Vercel.
+            </p>
           </div>
-          <select class="select select-bordered w-full" [ngModel]="aiPreferences.preferences().provider" (ngModelChange)="setAiProvider($event)" name="aiProvider">
+          <select
+            class="select select-bordered w-full"
+            [ngModel]="aiPreferences.preferences().provider"
+            (ngModelChange)="setAiProvider($event)"
+            name="aiProvider"
+          >
             <option value="local">Locale E5 + DB (senza chiavi)</option>
             <option value="openrouter">Qwen/DeepSeek tramite OpenRouter</option>
             <option value="gemini">Gemini con la mia chiave</option>
             <option value="ollama">Ollama locale</option>
           </select>
           @if (aiPreferences.preferences().provider === 'openrouter') {
-            <input class="input input-bordered w-full" type="text" [ngModel]="aiPreferences.preferences().openRouterModel" (ngModelChange)="setAiModel($event)" placeholder="openrouter/free oppure slug Qwen/DeepSeek" name="aiModel" />
-            <input class="input input-bordered w-full" type="password" [ngModel]="aiPreferences.preferences().openRouterApiKey" (ngModelChange)="setAiKey($event)" placeholder="Chiave OpenRouter personale" name="aiKey" autocomplete="off" />
+            <input
+              class="input input-bordered w-full"
+              type="text"
+              [ngModel]="aiPreferences.preferences().openRouterModel"
+              (ngModelChange)="setAiModel($event)"
+              placeholder="openrouter/free oppure slug Qwen/DeepSeek"
+              name="aiModel"
+            />
+            <input
+              class="input input-bordered w-full"
+              type="password"
+              [ngModel]="aiPreferences.preferences().openRouterApiKey"
+              (ngModelChange)="setAiKey($event)"
+              placeholder="Chiave OpenRouter personale"
+              name="aiKey"
+              autocomplete="off"
+            />
           }
         </section>
 
@@ -145,7 +185,9 @@ import { AiProvider, AiProviderPreferencesService } from '../../../services/ai-p
           } @else {
             <ul class="space-y-2">
               @for (deck of ownDecklists(); track deck.id) {
-                <li class="flex items-center justify-between gap-3 rounded-lg border border-base-300/60 p-3">
+                <li
+                  class="flex items-center justify-between gap-3 rounded-lg border border-base-300/60 p-3"
+                >
                   <span class="font-medium truncate">{{ deck.name }}</span>
                   <button
                     class="btn btn-sm btn-primary shrink-0"
@@ -180,7 +222,9 @@ import { AiProvider, AiProviderPreferencesService } from '../../../services/ai-p
                     <div class="flex items-center gap-1 shrink-0">
                       @for (cardId of deck.coverCardIds.slice(0, 3); track cardId) {
                         <img
-                          [src]="'https://images.ygoprodeck.com/images/cards_small/' + cardId + '.jpg'"
+                          [src]="
+                            'https://images.ygoprodeck.com/images/cards_small/' + cardId + '.jpg'
+                          "
                           alt=""
                           class="w-8 rounded"
                           loading="lazy"
@@ -192,7 +236,9 @@ import { AiProvider, AiProviderPreferencesService } from '../../../services/ai-p
                     <button class="btn btn-xs btn-outline" (click)="copyYdke(deck)">
                       {{ copiedYdkeDeckId() === deck.id ? 'Copiato!' : 'Copia codice YDKE' }}
                     </button>
-                    <a class="btn btn-xs btn-outline" [routerLink]="['/d', deck.id]">Vedi pagina pubblica</a>
+                    <a class="btn btn-xs btn-outline" [routerLink]="['/d', deck.id]"
+                      >Vedi pagina pubblica</a
+                    >
                     <button
                       class="btn btn-xs btn-ghost text-error"
                       [disabled]="unpublishingDeckId() === deck.id"
@@ -245,9 +291,15 @@ export class ProfilePage {
   protected readonly unpublishingDeckId = signal<string | null>(null);
   protected readonly unpublishError = signal<string | null>(null);
 
-  protected setAiProvider(provider: AiProvider): void { this.aiPreferences.update({ provider }); }
-  protected setAiModel(openRouterModel: string): void { this.aiPreferences.update({ openRouterModel }); }
-  protected setAiKey(openRouterApiKey: string): void { this.aiPreferences.update({ openRouterApiKey }); }
+  protected setAiProvider(provider: AiProvider): void {
+    this.aiPreferences.update({ provider });
+  }
+  protected setAiModel(openRouterModel: string): void {
+    this.aiPreferences.update({ openRouterModel });
+  }
+  protected setAiKey(openRouterApiKey: string): void {
+    this.aiPreferences.update({ openRouterApiKey });
+  }
 
   constructor() {
     if (this.authService.isLoggedIn()) {

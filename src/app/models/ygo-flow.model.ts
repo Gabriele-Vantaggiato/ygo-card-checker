@@ -158,7 +158,12 @@ export function scriptToRoles(script: EffectScript | undefined): CardRoleTag {
   return 'untagged';
 }
 
-const FLOW_INTERRUPT_TAGS: readonly FlowInterrupt[] = ['veiler', 'maxx_c', 'bottomless', 'nightmare'];
+const FLOW_INTERRUPT_TAGS: readonly FlowInterrupt[] = [
+  'veiler',
+  'maxx_c',
+  'bottomless',
+  'nightmare',
+];
 
 /** Narrows an effect script's interrupt tags down to the subset the canvas/wizard can badge. */
 export function scriptToFlowInterrupts(script: EffectScript | undefined): FlowInterrupt[] {

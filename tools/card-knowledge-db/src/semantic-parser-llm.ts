@@ -127,14 +127,20 @@ const RESPONSE_SCHEMA = {
   required: ['roles', 'triggers', 'outcomes', 'costFlags', 'restrictions', 'mentionedCardNames'],
 } as const;
 
-function filterValid<T extends string>(values: unknown, allowed: ReadonlySet<string>, label: string): T[] {
+function filterValid<T extends string>(
+  values: unknown,
+  allowed: ReadonlySet<string>,
+  label: string,
+): T[] {
   if (!Array.isArray(values)) return [];
   const result: T[] = [];
   for (const value of values) {
     if (typeof value === 'string' && allowed.has(value)) {
       result.push(value as T);
     } else {
-      console.warn(`[semantic-parser-llm] dropping invalid ${label} value: ${JSON.stringify(value)}`);
+      console.warn(
+        `[semantic-parser-llm] dropping invalid ${label} value: ${JSON.stringify(value)}`,
+      );
     }
   }
   return result;
@@ -219,10 +225,13 @@ export class LlmCardSemanticParser implements CardSemanticParserService {
       );
     }
 
-    const text = (payload as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }).candidates
-      ?.[0]?.content?.parts?.[0]?.text;
+    const text = (
+      payload as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }
+    ).candidates?.[0]?.content?.parts?.[0]?.text;
     if (typeof text !== 'string' || text.trim().length === 0) {
-      throw new Error(`Gemini API returned no text content for card "${input.name}": ${JSON.stringify(payload)}`);
+      throw new Error(
+        `Gemini API returned no text content for card "${input.name}": ${JSON.stringify(payload)}`,
+      );
     }
 
     let parsed: LlmSemanticResponse;

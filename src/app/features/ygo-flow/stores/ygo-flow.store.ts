@@ -683,7 +683,7 @@ export class YgoFlowStore {
 
   persistNow(): void {
     const doc = this.exportDocument();
-    if (doc.canvas.nodes.length || this.library.documents().some(d => d.id === doc.id)) {
+    if (doc.canvas.nodes.length || this.library.documents().some((d) => d.id === doc.id)) {
       this.library.save(doc);
     }
   }

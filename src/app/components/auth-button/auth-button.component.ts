@@ -44,7 +44,9 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
           class="dropdown-content menu bg-base-100 rounded-box z-50 mt-2 w-56 border border-base-300/80 p-2 shadow-lg shadow-black/40"
         >
           <li class="menu-title px-3 py-1">
-            <span class="truncate text-xs font-normal normal-case tracking-normal text-base-content/60">
+            <span
+              class="truncate text-xs font-normal normal-case tracking-normal text-base-content/60"
+            >
               {{ email() }}
             </span>
           </li>
@@ -92,13 +94,21 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
       </button>
     }
 
-    <dialog #dialogEl class="modal p-0 border-0 bg-transparent shadow-none" (close)="onNativeClose()">
+    <dialog
+      #dialogEl
+      class="modal p-0 border-0 bg-transparent shadow-none"
+      (close)="onNativeClose()"
+    >
       <div class="modal-box duel-modal max-w-sm">
         <h3 class="font-display text-lg font-bold mb-4">
           {{ (mode() === 'signup' ? 'auth.signupTitle' : 'auth.loginTitle') | translate }}
         </h3>
 
-        <button type="button" class="btn btn-outline w-full mb-3 gap-2" (click)="signInWithGoogle()">
+        <button
+          type="button"
+          class="btn btn-outline w-full mb-3 gap-2"
+          (click)="signInWithGoogle()"
+        >
           <svg viewBox="0 0 48 48" class="w-4 h-4" aria-hidden="true">
             <path
               fill="#EA4335"

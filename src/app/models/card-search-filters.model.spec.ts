@@ -1,4 +1,8 @@
-import { AdvancedCardSearchFilters, hasActiveAdvancedFilters, normalizeAdvancedSearchFilters } from './card-search-filters.model';
+import {
+  AdvancedCardSearchFilters,
+  hasActiveAdvancedFilters,
+  normalizeAdvancedSearchFilters,
+} from './card-search-filters.model';
 
 describe('hasActiveAdvancedFilters', () => {
   it('returns false for an empty filter set', () => {

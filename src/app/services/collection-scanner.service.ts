@@ -5,9 +5,20 @@ import { CardSet, YgoCard } from '../models/ygo-card.model';
 import { FrameHit, FrameVoter, VoteResult } from '../utils/frame-vote.utils';
 import { canonicalizeName, cleanOcrName, normalizeName } from '../utils/name-match.utils';
 import { ScanConsensus } from '../utils/scan-consensus.utils';
-import { binarize, meanLuminance, otsuThreshold, stretchContrast, toGrayscale } from '../utils/image-preprocess.utils';
+import {
+  binarize,
+  meanLuminance,
+  otsuThreshold,
+  stretchContrast,
+  toGrayscale,
+} from '../utils/image-preprocess.utils';
 import { ART_BOX, cropRect, guideRect } from '../utils/scan-geometry.utils';
-import { PresenceCooldown, UnconfidentClock, formatTopHits, shouldOfferCandidates } from '../utils/scan-recognition.utils';
+import {
+  PresenceCooldown,
+  UnconfidentClock,
+  formatTopHits,
+  shouldOfferCandidates,
+} from '../utils/scan-recognition.utils';
 import { ParsedSetCode, parseSetCode } from '../utils/set-code.utils';
 import { isSharp, laplacianVariance } from '../utils/sharpness.utils';
 import { CardIndexService } from './card-index.service';
@@ -68,7 +79,13 @@ export interface ScanDebug {
  * - `recognising`: sharp frames, no confident vote yet;
  * - `ready`: recognizer active and idle (no frame yet, or the card in view was just recognised).
  */
-export type ScanPhase = 'loading-model' | 'loading-index' | 'blurry' | 'recognising' | 'ready' | 'ocr-fallback';
+export type ScanPhase =
+  | 'loading-model'
+  | 'loading-index'
+  | 'blurry'
+  | 'recognising'
+  | 'ready'
+  | 'ocr-fallback';
 
 /**
  * Regions of the guide frame, as fractions of the card.
@@ -79,7 +96,9 @@ export type ScanPhase = 'loading-model' | 'loading-index' | 'blurry' | 'recognis
 const SET_CODE_BAND = { x: 0.3, y: 0.58, w: 0.7, h: 0.22 };
 const NAME_BAND = { x: 0.03, y: 0.02, w: 0.94, h: 0.1 };
 
-type Seed = { kind: 'code'; candidates: string[]; language: CardLanguage } | { kind: 'name'; text: string };
+type Seed =
+  | { kind: 'code'; candidates: string[]; language: CardLanguage }
+  | { kind: 'name'; text: string };
 
 export type ScannerState = 'idle' | 'starting' | 'scanning' | 'error';
 
@@ -185,14 +204,20 @@ export class CollectionScannerService {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
         audio: false,
       });
     } catch (err) {
       if (id !== this.runId) {
         return;
       }
-      this.error.set(err instanceof DOMException && err.name === 'NotAllowedError' ? 'denied' : 'unavailable');
+      this.error.set(
+        err instanceof DOMException && err.name === 'NotAllowedError' ? 'denied' : 'unavailable',
+      );
       this.state.set('error');
       return;
     }
@@ -265,7 +290,9 @@ export class CollectionScannerService {
   }
 
   private recognizerReady(): boolean {
-    return !this.embedFailed && this.cardIndex.state() === 'ready' && this.embedding.state() === 'ready';
+    return (
+      !this.embedFailed && this.cardIndex.state() === 'ready' && this.embedding.state() === 'ready'
+    );
   }
 
   private loadingPhase(): ScanPhase {
@@ -282,7 +309,11 @@ export class CollectionScannerService {
     try {
       const track = stream.getVideoTracks()[0];
       // focusMode & co. are not in the DOM typings yet
-      const advanced = [{ focusMode: 'continuous' }, { exposureMode: 'continuous' }, { whiteBalanceMode: 'continuous' }];
+      const advanced = [
+        { focusMode: 'continuous' },
+        { exposureMode: 'continuous' },
+        { whiteBalanceMode: 'continuous' },
+      ];
       await track?.applyConstraints({ advanced } as unknown as MediaTrackConstraints);
     } catch {
       // not supported: ignore
@@ -452,11 +483,19 @@ export class CollectionScannerService {
     }
   }
 
-  private async emitImageDetection(frame: HTMLCanvasElement, vote: VoteResult, id: number): Promise<void> {
+  private async emitImageDetection(
+    frame: HTMLCanvasElement,
+    vote: VoteResult,
+    id: number,
+  ): Promise<void> {
     const [top, ...others] = vote.candidates.slice(0, MAX_CANDIDATES);
     // Starts synchronously on the current frame, runs while the cards are resolved.
     const setCode = this.readSetCode(frame, id);
-    await this.ensureCards(top.id, others.map((c) => c.id), DETECTION_RESOLVE_TIMEOUT_MS);
+    await this.ensureCards(
+      top.id,
+      others.map((c) => c.id),
+      DETECTION_RESOLVE_TIMEOUT_MS,
+    );
     if (id !== this.runId) {
       return;
     }
@@ -588,7 +627,11 @@ export class CollectionScannerService {
    * the retry window. The top id is requested in its own batch, so an alternative id the API rejects
    * (a bad id fails the whole batch) cannot keep the top card from resolving.
    */
-  private async ensureCards(topId: number, others: readonly number[], timeoutMs: number): Promise<void> {
+  private async ensureCards(
+    topId: number,
+    others: readonly number[],
+    timeoutMs: number,
+  ): Promise<void> {
     void this.requestCards([topId], true);
     void this.requestCards(others, true);
     const waits = [...new Set([topId, ...others])]
@@ -604,7 +647,9 @@ export class CollectionScannerService {
     if (ids.length === 0) {
       return Promise.resolve();
     }
-    return Promise.all([this.requestCards(ids.slice(0, 1)), this.requestCards(ids.slice(1))]).then(() => undefined);
+    return Promise.all([this.requestCards(ids.slice(0, 1)), this.requestCards(ids.slice(1))]).then(
+      () => undefined,
+    );
   }
 
   /**
@@ -687,7 +732,11 @@ export class CollectionScannerService {
         pass = candidate.name;
         read = codeText;
         key = `code:${parsed.candidates[0]}|${parsed.language}`;
-        this.remember(key, { kind: 'code', candidates: parsed.candidates, language: parsed.language });
+        this.remember(key, {
+          kind: 'code',
+          candidates: parsed.candidates,
+          language: parsed.language,
+        });
         break;
       }
     }
@@ -711,7 +760,8 @@ export class CollectionScannerService {
           key = `name:${canonical}`;
           // keep the longest raw text seen for this key: the cleanest string for the lookup
           const previous = this.seeds.get(key);
-          const best = previous?.kind === 'name' && previous.text.length > name.length ? previous.text : name;
+          const best =
+            previous?.kind === 'name' && previous.text.length > name.length ? previous.text : name;
           this.remember(key, { kind: 'name', text: best });
         }
       }
@@ -721,7 +771,14 @@ export class CollectionScannerService {
 
     if (debugOn) {
       const clip = (t: string) => t.trim().slice(0, DEBUG_TEXT_MAX);
-      this.debug.set({ crop: lastCrop, codeText: clip(codeText), nameText: clip(nameText), pass, top5: '', sharpness: 0 });
+      this.debug.set({
+        crop: lastCrop,
+        codeText: clip(codeText),
+        nameText: clip(nameText),
+        pass,
+        top5: '',
+        sharpness: 0,
+      });
     }
 
     const accepted = this.consensus.push(key, performance.now());
@@ -750,7 +807,9 @@ export class CollectionScannerService {
     }
     try {
       const source$: Observable<ScanMatch | null> =
-        seed.kind === 'code' ? this.lookup.bySetCodes$(seed.candidates) : this.lookup.byName$(seed.text);
+        seed.kind === 'code'
+          ? this.lookup.bySetCodes$(seed.candidates)
+          : this.lookup.byName$(seed.text);
       const match = await firstValueFrom(
         source$.pipe(
           timeout(RESOLVE_TIMEOUT_MS),
@@ -797,7 +856,17 @@ export class CollectionScannerService {
     if (!ctx) {
       return null;
     }
-    ctx.drawImage(video, guide.x * vw, guide.y * vh, guide.w * vw, guide.h * vh, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+    ctx.drawImage(
+      video,
+      guide.x * vw,
+      guide.y * vh,
+      guide.w * vw,
+      guide.h * vh,
+      0,
+      0,
+      FRAME_WIDTH,
+      FRAME_HEIGHT,
+    );
     return this.frame;
   }
 
@@ -806,7 +875,9 @@ export class CollectionScannerService {
    * (b) + Otsu binarization, (c) inverted binarization when the band is dark.
    * Each canvas() call renders its pass into the shared band canvas.
    */
-  private setCodePasses(frame: HTMLCanvasElement): { name: ScanPass; canvas: () => HTMLCanvasElement }[] {
+  private setCodePasses(
+    frame: HTMLCanvasElement,
+  ): { name: ScanPass; canvas: () => HTMLCanvasElement }[] {
     const raw = this.cropRaw(frame, SET_CODE_BAND);
     if (!raw) {
       return [];
@@ -833,7 +904,10 @@ export class CollectionScannerService {
     return passes;
   }
 
-  private cropPrepared(frame: HTMLCanvasElement, band: { x: number; y: number; w: number; h: number }): HTMLCanvasElement {
+  private cropPrepared(
+    frame: HTMLCanvasElement,
+    band: { x: number; y: number; w: number; h: number },
+  ): HTMLCanvasElement {
     const raw = this.cropRaw(frame, band);
     if (raw) {
       const img = raw.data;

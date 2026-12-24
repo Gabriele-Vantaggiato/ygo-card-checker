@@ -38,20 +38,31 @@ export class DeckBuilderAiService {
     if (candidates.length === 0) {
       return of([]);
     }
-    if (this.aiPreferences.preferences().provider === 'local' || this.decision.preferences().enabled) {
+    if (
+      this.aiPreferences.preferences().provider === 'local' ||
+      this.decision.preferences().enabled
+    ) {
       const prompt = this.decision.preferences().prompt;
-      const objective = prompt
-        ? `${prompt}\nCurrent deck:\n${deckSummary}`
-        : deckSummary;
-      return this.decision.rank$(objective, candidates.map(c => ({
-        cardId: c.id,
-        text: `${c.name}. ${c.type}. ${c.archetype ?? ''}. ${c.desc ?? ''}`,
-      }))).pipe(map(ranked => ranked.map(item => ({
-        cardId: item.cardId,
-        reason: lang === 'it'
-          ? 'Affinità con l’obiettivo, combinata con le sinergie note (sperimentale).'
-          : 'Objective relevance combined with known synergies (experimental).',
-      }))));
+      const objective = prompt ? `${prompt}\nCurrent deck:\n${deckSummary}` : deckSummary;
+      return this.decision
+        .rank$(
+          objective,
+          candidates.map((c) => ({
+            cardId: c.id,
+            text: `${c.name}. ${c.type}. ${c.archetype ?? ''}. ${c.desc ?? ''}`,
+          })),
+        )
+        .pipe(
+          map((ranked) =>
+            ranked.map((item) => ({
+              cardId: item.cardId,
+              reason:
+                lang === 'it'
+                  ? 'Affinità con l’obiettivo, combinata con le sinergie note (sperimentale).'
+                  : 'Objective relevance combined with known synergies (experimental).',
+            })),
+          ),
+        );
     }
     const prompt = buildPrompt(candidates, deckSummary, lang);
     if (this.aiPreferences.preferences().provider === 'local') return of([]);
@@ -83,7 +94,10 @@ export class DeckBuilderAiService {
     if (candidates.length === 0) {
       return of([]);
     }
-    if (this.aiPreferences.preferences().provider === 'local' || this.decision.preferences().enabled) {
+    if (
+      this.aiPreferences.preferences().provider === 'local' ||
+      this.decision.preferences().enabled
+    ) {
       const objective = `${context}\nCurrent deck:\n${deckSummary}`;
       return this.decision
         .rank$(
@@ -129,13 +143,16 @@ export function buildEffectPrompt(
   lang: 'it' | 'en',
 ): string {
   const list = candidates
-    .map((c) => `- id ${c.id}: ${c.name} (${c.type})\n  ${(c.desc ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_EFFECT_TEXT) || '(no effect text)'}`)
+    .map(
+      (c) =>
+        `- id ${c.id}: ${c.name} (${c.type})\n  ${(c.desc ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_EFFECT_TEXT) || '(no effect text)'}`,
+    )
     .join('\n');
   if (lang === 'it') {
     return [
       'Sei un assistente esperto di Yu-Gi-Oh! che aiuta a completare un mazzo.',
       'Devi scegliere tra le carte candidate per UNO slot. Leggi il testo di ogni effetto, considera costi (come i Life Points), rischio di non poterla giocare, riciclo e sinergia con il mazzo.',
-      'Ordina le candidate dalla più alla meno adatta e spiega in una frase, citando l\'effetto, perché.',
+      "Ordina le candidate dalla più alla meno adatta e spiega in una frase, citando l'effetto, perché.",
       'IMPORTANTE: puoi usare SOLO gli id elencati qui sotto. Non inventare carte.',
       'Rispondi SOLO con un array JSON nel formato esatto: [{"id": <id numerico>, "reason": "<motivo breve, una frase>"}, ...]',
       '',
@@ -167,7 +184,10 @@ function buildPrompt(
   lang: 'it' | 'en',
 ): string {
   const list = candidates
-    .map((c) => `- id ${c.id}: ${c.name} (${c.type}${c.archetype ? `, archetype: ${c.archetype}` : ''})`)
+    .map(
+      (c) =>
+        `- id ${c.id}: ${c.name} (${c.type}${c.archetype ? `, archetype: ${c.archetype}` : ''})`,
+    )
     .join('\n');
   if (lang === 'it') {
     return [

@@ -70,16 +70,22 @@ export class YgoFlowPage implements OnInit {
   readonly liveAssistance = computed(() => {
     const state = this.store.solitaire();
     const board: AssistanceBoard = {
-      hand: state.hand.map(card => card.passcode), deck: state.deck.map(card => card.passcode),
-      extra: state.extra.map(card => card.passcode), monsters: state.monsters.map(card => card.passcode),
-      spellTraps: state.spellTraps.map(card => card.passcode), gy: state.gy.map(card => card.passcode),
-      banish: state.banish.map(card => card.passcode),
+      hand: state.hand.map((card) => card.passcode),
+      deck: state.deck.map((card) => card.passcode),
+      extra: state.extra.map((card) => card.passcode),
+      monsters: state.monsters.map((card) => card.passcode),
+      spellTraps: state.spellTraps.map((card) => card.passcode),
+      gy: state.gy.map((card) => card.passcode),
+      banish: state.banish.map((card) => card.passcode),
     };
     return this.assistance.analyze(board, this.formatId());
   });
   readonly deckAssistance = computed(() => {
     const deck = this.store.resolvedDeck();
-    return this.assistance.prepare([...(deck?.main ?? []), ...(deck?.extra ?? [])].map(card => card.passcode), this.formatId());
+    return this.assistance.prepare(
+      [...(deck?.main ?? []), ...(deck?.extra ?? [])].map((card) => card.passcode),
+      this.formatId(),
+    );
   });
   readonly format = inject(FormatStore);
   readonly decks = inject(DecklistStore);
@@ -201,8 +207,9 @@ export class YgoFlowPage implements OnInit {
   );
   readonly importedDeck = computed(() => {
     const context = this.store.context();
-    return context?.deckId && !this.decks.decklists().some(d => d.id === context.deckId)
-      ? context : null;
+    return context?.deckId && !this.decks.decklists().some((d) => d.id === context.deckId)
+      ? context
+      : null;
   });
   readonly outdated = computed(() => {
     const c = this.store.context();
@@ -237,8 +244,11 @@ export class YgoFlowPage implements OnInit {
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
     const flowId = params.get('flowId');
-    const document = flowId ? this.store.library.documents().find(d=>d.id===flowId) : null;
-    if (document) { this.open(document); return; }
+    const document = flowId ? this.store.library.documents().find((d) => d.id === flowId) : null;
+    if (document) {
+      this.open(document);
+      return;
+    }
     const section = params.get('section');
     if (this.tabs.some((t) => t.id === section)) this.section.set(section as Section);
     const libraryQuery = params.get('libraryQuery');

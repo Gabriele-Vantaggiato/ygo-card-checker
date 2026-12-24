@@ -1,7 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
-import { CardKnowledgeIndex, CardKnowledgeRosterMember, CardRelatedSuggestion } from '../models/card-knowledge.model';
+import {
+  CardKnowledgeIndex,
+  CardKnowledgeRosterMember,
+  CardRelatedSuggestion,
+} from '../models/card-knowledge.model';
 import {
   CompletionRagResult,
   CompletionScoringProfile,
@@ -47,20 +51,37 @@ export class CompletionRagService {
           });
         }
 
-        const freeIntent$ = this.openRouter?.parseCompletionIntent$(prompt, direction, catalog) ?? of(null);
+        const freeIntent$ =
+          this.openRouter?.parseCompletionIntent$(prompt, direction, catalog) ?? of(null);
         return freeIntent$.pipe(
           switchMap((intent) => {
             if (intent) {
               profile = this.mergeOllamaIntent(profile, intent, index);
-              return of({ profile, summary: profileSummary(profile), sources: [...sources, 'openrouter'] as CompletionRagResult['sources'], ollamaUsed: false });
+              return of({
+                profile,
+                summary: profileSummary(profile),
+                sources: [...sources, 'openrouter'] as CompletionRagResult['sources'],
+                ollamaUsed: false,
+              });
             }
-            if (!useOllama) return of({ profile, summary: profileSummary(profile), sources, ollamaUsed: false });
+            if (!useOllama)
+              return of({ profile, summary: profileSummary(profile), sources, ollamaUsed: false });
             return this.ollama.isAvailable$().pipe(
-              switchMap((available) => available ? this.ollama.parseCompletionIntent$(prompt, direction, catalog) : of(null)),
+              switchMap((available) =>
+                available
+                  ? this.ollama.parseCompletionIntent$(prompt, direction, catalog)
+                  : of(null),
+              ),
               map((ollamaIntent) => {
-                if (!ollamaIntent) return { profile, summary: profileSummary(profile), sources, ollamaUsed: false };
+                if (!ollamaIntent)
+                  return { profile, summary: profileSummary(profile), sources, ollamaUsed: false };
                 profile = this.mergeOllamaIntent(profile, ollamaIntent, index);
-                return { profile, summary: profileSummary(profile), sources: [...sources, 'ollama'] as CompletionRagResult['sources'], ollamaUsed: true };
+                return {
+                  profile,
+                  summary: profileSummary(profile),
+                  sources: [...sources, 'ollama'] as CompletionRagResult['sources'],
+                  ollamaUsed: true,
+                };
               }),
             );
           }),

@@ -5,28 +5,36 @@ const dragon: GateCardFacts = {
   name: 'Galaxy-Eyes Photon Dragon',
   archetype: 'Galaxy-Eyes',
   setcodes: [4219, 85],
-  type: 'Effect Monster', isExtraDeck: false, banTcg: null,
+  type: 'Effect Monster',
+  isExtraDeck: false,
+  banTcg: null,
 };
 const knight: GateCardFacts = {
   id: 35950025,
   name: 'Galaxy Knight',
   archetype: 'Galaxy-Eyes',
   setcodes: [123],
-  type: 'Effect Monster', isExtraDeck: false, banTcg: null,
+  type: 'Effect Monster',
+  isExtraDeck: false,
+  banTcg: null,
 };
 const cyberLaserDragon: GateCardFacts = {
   id: 4162088,
   name: 'Cyber Laser Dragon',
   archetype: 'Photon',
   setcodes: [147],
-  type: 'Effect Monster', isExtraDeck: false, banTcg: null,
+  type: 'Effect Monster',
+  isExtraDeck: false,
+  banTcg: null,
 };
 const ashBlossom: GateCardFacts = {
   id: 14558127,
   name: 'Ash Blossom & Joyous Spring',
   archetype: null,
   setcodes: [],
-  type: 'Effect Monster', isExtraDeck: false, banTcg: null,
+  type: 'Effect Monster',
+  isExtraDeck: false,
+  banTcg: null,
 };
 
 describe('deck-builder gate', () => {
@@ -51,10 +59,7 @@ describe('deck-builder gate', () => {
 
   describe('isAdmissible', () => {
     it('admits a card sharing the exact real archetype string', () => {
-      const identity = buildDeckIdentity(
-        [{ id: dragon.id }],
-        new Map([[dragon.id, dragon]]),
-      );
+      const identity = buildDeckIdentity([{ id: dragon.id }], new Map([[dragon.id, dragon]]));
       expect(isAdmissible(knight, identity)).toBeTrue();
     });
 
@@ -64,7 +69,10 @@ describe('deck-builder gate', () => {
       // even though both names contain the word "Photon". No text/name matching here.
       const identity = buildDeckIdentity(
         [{ id: dragon.id }, { id: knight.id }],
-        new Map([[dragon.id, dragon], [knight.id, knight]]),
+        new Map([
+          [dragon.id, dragon],
+          [knight.id, knight],
+        ]),
       );
       expect(isAdmissible(cyberLaserDragon, identity)).toBeFalse();
     });
@@ -75,7 +83,9 @@ describe('deck-builder gate', () => {
         name: 'Some Support Card',
         archetype: 'Different Archetype Name',
         setcodes: [4219],
-        type: 'Spell Card', isExtraDeck: false, banTcg: null,
+        type: 'Spell Card',
+        isExtraDeck: false,
+        banTcg: null,
       };
       const identity = buildDeckIdentity([{ id: dragon.id }], new Map([[dragon.id, dragon]]));
       expect(isAdmissible(shared, identity)).toBeTrue();
@@ -92,7 +102,9 @@ describe('deck-builder gate', () => {
         name: 'Totally Unrelated Card',
         archetype: 'Some Other Archetype',
         setcodes: [999],
-        type: 'Effect Monster', isExtraDeck: false, banTcg: null,
+        type: 'Effect Monster',
+        isExtraDeck: false,
+        banTcg: null,
       };
       const identity = buildDeckIdentity([{ id: dragon.id }], new Map([[dragon.id, dragon]]));
       expect(isAdmissible(randomCard, identity)).toBeFalse();
@@ -124,7 +136,9 @@ describe('deck-builder gate', () => {
         name: 'Anything',
         archetype: 'Anything',
         setcodes: [],
-        type: 'Effect Monster', isExtraDeck: false, banTcg: null,
+        type: 'Effect Monster',
+        isExtraDeck: false,
+        banTcg: null,
       };
       expect(isAdmissible(randomCard, identity)).toBeTrue();
     });

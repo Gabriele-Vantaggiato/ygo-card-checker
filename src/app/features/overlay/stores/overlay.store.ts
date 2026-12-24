@@ -1,4 +1,15 @@
-import { ApplicationRef, ComponentRef, computed, createComponent, DestroyRef, effect, EnvironmentInjector, inject, Injectable, signal } from '@angular/core';
+import {
+  ApplicationRef,
+  ComponentRef,
+  computed,
+  createComponent,
+  DestroyRef,
+  effect,
+  EnvironmentInjector,
+  inject,
+  Injectable,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { combineLatest, concat, from, of, Subject } from 'rxjs';
 import {
@@ -533,25 +544,42 @@ export class OverlayStore {
   }
 
   async openCoachOverlay(): Promise<void> {
-    if (await this.openLivePip()) { this.expandPip(); this.syncPip(); }
-    else { this.coach.error.set('Overlay flottante non disponibile in questo browser. Usa Chrome o Edge su desktop; il coach resta utilizzabile nella pagina.'); }
+    if (await this.openLivePip()) {
+      this.expandPip();
+      this.syncPip();
+    } else {
+      this.coach.error.set(
+        'Overlay flottante non disponibile in questo browser. Usa Chrome o Edge su desktop; il coach resta utilizzabile nella pagina.',
+      );
+    }
   }
 
   private mountCoachPanel(): void {
     const doc = this.pip.document;
     if (!doc || this.coachPanel) return;
-    for (const style of Array.from(document.querySelectorAll('style,link[rel="stylesheet"]'))) doc.head.appendChild(style.cloneNode(true));
-    doc.documentElement.setAttribute('data-theme',document.documentElement.getAttribute('data-theme') || 'duel');
+    for (const style of Array.from(document.querySelectorAll('style,link[rel="stylesheet"]')))
+      doc.head.appendChild(style.cloneNode(true));
+    doc.documentElement.setAttribute(
+      'data-theme',
+      document.documentElement.getAttribute('data-theme') || 'duel',
+    );
     const host = doc.createElement('app-duel-coach-panel');
-    const panel = createComponent(DuelCoachPanelComponent,{ hostElement: host,environmentInjector: this.environment });
-    this.appRef.attachView(panel.hostView); this.coachPanel = panel;
-    this.pip.mountPanel(host); panel.changeDetectorRef.detectChanges();
-    doc.defaultView?.addEventListener('pagehide',() => this.destroyCoachPanel(),{ once: true });
+    const panel = createComponent(DuelCoachPanelComponent, {
+      hostElement: host,
+      environmentInjector: this.environment,
+    });
+    this.appRef.attachView(panel.hostView);
+    this.coachPanel = panel;
+    this.pip.mountPanel(host);
+    panel.changeDetectorRef.detectChanges();
+    doc.defaultView?.addEventListener('pagehide', () => this.destroyCoachPanel(), { once: true });
   }
 
   private destroyCoachPanel(): void {
     if (!this.coachPanel) return;
-    this.appRef.detachView(this.coachPanel.hostView); this.coachPanel.destroy(); this.coachPanel = null;
+    this.appRef.detachView(this.coachPanel.hostView);
+    this.coachPanel.destroy();
+    this.coachPanel = null;
   }
 
   private runOcrOnce(forced: boolean): void {
@@ -626,8 +654,7 @@ export class OverlayStore {
             return of(result);
           }
           const full =
-            this.capture.grabFullFrame(video) ??
-            this.capture.grabScaledFrame(video, OCR_MAX_WIDTH);
+            this.capture.grabFullFrame(video) ?? this.capture.grabScaledFrame(video, OCR_MAX_WIDTH);
           if (!full) {
             return of(result);
           }
@@ -677,9 +704,7 @@ export class OverlayStore {
       this.statusKey.set('overlay.status.sameCard');
       this.statusParams.set({
         name:
-          current?.name ??
-          result.parsed.candidateName ??
-          String(result.parsed.passcodes[0] ?? ''),
+          current?.name ?? result.parsed.candidateName ?? String(result.parsed.passcodes[0] ?? ''),
       });
       this.syncPip();
       return;
@@ -922,7 +947,9 @@ export class OverlayStore {
         filter(([card, format]) => !!card && !!format && !isIncompleteCard(card!)),
         tap(() => this.relatedLoading.set(true)),
         switchMap(([card, format]) =>
-          this.knowledgeService.findRelated$(card!, format!).pipe(catchError(() => of(EMPTY_RELATED))),
+          this.knowledgeService
+            .findRelated$(card!, format!)
+            .pipe(catchError(() => of(EMPTY_RELATED))),
         ),
         tap((result) => {
           this.relatedResult.set(result);

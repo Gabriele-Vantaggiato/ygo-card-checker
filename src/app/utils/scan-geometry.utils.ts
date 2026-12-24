@@ -37,7 +37,11 @@ export interface Box {
 export const ART_BOX: Box = { x0: 0.11, x1: 0.89, y0: 0.18, y1: 0.72 };
 
 /** Pixel rectangle of a fractional box inside a w x h frame (rounded, clamped to >= 1 px). */
-export function cropRect(w: number, h: number, box: Box): { sx: number; sy: number; sw: number; sh: number } {
+export function cropRect(
+  w: number,
+  h: number,
+  box: Box,
+): { sx: number; sy: number; sw: number; sh: number } {
   const clamp = (v: number, max: number) => Math.min(Math.max(0, Math.round(v)), max);
   const sx = clamp(w * box.x0, Math.max(0, w - 1));
   const sy = clamp(h * box.y0, Math.max(0, h - 1));

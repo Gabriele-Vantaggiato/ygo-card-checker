@@ -2,7 +2,9 @@ import { normalizeLanguage, parseAiCardJson } from './ai-card-json.utils';
 
 describe('parseAiCardJson', () => {
   it('parses valid JSON', () => {
-    expect(parseAiCardJson('{"name":"Dark Magician","setCode":"LOB-EN005","language":"en"}')).toEqual({
+    expect(
+      parseAiCardJson('{"name":"Dark Magician","setCode":"LOB-EN005","language":"en"}'),
+    ).toEqual({
       name: 'Dark Magician',
       setCode: 'LOB-EN005',
       language: 'EN',
@@ -10,12 +12,16 @@ describe('parseAiCardJson', () => {
   });
 
   it('parses fenced JSON', () => {
-    const r = parseAiCardJson('```json\n{"name":"Blue-Eyes White Dragon","setCode":"SDK-001","language":null}\n```');
+    const r = parseAiCardJson(
+      '```json\n{"name":"Blue-Eyes White Dragon","setCode":"SDK-001","language":null}\n```',
+    );
     expect(r.name).toBe('Blue-Eyes White Dragon');
   });
 
   it('parses JSON surrounded by prose', () => {
-    const r = parseAiCardJson('Ecco il risultato: {"name":"Ash Blossom","setCode":"MACR-EN036","language":"EN"} spero aiuti.');
+    const r = parseAiCardJson(
+      'Ecco il risultato: {"name":"Ash Blossom","setCode":"MACR-EN036","language":"EN"} spero aiuti.',
+    );
     expect(r).toEqual({ name: 'Ash Blossom', setCode: 'MACR-EN036', language: 'EN' });
   });
 
@@ -34,7 +40,9 @@ describe('parseAiCardJson', () => {
   });
 
   it('trims and limits the name to 120 chars', () => {
-    const r = parseAiCardJson(JSON.stringify({ name: `  ${'a'.repeat(200)}  `, setCode: null, language: null }));
+    const r = parseAiCardJson(
+      JSON.stringify({ name: `  ${'a'.repeat(200)}  `, setCode: null, language: null }),
+    );
     expect(r.name).toBe('a'.repeat(120));
   });
 });

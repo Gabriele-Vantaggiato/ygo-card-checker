@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { DecklistStore } from '../../decklist/stores/decklist.store';
 import { FlowLibraryService } from '../../ygo-flow/services/flow-library.service';
 import { I18nService } from '../../../services/i18n.service';
@@ -21,6 +21,7 @@ import { ReplayStore } from '../stores/replay.store';
   standalone: true,
   imports: [
     FormsModule,
+    RouterLink,
     TranslatePipe,
     PageHeaderComponent,
     DuelPanelComponent,
@@ -30,6 +31,10 @@ import { ReplayStore } from '../stores/replay.store';
   providers: [ReplayStore],
   template: `
     <main class="page-main page-stack max-w-3xl lg:max-w-4xl fade-in-panel">
+      <div class="flex justify-between items-center">
+        <span class="badge badge-primary">Protocollo Studio · Replay</span
+        ><a class="btn btn-sm btn-outline" routerLink="/protocollo">Protocollo Studio</a>
+      </div>
       <app-page-header titleKey="replay.title" subtitleKey="replay.subtitle" />
 
       <app-duel-panel>
@@ -38,9 +43,16 @@ import { ReplayStore } from '../stores/replay.store';
 
           <label class="form-control">
             <span>{{ 'replay.flow.deck' | translate }}</span>
-            <select class="select w-full" [ngModel]="store.selectedDeck()?.id ?? ''" (ngModelChange)="selectReplayDeck($event)" [disabled]="store.busy()">
+            <select
+              class="select w-full"
+              [ngModel]="store.selectedDeck()?.id ?? ''"
+              (ngModelChange)="selectReplayDeck($event)"
+              [disabled]="store.busy()"
+            >
               <option value="">{{ 'replay.flow.embeddedDeck' | translate }}</option>
-              @for (deck of decks.decklists(); track deck.id) { <option [value]="deck.id">{{ deck.name }}</option> }
+              @for (deck of decks.decklists(); track deck.id) {
+                <option [value]="deck.id">{{ deck.name }}</option>
+              }
             </select>
           </label>
           <p class="text-xs text-base-content/65">{{ 'replay.flow.deckHint' | translate }}</p>
@@ -59,7 +71,9 @@ import { ReplayStore } from '../stores/replay.store';
                 />
                 @if (slot.file; as file) {
                   <div class="label py-1">
-                    <span class="label-text-alt text-base-content/60 truncate">{{ file.name }}</span>
+                    <span class="label-text-alt text-base-content/60 truncate">{{
+                      file.name
+                    }}</span>
                   </div>
                 }
                 @if (slot.errorKey; as err) {
@@ -81,7 +95,9 @@ import { ReplayStore } from '../stores/replay.store';
             />
             <span class="label-text">
               <span class="font-medium">{{ 'replay.deckAdviceToggle' | translate }}</span>
-              <span class="block text-xs text-base-content/60">{{ 'replay.deckAdviceHint' | translate }}</span>
+              <span class="block text-xs text-base-content/60">{{
+                'replay.deckAdviceHint' | translate
+              }}</span>
             </span>
           </label>
 
@@ -95,7 +111,9 @@ import { ReplayStore } from '../stores/replay.store';
             />
             <span class="label-text">
               <span class="font-medium">{{ 'replay.gemini.toggle' | translate }}</span>
-              <span class="block text-xs text-base-content/60">{{ 'replay.gemini.toggleHint' | translate }}</span>
+              <span class="block text-xs text-base-content/60">{{
+                'replay.gemini.toggleHint' | translate
+              }}</span>
             </span>
           </label>
 
@@ -134,11 +152,7 @@ import { ReplayStore } from '../stores/replay.store';
       </app-duel-panel>
 
       @if (!store.primaryAnalysis() && !store.busy()) {
-        <app-empty-state
-          titleKey="replay.emptyTitle"
-          hintKey="replay.emptyHint"
-          hostClass="py-8"
-        />
+        <app-empty-state titleKey="replay.emptyTitle" hintKey="replay.emptyHint" hostClass="py-8" />
       }
 
       @if (store.primaryAnalysis(); as primary) {
@@ -147,7 +161,9 @@ import { ReplayStore } from '../stores/replay.store';
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div class="min-w-0 space-y-1">
                 <p class="duel-eyebrow">{{ 'replay.result.summary' | translate }}</p>
-                <h2 class="text-lg font-bold leading-tight truncate">{{ primary.replay.fileName }}</h2>
+                <h2 class="text-lg font-bold leading-tight truncate">
+                  {{ primary.replay.fileName }}
+                </h2>
                 <p class="text-sm text-base-content/70">
                   {{ primary.replay.focusName }}
                   <span class="opacity-50">vs</span>
@@ -155,11 +171,17 @@ import { ReplayStore } from '../stores/replay.store';
                 </p>
               </div>
               @if (primary.replay.focusWon === true) {
-                <span class="badge badge-success badge-sm">{{ 'replay.result.win' | translate }}</span>
+                <span class="badge badge-success badge-sm">{{
+                  'replay.result.win' | translate
+                }}</span>
               } @else if (primary.replay.focusWon === false) {
-                <span class="badge badge-error badge-sm">{{ 'replay.result.loss' | translate }}</span>
+                <span class="badge badge-error badge-sm">{{
+                  'replay.result.loss' | translate
+                }}</span>
               } @else {
-                <span class="badge badge-ghost badge-sm">{{ 'replay.result.unknown' | translate }}</span>
+                <span class="badge badge-ghost badge-sm">{{
+                  'replay.result.unknown' | translate
+                }}</span>
               }
             </div>
 
@@ -169,15 +191,21 @@ import { ReplayStore } from '../stores/replay.store';
                 <dd class="font-semibold">{{ primary.replay.turnCount }}</dd>
               </div>
               <div>
-                <dt class="text-xs text-base-content/50">{{ 'replay.stats.summons' | translate }}</dt>
+                <dt class="text-xs text-base-content/50">
+                  {{ 'replay.stats.summons' | translate }}
+                </dt>
                 <dd class="font-semibold">{{ primary.stats.summons + primary.stats.spSummons }}</dd>
               </div>
               <div>
-                <dt class="text-xs text-base-content/50">{{ 'replay.stats.chains' | translate }}</dt>
+                <dt class="text-xs text-base-content/50">
+                  {{ 'replay.stats.chains' | translate }}
+                </dt>
                 <dd class="font-semibold">{{ primary.stats.chains }}</dd>
               </div>
               <div>
-                <dt class="text-xs text-base-content/50">{{ 'replay.stats.missed' | translate }}</dt>
+                <dt class="text-xs text-base-content/50">
+                  {{ 'replay.stats.missed' | translate }}
+                </dt>
                 <dd class="font-semibold">{{ primary.stats.missedEffects }}</dd>
               </div>
             </dl>
@@ -186,7 +214,10 @@ import { ReplayStore } from '../stores/replay.store';
               <div class="space-y-1">
                 <h3 class="text-sm font-semibold">{{ 'replay.locksTitle' | translate }}</h3>
                 <ul class="text-xs space-y-1 text-base-content/75">
-                  @for (lock of primary.restrictionTrace!.focusLocksSeen; track lock.sourceCode + lock.appliedTurn) {
+                  @for (
+                    lock of primary.restrictionTrace!.focusLocksSeen;
+                    track lock.sourceCode + lock.appliedTurn
+                  ) {
                     <li>
                       T{{ lock.appliedTurn }} · {{ lock.sourceName }} → {{ lock.kind }}
                       @if (lock.note) {
@@ -257,7 +288,9 @@ import { ReplayStore } from '../stores/replay.store';
             <h2 class="text-lg font-bold">{{ 'replay.lines.title' | translate }}</h2>
             <div class="flex items-center gap-2">
               <span class="text-xs text-base-content/60">
-                {{ 'replay.lines.memory' | translate: { count: '' + store.observedLines().length } }}
+                {{
+                  'replay.lines.memory' | translate: { count: '' + store.observedLines().length }
+                }}
               </span>
               <button type="button" class="btn btn-ghost btn-xs" (click)="store.clearLearning()">
                 {{ 'replay.lines.clear' | translate }}
@@ -283,7 +316,11 @@ import { ReplayStore } from '../stores/replay.store';
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" class="btn btn-primary btn-sm gap-2" (click)="createReplayFlows()">
+              <button
+                type="button"
+                class="btn btn-primary btn-sm gap-2"
+                (click)="createReplayFlows()"
+              >
                 {{ 'replay.flow.create' | translate }}
                 @if (selectedTurns().size > 1) {
                   <span class="badge badge-sm badge-neutral">{{ selectedTurns().size }}</span>
@@ -300,7 +337,9 @@ import { ReplayStore } from '../stores/replay.store';
           @if (store.primaryAnalysis(); as analysis) {
             <div class="space-y-2">
               @for (comparison of analysis.lineComparisons ?? []; track $index) {
-                <div class="rounded-lg border border-base-300/60 bg-base-200/40 px-3 py-2 space-y-2">
+                <div
+                  class="rounded-lg border border-base-300/60 bg-base-200/40 px-3 py-2 space-y-2"
+                >
                   <div class="flex items-start gap-2">
                     <span
                       class="badge badge-sm mt-0.5"
@@ -308,31 +347,49 @@ import { ReplayStore } from '../stores/replay.store';
                       [class.badge-warning]="comparison.status === 'deviation'"
                       [class.badge-ghost]="comparison.status === 'inconclusive'"
                     >
-                      {{ ('replay.lines.' + comparison.status) | translate }}
+                      {{ 'replay.lines.' + comparison.status | translate }}
                     </span>
-                    <p class="text-xs text-base-content/65">{{ ('replay.lines.' + comparison.reason) | translate }}</p>
+                    <p class="text-xs text-base-content/65">
+                      {{ 'replay.lines.' + comparison.reason | translate }}
+                    </p>
                   </div>
                   <div class="grid gap-4 sm:grid-cols-2 sm:divide-x sm:divide-base-300/50">
                     <div class="space-y-1.5 sm:pr-4">
-                      <h4 class="text-xs font-semibold text-base-content/70">{{ 'replay.lines.played' | translate }}</h4>
+                      <h4 class="text-xs font-semibold text-base-content/70">
+                        {{ 'replay.lines.played' | translate }}
+                      </h4>
                       <ol class="list-decimal pl-5 text-sm space-y-1">
                         @for (action of comparison.played; track $index) {
-                          <li>{{ ('flow.wizard.observed.' + action.kind) | translate: { name: cardName(action.cardId) } }}</li>
+                          <li>
+                            {{
+                              'flow.wizard.observed.' + action.kind
+                                | translate: { name: cardName(action.cardId) }
+                            }}
+                          </li>
                         }
                       </ol>
                     </div>
                     <div class="space-y-1.5 sm:pl-4">
-                      <h4 class="text-xs font-semibold text-base-content/70">{{ 'replay.lines.recommended' | translate }}</h4>
+                      <h4 class="text-xs font-semibold text-base-content/70">
+                        {{ 'replay.lines.recommended' | translate }}
+                      </h4>
                       <ol class="list-decimal pl-5 text-sm space-y-1">
                         @for (action of comparison.recommended; track $index) {
-                          <li>{{ ('flow.wizard.observed.' + action.kind) | translate: { name: cardName(action.cardId) } }}</li>
+                          <li>
+                            {{
+                              'flow.wizard.observed.' + action.kind
+                                | translate: { name: cardName(action.cardId) }
+                            }}
+                          </li>
                         }
                       </ol>
                     </div>
                   </div>
                 </div>
               } @empty {
-                <p class="text-sm text-base-content/60">{{ 'replay.lines.noOpening' | translate }}</p>
+                <p class="text-sm text-base-content/60">
+                  {{ 'replay.lines.noOpening' | translate }}
+                </p>
               }
             </div>
           }
@@ -346,7 +403,9 @@ import { ReplayStore } from '../stores/replay.store';
               <div>
                 <p class="duel-eyebrow">Gemini</p>
                 <h2 class="text-lg font-bold">{{ 'replay.gemini.coachTitle' | translate }}</h2>
-                <p class="text-sm text-base-content/65">{{ 'replay.gemini.coachHint' | translate }}</p>
+                <p class="text-sm text-base-content/65">
+                  {{ 'replay.gemini.coachHint' | translate }}
+                </p>
               </div>
               <button
                 type="button"
@@ -367,7 +426,9 @@ import { ReplayStore } from '../stores/replay.store';
               <p class="text-xs text-base-content/55 break-words">{{ detail }}</p>
             }
             @if (gemini.lastUsedModel(); as used) {
-              <p class="text-xs text-base-content/50">{{ 'replay.gemini.usedModel' | translate: { model: used } }}</p>
+              <p class="text-xs text-base-content/50">
+                {{ 'replay.gemini.usedModel' | translate: { model: used } }}
+              </p>
             }
             @if (store.coachText(); as text) {
               <div class="prose prose-sm max-w-none whitespace-pre-wrap text-sm">{{ text }}</div>
@@ -387,13 +448,19 @@ import { ReplayStore } from '../stores/replay.store';
               </p>
             </div>
             @if (advice.items.length === 0) {
-              <p class="text-sm text-base-content/60">{{ 'replay.deckAdvice.empty' | translate }}</p>
+              <p class="text-sm text-base-content/60">
+                {{ 'replay.deckAdvice.empty' | translate }}
+              </p>
             } @else {
               <ul class="space-y-2">
                 @for (item of advice.items; track item.code + item.reasonKey) {
-                  <li class="flex items-center gap-3 rounded-lg border border-base-300/60 px-3 py-2">
+                  <li
+                    class="flex items-center gap-3 rounded-lg border border-base-300/60 px-3 py-2"
+                  >
                     <img
-                      [src]="'https://images.ygoprodeck.com/images/cards_small/' + item.code + '.jpg'"
+                      [src]="
+                        'https://images.ygoprodeck.com/images/cards_small/' + item.code + '.jpg'
+                      "
                       [alt]="''"
                       class="w-10 rounded"
                       loading="lazy"
@@ -418,7 +485,9 @@ import { ReplayStore } from '../stores/replay.store';
             <h3 class="text-sm font-semibold">{{ 'replay.extraResults' | translate }}</h3>
             <ul class="space-y-2 text-sm">
               @for (a of store.analyses().slice(1); track a.replay.sha256) {
-                <li class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300/40 py-2 last:border-0">
+                <li
+                  class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300/40 py-2 last:border-0"
+                >
                   <span class="truncate">{{ a.replay.fileName }}</span>
                   <span class="text-xs text-base-content/60">
                     {{ a.replay.turnCount }} {{ 'replay.stats.turns' | translate }} ·
@@ -440,7 +509,9 @@ import { ReplayStore } from '../stores/replay.store';
                 <h2 class="text-lg font-bold">{{ 'replay.history.title' | translate }}</h2>
               </div>
               <span class="text-xs text-base-content/60">
-                {{ 'replay.history.count' | translate: { count: '' + store.historyEntries().length } }}
+                {{
+                  'replay.history.count' | translate: { count: '' + store.historyEntries().length }
+                }}
               </span>
             </div>
             <p class="text-xs text-base-content/60">{{ 'replay.history.hint' | translate }}</p>
@@ -449,35 +520,56 @@ import { ReplayStore } from '../stores/replay.store';
               @for (entry of historyEntriesDesc(); track entry.sha256) {
                 <li class="rounded-lg border border-base-300/60 bg-base-200/30 overflow-hidden">
                   <details>
-                    <summary class="cursor-pointer list-none px-3 py-2 flex flex-wrap items-center justify-between gap-2 select-none">
+                    <summary
+                      class="cursor-pointer list-none px-3 py-2 flex flex-wrap items-center justify-between gap-2 select-none"
+                    >
                       <span class="min-w-0 truncate text-sm font-medium">{{ entry.fileName }}</span>
                       <span class="flex items-center gap-2 text-xs text-base-content/60 shrink-0">
-                        <span class="truncate max-w-[10rem]">{{ entry.focusName }} <span class="opacity-50">vs</span> {{ entry.opponentName }}</span>
+                        <span class="truncate max-w-[10rem]"
+                          >{{ entry.focusName }} <span class="opacity-50">vs</span>
+                          {{ entry.opponentName }}</span
+                        >
                         @if (entry.focusWon === true) {
-                          <span class="badge badge-success badge-xs">{{ 'replay.result.win' | translate }}</span>
+                          <span class="badge badge-success badge-xs">{{
+                            'replay.result.win' | translate
+                          }}</span>
                         } @else if (entry.focusWon === false) {
-                          <span class="badge badge-error badge-xs">{{ 'replay.result.loss' | translate }}</span>
+                          <span class="badge badge-error badge-xs">{{
+                            'replay.result.loss' | translate
+                          }}</span>
                         } @else {
-                          <span class="badge badge-ghost badge-xs">{{ 'replay.result.unknown' | translate }}</span>
+                          <span class="badge badge-ghost badge-xs">{{
+                            'replay.result.unknown' | translate
+                          }}</span>
                         }
                       </span>
                     </summary>
                     <div class="px-3 pb-3 pt-1 space-y-3 border-t border-base-300/40">
                       <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm pt-2">
                         <div>
-                          <dt class="text-xs text-base-content/50">{{ 'replay.stats.turns' | translate }}</dt>
+                          <dt class="text-xs text-base-content/50">
+                            {{ 'replay.stats.turns' | translate }}
+                          </dt>
                           <dd class="font-semibold">{{ entry.turnCount }}</dd>
                         </div>
                         <div>
-                          <dt class="text-xs text-base-content/50">{{ 'replay.stats.summons' | translate }}</dt>
-                          <dd class="font-semibold">{{ entry.stats.summons + entry.stats.spSummons }}</dd>
+                          <dt class="text-xs text-base-content/50">
+                            {{ 'replay.stats.summons' | translate }}
+                          </dt>
+                          <dd class="font-semibold">
+                            {{ entry.stats.summons + entry.stats.spSummons }}
+                          </dd>
                         </div>
                         <div>
-                          <dt class="text-xs text-base-content/50">{{ 'replay.stats.chains' | translate }}</dt>
+                          <dt class="text-xs text-base-content/50">
+                            {{ 'replay.stats.chains' | translate }}
+                          </dt>
                           <dd class="font-semibold">{{ entry.stats.chains }}</dd>
                         </div>
                         <div>
-                          <dt class="text-xs text-base-content/50">{{ 'replay.stats.missed' | translate }}</dt>
+                          <dt class="text-xs text-base-content/50">
+                            {{ 'replay.stats.missed' | translate }}
+                          </dt>
                           <dd class="font-semibold">{{ entry.stats.missedEffects }}</dd>
                         </div>
                       </dl>
@@ -485,7 +577,9 @@ import { ReplayStore } from '../stores/replay.store';
                       @if (entry.findings.length) {
                         <ul class="space-y-2">
                           @for (f of entry.findings; track $index) {
-                            <li class="rounded-lg border border-base-300/60 bg-base-100/60 px-3 py-2">
+                            <li
+                              class="rounded-lg border border-base-300/60 bg-base-100/60 px-3 py-2"
+                            >
                               <div class="flex items-start gap-2">
                                 <span
                                   class="badge badge-sm mt-0.5"
@@ -497,9 +591,13 @@ import { ReplayStore } from '../stores/replay.store';
                                 </span>
                                 <div class="min-w-0 space-y-0.5">
                                   <p class="text-sm font-medium">{{ f.titleKey | translate }}</p>
-                                  <p class="text-xs text-base-content/65">{{ f.detailKey | translate: findingParams(f) }}</p>
+                                  <p class="text-xs text-base-content/65">
+                                    {{ f.detailKey | translate: findingParams(f) }}
+                                  </p>
                                   @if (f.code; as code) {
-                                    <p class="text-xs font-medium text-primary">{{ cardName(code) }}</p>
+                                    <p class="text-xs font-medium text-primary">
+                                      {{ cardName(code) }}
+                                    </p>
                                   }
                                 </div>
                               </div>
@@ -507,11 +605,15 @@ import { ReplayStore } from '../stores/replay.store';
                           }
                         </ul>
                       } @else {
-                        <p class="text-sm text-base-content/60">{{ 'replay.noFindings' | translate }}</p>
+                        <p class="text-sm text-base-content/60">
+                          {{ 'replay.noFindings' | translate }}
+                        </p>
                       }
 
                       @for (comparison of entry.lineComparisons; track $index) {
-                        <div class="rounded-lg border border-base-300/60 bg-base-100/60 px-3 py-2 space-y-2">
+                        <div
+                          class="rounded-lg border border-base-300/60 bg-base-100/60 px-3 py-2 space-y-2"
+                        >
                           <div class="flex items-start gap-2">
                             <span
                               class="badge badge-sm mt-0.5"
@@ -519,24 +621,40 @@ import { ReplayStore } from '../stores/replay.store';
                               [class.badge-warning]="comparison.status === 'deviation'"
                               [class.badge-ghost]="comparison.status === 'inconclusive'"
                             >
-                              {{ ('replay.lines.' + comparison.status) | translate }}
+                              {{ 'replay.lines.' + comparison.status | translate }}
                             </span>
-                            <p class="text-xs text-base-content/65">{{ ('replay.lines.' + comparison.reason) | translate }}</p>
+                            <p class="text-xs text-base-content/65">
+                              {{ 'replay.lines.' + comparison.reason | translate }}
+                            </p>
                           </div>
                           <div class="grid gap-4 sm:grid-cols-2 sm:divide-x sm:divide-base-300/50">
                             <div class="space-y-1.5 sm:pr-4">
-                              <h4 class="text-xs font-semibold text-base-content/70">{{ 'replay.lines.played' | translate }}</h4>
+                              <h4 class="text-xs font-semibold text-base-content/70">
+                                {{ 'replay.lines.played' | translate }}
+                              </h4>
                               <ol class="list-decimal pl-5 text-sm space-y-1">
                                 @for (action of comparison.played; track $index) {
-                                  <li>{{ ('flow.wizard.observed.' + action.kind) | translate: { name: cardName(action.cardId) } }}</li>
+                                  <li>
+                                    {{
+                                      'flow.wizard.observed.' + action.kind
+                                        | translate: { name: cardName(action.cardId) }
+                                    }}
+                                  </li>
                                 }
                               </ol>
                             </div>
                             <div class="space-y-1.5 sm:pl-4">
-                              <h4 class="text-xs font-semibold text-base-content/70">{{ 'replay.lines.recommended' | translate }}</h4>
+                              <h4 class="text-xs font-semibold text-base-content/70">
+                                {{ 'replay.lines.recommended' | translate }}
+                              </h4>
                               <ol class="list-decimal pl-5 text-sm space-y-1">
                                 @for (action of comparison.recommended; track $index) {
-                                  <li>{{ ('flow.wizard.observed.' + action.kind) | translate: { name: cardName(action.cardId) } }}</li>
+                                  <li>
+                                    {{
+                                      'flow.wizard.observed.' + action.kind
+                                        | translate: { name: cardName(action.cardId) }
+                                    }}
+                                  </li>
                                 }
                               </ol>
                             </div>
@@ -561,17 +679,28 @@ export class ReplayPage {
   private readonly translations = inject(I18nService);
   readonly selectedTurns = signal<Set<number>>(new Set());
   readonly flowError = signal<string | null>(null);
-  turns(): number[] { const r=this.store.primaryAnalysis()?.replay; return r ? replayFlowTurns(r) : []; }
-  historyEntriesDesc() { return [...this.store.historyEntries()].reverse(); }
-  isTurnSelected(turn: number): boolean { return this.selectedTurns().has(turn); }
+  turns(): number[] {
+    const r = this.store.primaryAnalysis()?.replay;
+    return r ? replayFlowTurns(r) : [];
+  }
+  historyEntriesDesc() {
+    return [...this.store.historyEntries()].reverse();
+  }
+  isTurnSelected(turn: number): boolean {
+    return this.selectedTurns().has(turn);
+  }
   toggleTurn(turn: number): void {
     this.selectedTurns.update((set) => {
       const next = new Set(set);
-      if (next.has(turn)) next.delete(turn); else next.add(turn);
+      if (next.has(turn)) next.delete(turn);
+      else next.add(turn);
       return next;
     });
   }
-  selectReplayDeck(id: string): void { this.store.setDeck(this.decks.decklists().find(d=>d.id===id) ?? null); this.flowError.set(null); }
+  selectReplayDeck(id: string): void {
+    this.store.setDeck(this.decks.decklists().find((d) => d.id === id) ?? null);
+    this.flowError.set(null);
+  }
   createReplayFlows(): void {
     this.flowError.set(null);
     const replay = this.store.primaryAnalysis()?.replay;
@@ -579,21 +708,40 @@ export class ReplayPage {
     const available = this.turns();
     const picked = [...this.selectedTurns()].filter((t) => available.includes(t));
     const targets = picked.length ? picked : available.slice(0, 1);
-    if (!targets.length) { this.flowError.set('replay.flow.unavailable'); return; }
+    if (!targets.length) {
+      this.flowError.set('replay.flow.unavailable');
+      return;
+    }
     const createdIds: string[] = [];
     for (const turn of targets) {
-      const doc = buildReplayFlow(replay, turn, this.store.selectedDeck(), (id) => this.catalog.toStubCard(id, this.translations.lang())!,
-        (kind) => this.translations.t(`replay.flow.action.${kind}`), 'unknown');
+      const doc = buildReplayFlow(
+        replay,
+        turn,
+        this.store.selectedDeck(),
+        (id) => this.catalog.toStubCard(id, this.translations.lang())!,
+        (kind) => this.translations.t(`replay.flow.action.${kind}`),
+        'unknown',
+      );
       if (!doc?.id) continue;
-      if (!this.flowLibrary.save(doc)) { this.flowError.set('replay.flow.saveFailed'); return; }
+      if (!this.flowLibrary.save(doc)) {
+        this.flowError.set('replay.flow.saveFailed');
+        return;
+      }
       createdIds.push(doc.id);
     }
-    if (!createdIds.length) { this.flowError.set('replay.flow.unavailable'); return; }
+    if (!createdIds.length) {
+      this.flowError.set('replay.flow.unavailable');
+      return;
+    }
     if (createdIds.length === 1) {
-      void this.router.navigate(['/flow'], { queryParams: { flowId: createdIds[0], section: 'canvas' } });
+      void this.router.navigate(['/flow'], {
+        queryParams: { flowId: createdIds[0], section: 'canvas' },
+      });
     } else {
       const label = this.store.selectedDeck()?.name ?? replay.focusName;
-      void this.router.navigate(['/flow'], { queryParams: { section: 'library', libraryQuery: label } });
+      void this.router.navigate(['/flow'], {
+        queryParams: { section: 'library', libraryQuery: label },
+      });
     }
   }
 
@@ -648,5 +796,4 @@ export class ReplayPage {
       hits: String(f.meta?.['hits'] ?? f.count ?? 1),
     };
   }
-
 }

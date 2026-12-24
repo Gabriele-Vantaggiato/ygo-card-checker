@@ -153,14 +153,23 @@ describe('ComboWizardService', () => {
 
   it('promotes a repeated winning opening without curated scripts or roles', () => {
     const memory = TestBed.inject(ReplayLineMemoryService);
-    memory.record(['a','b','c'].map(id => lineReplay({sha256:id.repeat(64)})));
-    const hand = [1,2,3,4,5].map(id => flowCard(id, `Card ${id}`, id));
-    const deck = { main: [...hand,flowCard(6,'Six',6)], extra:[flowCard(7,'Seven',7)], side:[] };
-    const result = service.analyzeHand(hand,deck);
-    expect(result.kind).toBe('combo'); expect(result.lines.length).toBe(3);
+    memory.record(['a', 'b', 'c'].map((id) => lineReplay({ sha256: id.repeat(64) })));
+    const hand = [1, 2, 3, 4, 5].map((id) => flowCard(id, `Card ${id}`, id));
+    const deck = {
+      main: [...hand, flowCard(6, 'Six', 6)],
+      extra: [flowCard(7, 'Seven', 7)],
+      side: [],
+    };
+    const result = service.analyzeHand(hand, deck);
+    expect(result.kind).toBe('combo');
+    expect(result.lines.length).toBe(3);
     expect(result.lines[0].evidence?.games).toBe(3);
-    expect(result.lines.map(step=>step.action?.kind)).toEqual(['normal_summon','activate','special_summon']);
-    expect(service.analyzeHand(hand,{...deck,extra:[]}).kind).toBe('unclassified');
+    expect(result.lines.map((step) => step.action?.kind)).toEqual([
+      'normal_summon',
+      'activate',
+      'special_summon',
+    ]);
+    expect(service.analyzeHand(hand, { ...deck, extra: [] }).kind).toBe('unclassified');
   });
 
   it('builds a combo line when the hand contains a known starter', () => {
@@ -226,7 +235,9 @@ describe('ComboWizardService', () => {
   });
 
   it('appends curated combo-library targets not already covered by the script steps', () => {
-    const hand: FlowCard[] = [flowCard(CURATED_STARTER_SCRIPT.cardId, CURATED_STARTER_SCRIPT.name, 0)];
+    const hand: FlowCard[] = [
+      flowCard(CURATED_STARTER_SCRIPT.cardId, CURATED_STARTER_SCRIPT.name, 0),
+    ];
 
     const analysis = service.analyzeHand(hand);
 
@@ -248,24 +259,33 @@ describe('ComboWizardService', () => {
 
   it('respects explicit untagged overrides and manual starters', () => {
     const card = flowCard(STARTER_SCRIPT.cardId, 'Starter', 0);
-    expect(service.analyzeHand([card], undefined, { [card.passcode]: 'untagged' }).kind).toBe('unclassified');
+    expect(service.analyzeHand([card], undefined, { [card.passcode]: 'untagged' }).kind).toBe(
+      'unclassified',
+    );
     const unknown = flowCard(42, 'Manual starter', 0);
     expect(service.analyzeHand([unknown], undefined, { '42': 'starter' }).kind).toBe('combo');
   });
 
   it('does not concatenate different starters into the same line', () => {
-    const hand = [flowCard(STARTER_SCRIPT.cardId, 'Myrmeleo', 0), flowCard(PLAIN_STARTER_SCRIPT.cardId, 'Plain', 1)];
+    const hand = [
+      flowCard(STARTER_SCRIPT.cardId, 'Myrmeleo', 0),
+      flowCard(PLAIN_STARTER_SCRIPT.cardId, 'Plain', 1),
+    ];
     const analysis = service.analyzeHand(hand);
     expect(analysis.starters.length).toBe(2);
-    expect(new Set(analysis.lines.map(l => l.cardId).filter(Boolean)).size).toBe(1);
+    expect(new Set(analysis.lines.map((l) => l.cardId).filter(Boolean)).size).toBe(1);
   });
 
   it('excludes absent and side-deck-only targets', () => {
     const hand = [flowCard(CURATED_STARTER_SCRIPT.cardId, 'Starter', 0)];
-    const analysis = service.analyzeHand(hand, { main: hand, extra: [flowCard(100, 'Target A', 0)], side: [flowCard(101, 'Target B', 0)] });
-    expect(analysis.lines.some(l => l.detail.includes('Curated Target A'))).toBeTrue();
-    expect(analysis.lines.some(l => l.detail.includes('Curated Target B'))).toBeFalse();
+    const analysis = service.analyzeHand(hand, {
+      main: hand,
+      extra: [flowCard(100, 'Target A', 0)],
+      side: [flowCard(101, 'Target B', 0)],
+    });
+    expect(analysis.lines.some((l) => l.detail.includes('Curated Target A'))).toBeTrue();
+    expect(analysis.lines.some((l) => l.detail.includes('Curated Target B'))).toBeFalse();
     const absent = service.analyzeHand(hand, { main: hand, extra: [], side: [] });
-    expect(absent.lines.some(l => l.detail.includes('Curated Target'))).toBeFalse();
+    expect(absent.lines.some((l) => l.detail.includes('Curated Target'))).toBeFalse();
   });
 });

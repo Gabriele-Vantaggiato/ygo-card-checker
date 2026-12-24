@@ -1,0 +1,190 @@
+.lab-stage-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.lab-stage-nav > button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 12px 14px;
+  min-width: 0;
+  background: var(--ygo-surface-raised);
+  border: 1px solid var(--ygo-edge);
+  border-radius: 13px;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.lab-stage-nav > button:hover {
+  transform: translateY(-2px);
+  background: var(--ygo-selected);
+}
+.lab-stage-nav > button.active {
+  background: linear-gradient(120deg, var(--ygo-selected), var(--ygo-surface-raised));
+  border-color: var(--ygo-selected-edge);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+.lab-stage-nav > button > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: var(--ygo-surface-strong);
+  border: 1px solid var(--ygo-selected-edge);
+  border-radius: 10px;
+  font-size: 1.55rem;
+  color: var(--color-primary);
+}
+.lab-stage-nav small {
+  display: block;
+  color: var(--ygo-muted);
+  font-size: 0.69rem;
+}
+.lab-stage-nav b {
+  font-size: 0.95rem;
+  color: var(--color-base-content);
+}
+.lab-stage-nav .lab-export-nav {
+  background: linear-gradient(130deg, var(--ygo-cta-bg), var(--ygo-surface));
+  border-color: var(--ygo-cta-edge);
+}
+.lab-stage-nav .lab-export-nav span {
+  background: var(--ygo-surface-strong);
+  border-color: var(--ygo-cta-edge);
+  color: var(--color-accent);
+}
+.lab-stage-nav .lab-export-nav:disabled {
+  opacity: 0.55;
+}
+.lab-filters {
+  display: grid;
+  gap: 7px;
+  background: var(--ygo-surface-strong);
+  border-radius: 12px;
+  border: 1px solid var(--ygo-edge);
+  padding: 8px;
+}
+.lab-filter-group {
+  display: grid;
+  gap: 3px;
+}
+.lab-filter-group > small {
+  font-size: 0.65rem;
+  letter-spacing: 0.07em;
+  color: var(--ygo-muted);
+  text-transform: uppercase;
+}
+.lab-icon-strip {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.lab-filter-icon {
+  display: grid;
+  place-items: center;
+  gap: 1px;
+  background: var(--ygo-surface-raised);
+  border: 1px solid var(--ygo-edge);
+  border-radius: 9px;
+  padding: 4px 5px;
+  min-width: 38px;
+  min-height: 44px;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+  color: var(--color-base-content);
+}
+.lab-filter-icon > span {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.lab-filter-icon > small {
+  font-size: 0.58rem;
+  line-height: 1;
+  color: var(--ygo-muted);
+}
+.lab-filter-icon:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-primary);
+}
+.lab-filter-icon.active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--color-primary) 50%, transparent);
+  background: var(--ygo-selected);
+  color: var(--color-base-content);
+}
+.lab-filter-icon.attr-dark {
+  color: #dcc1ff;
+  background: #392a4e;
+}
+.lab-filter-icon.attr-light {
+  color: #fff2af;
+  background: #5c5032;
+}
+.lab-filter-icon.attr-earth {
+  color: #ffd2a3;
+  background: #574032;
+}
+.lab-filter-icon.attr-water {
+  color: #a3e4ff;
+  background: #254b6a;
+}
+.lab-filter-icon.attr-fire {
+  color: #ffc7a6;
+  background: #733b34;
+}
+.lab-filter-icon.attr-wind {
+  color: #b4f2dc;
+  background: #2c6060;
+}
+.lab-filter-icon.attr-divine {
+  color: #f5df97;
+  background: #544227;
+}
+.lab-filter-icon.kind-spell {
+  background: #205f51;
+  color: #cbffe0;
+}
+.lab-filter-icon.kind-trap {
+  background: #58406b;
+  color: #f2caff;
+}
+.lab-filter-icon.kind-xyz {
+  background: #111821;
+  border-color: #899390;
+}
+.lab-filter-icon.kind-fusion {
+  background: #4b3669;
+}
+.lab-filter-icon.kind-synchro {
+  background: #c9d7d2;
+  color: #12333d;
+}
+.lab-filter-icon.kind-synchro small {
+  color: #142f38;
+}
+.lab-race-arch {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 5px;
+}
+.lab-race-arch label span {
+  font-size: 0.68rem;
+}
+.lab-columns {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 12px;
+}
+.lab-forge-tabs .btn {
+  border-radius: 8px;
+}
+.lab-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.77rem;
+  color: var(--ygo-muted);
+}

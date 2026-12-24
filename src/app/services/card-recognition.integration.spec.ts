@@ -6,7 +6,13 @@
 // Needs network access to the Hugging Face CDN for the dinov2-small model (~24 MB).
 import { TestBed } from '@angular/core/testing';
 import { CardEmbeddingService } from './embedding/card-embedding.service';
-import { CardIndex, encodeIndex, decodeIndex, quantizeInt8, searchIndex } from '../utils/card-index.format';
+import {
+  CardIndex,
+  encodeIndex,
+  decodeIndex,
+  quantizeInt8,
+  searchIndex,
+} from '../utils/card-index.format';
 
 const IDS = [
   10002346, 12163590, 15083304, 17955766, 20934683, 23837054, 26593852, 2926176, 31411835, 34193084,
@@ -21,8 +27,13 @@ async function loadBitmap(id: number): Promise<ImageBitmap> {
   return createImageBitmap(await res.blob());
 }
 
-function draw(src: ImageBitmap | HTMLCanvasElement, w: number, h: number, filter = 'none',
-              crop?: { x: number; y: number; w: number; h: number }) {
+function draw(
+  src: ImageBitmap | HTMLCanvasElement,
+  w: number,
+  h: number,
+  filter = 'none',
+  crop?: { x: number; y: number; w: number; h: number },
+) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -79,8 +90,19 @@ describe('card recognition (integration, real model)', () => {
         artScale[i] = qa.scale;
       }
       const index: CardIndex = {
-        meta: { version: 1, model: 'onnx-community/dinov2-small', dtype: 'q8', dim, count, recipe: 'integration' },
-        ids: Uint32Array.from(IDS), fullScale, artScale, full, art,
+        meta: {
+          version: 1,
+          model: 'onnx-community/dinov2-small',
+          dtype: 'q8',
+          dim,
+          count,
+          recipe: 'integration',
+        },
+        ids: Uint32Array.from(IDS),
+        fullScale,
+        artScale,
+        full,
+        art,
       };
       const roundTripped = decodeIndex(encodeIndex(index).slice().buffer);
 
@@ -90,7 +112,7 @@ describe('card recognition (integration, real model)', () => {
         const i = n * 3;
         const bmp = bitmaps[i];
         // degrade: downscale to 200 px wide, blur, then upsample back to the 400 px webcam-like frame
-        const small = draw(bmp, 200, Math.round(200 * bmp.height / bmp.width), 'blur(1.2px)');
+        const small = draw(bmp, 200, Math.round((200 * bmp.height) / bmp.width), 'blur(1.2px)');
         const q = frames(small.canvas);
         const e = await emb.embed(q.full, q.art);
         const top = searchIndex(roundTripped, e.full, e.art, 1)[0];

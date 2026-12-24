@@ -49,7 +49,12 @@ export class CardRelatedKnowledgeService {
   private readonly formatLegality$ = this.indexService.formatLegality$;
 
   findRelated$(card: YgoCard, format: YgoFormat): Observable<CardRelatedResult> {
-    return combineLatest([this.index$, this.formatLegality$, this.strategy.ragResult$, this.decision.preferences$]).pipe(
+    return combineLatest([
+      this.index$,
+      this.formatLegality$,
+      this.strategy.ragResult$,
+      this.decision.preferences$,
+    ]).pipe(
       switchMap(([index, formatIndex, rag]) => {
         if (!index) {
           return of(EMPTY_RESULT);
@@ -68,10 +73,15 @@ export class CardRelatedKnowledgeService {
           available: true,
         };
 
-        const allowed = formatIndex?.formats.includes(format.id) ? (id: number) => isPlayableInFormat(formatIndex, id, format.id) : null;
+        const allowed = formatIndex?.formats.includes(format.id)
+          ? (id: number) => isPlayableInFormat(formatIndex, id, format.id)
+          : null;
         const excludeIds = new Set([card.id]);
         return this.synergyRetrieval
-          .retrieve$(card.id, rag.profile, excludeIds, { limit: MAX_CARD_RELATED_SUGGESTIONS, isPlayable: id => allowed?.(id) ?? true })
+          .retrieve$(card.id, rag.profile, excludeIds, {
+            limit: MAX_CARD_RELATED_SUGGESTIONS,
+            isPlayable: (id) => allowed?.(id) ?? true,
+          })
           .pipe(
             switchMap((mergedRelated) => {
               if (mergedRelated.length === 0) {
@@ -96,19 +106,26 @@ export class CardRelatedKnowledgeService {
                   const query = decisionPrompt
                     ? `${decisionPrompt}\nRelated to ${card.name}: ${card.desc}`
                     : `${card.name}. ${card.desc}`;
-                  return this.decision.rank$(
-                    query,
-                    scored.map(s => ({
-                      cardId: s.cardId,
-                      text: this.decisionText(s, index.entries[String(s.cardId)]),
-                    })),
-                  ).pipe(map(ranked => {
-                    const order = new Map(ranked.map((item, i) => [item.cardId, i]));
-                    const ordered = ranked.length
-                      ? [...scored].sort((a, b) => (order.get(a.cardId) ?? 999) - (order.get(b.cardId) ?? 999))
-                      : scored;
-                    return { ...base, suggestions: ordered, groups: groupSuggestions(ordered) };
-                  }), startWith({ ...base, suggestions: scored, groups: groupSuggestions(scored) }));
+                  return this.decision
+                    .rank$(
+                      query,
+                      scored.map((s) => ({
+                        cardId: s.cardId,
+                        text: this.decisionText(s, index.entries[String(s.cardId)]),
+                      })),
+                    )
+                    .pipe(
+                      map((ranked) => {
+                        const order = new Map(ranked.map((item, i) => [item.cardId, i]));
+                        const ordered = ranked.length
+                          ? [...scored].sort(
+                              (a, b) => (order.get(a.cardId) ?? 999) - (order.get(b.cardId) ?? 999),
+                            )
+                          : scored;
+                        return { ...base, suggestions: ordered, groups: groupSuggestions(ordered) };
+                      }),
+                      startWith({ ...base, suggestions: scored, groups: groupSuggestions(scored) }),
+                    );
                 }),
               );
             }),
@@ -129,18 +146,24 @@ export class CardRelatedKnowledgeService {
     // available semantic signal to E5, while keeping the input bounded by the
     // decision service before it reaches the worker.
     const source = entry;
-    const effects = (source?.effects ?? []).map(effect => [
-      effect.kind,
-      ...Object.values(effect.payload ?? {}).filter(value => typeof value === 'string'),
-    ].filter(Boolean).join(' '));
+    const effects = (source?.effects ?? []).map((effect) =>
+      [
+        effect.kind,
+        ...Object.values(effect.payload ?? {}).filter((value) => typeof value === 'string'),
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
     return [
       suggestion.name,
       suggestion.archetype,
       suggestion.relation.replaceAll('_', ' '),
-      ...(source?.tags ?? []).map(tag => tag.replaceAll('_', ' ')),
+      ...(source?.tags ?? []).map((tag) => tag.replaceAll('_', ' ')),
       ...(source?.series ?? []),
       ...(source?.mentions ?? []),
       ...effects,
-    ].filter(Boolean).join('. ');
+    ]
+      .filter(Boolean)
+      .join('. ');
   }
 }

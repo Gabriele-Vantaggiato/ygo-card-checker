@@ -3,7 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, combineLatest, of } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
 import { CardMeta, CardMetaTuple, metaMapFromRecord } from '../utils/card-meta.utils';
-import { CompetitiveContext, CompetitiveScore, SynergyLink, scoreDeck } from '../utils/competitive-score.utils';
+import {
+  CompetitiveContext,
+  CompetitiveScore,
+  SynergyLink,
+  scoreDeck,
+} from '../utils/competitive-score.utils';
 import { FORMAT_BANNED_MECHANICS, Mechanic } from '../utils/format-mechanics.utils';
 import { ydkeSectionsToUrl } from './ydke.service';
 
@@ -37,23 +42,34 @@ export interface RouletteFilters {
 export const EMPTY_ROULETTE_FILTERS: RouletteFilters = { query: '', archetype: null, source: null };
 
 function normalize(text: string): string {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 }
 
 /** Every whitespace-separated term must match the name, archetype, key cards or source of the deck. */
-export function filterRouletteDecks(pool: readonly RouletteDeck[], filters: RouletteFilters): RouletteDeck[] {
+export function filterRouletteDecks(
+  pool: readonly RouletteDeck[],
+  filters: RouletteFilters,
+): RouletteDeck[] {
   const terms = normalize(filters.query).split(/\s+/).filter(Boolean);
   return pool.filter((deck) => {
     if (filters.archetype && deck.archetype !== filters.archetype) return false;
     if (filters.source && deck.source !== filters.source) return false;
     if (terms.length === 0) return true;
-    const haystack = normalize([deck.name, deck.archetype ?? '', ...(deck.keyCards ?? [])].join(' | '));
+    const haystack = normalize(
+      [deck.name, deck.archetype ?? '', ...(deck.keyCards ?? [])].join(' | '),
+    );
     return terms.every((term) => haystack.includes(term));
   });
 }
 
 /** Archetypes present in the pool with their deck count, most represented first. */
-export function listRouletteArchetypes(pool: readonly RouletteDeck[]): Array<{ name: string; count: number }> {
+export function listRouletteArchetypes(
+  pool: readonly RouletteDeck[],
+): Array<{ name: string; count: number }> {
   const counts = new Map<string, number>();
   for (const deck of pool) {
     if (deck.archetype) counts.set(deck.archetype, (counts.get(deck.archetype) ?? 0) + 1);
@@ -121,31 +137,54 @@ export class DeckRouletteService {
     this.synergy$ ??= this.http
       .get<{ links: Record<string, SynergyLink[]> }>('/assets/data/deck-roulette/synergy.json')
       .pipe(
-        map((file) => new Map(Object.entries(file.links ?? {}).map(([id, row]) => [Number(id), row as readonly SynergyLink[]]))),
+        map(
+          (file) =>
+            new Map(
+              Object.entries(file.links ?? {}).map(([id, row]) => [
+                Number(id),
+                row as readonly SynergyLink[],
+              ]),
+            ),
+        ),
         catchError(() => of(new Map<number, readonly SynergyLink[]>())),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
-    this.usage$ ??= this.http.get<{ usage: Record<string, Record<string, number>> }>('/assets/data/deck-roulette/usage.json').pipe(
-      map((file) => file.usage ?? {}),
-      catchError(() => of({} as Record<string, Record<string, number>>)),
-      shareReplay({ bufferSize: 1, refCount: false }),
-    );
+    this.usage$ ??= this.http
+      .get<{
+        usage: Record<string, Record<string, number>>;
+      }>('/assets/data/deck-roulette/usage.json')
+      .pipe(
+        map((file) => file.usage ?? {}),
+        catchError(() => of({} as Record<string, Record<string, number>>)),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
     return combineLatest([this.loadCardMeta$(), this.synergy$, this.usage$]).pipe(
       map(([meta, links, usageAll]) => {
         const row = usageAll[formatId];
         if (meta.size === 0 || !row || Object.keys(row).length === 0) return null;
-        return { meta, links, usage: new Map(Object.entries(row).map(([id, v]) => [Number(id), v])) };
+        return {
+          meta,
+          links,
+          usage: new Map(Object.entries(row).map(([id, v]) => [Number(id), v])),
+        };
       }),
     );
   }
 
   /** Competitive score of every pool deck (main deck only), by deck id. */
-  scoreDecks(pool: readonly RouletteDeck[], ctx: CompetitiveContext): Map<string, CompetitiveScore> {
+  scoreDecks(
+    pool: readonly RouletteDeck[],
+    ctx: CompetitiveContext,
+  ): Map<string, CompetitiveScore> {
     return new Map(pool.map((deck) => [deck.id, scoreDeck(deck.main, ctx, { samples: 250 })]));
   }
 
   /** Picks a random deck not drawn before; once every deck was drawn the history resets. */
-  draw(formatId: string, pool: readonly RouletteDeck[], random: () => number = Math.random): RouletteDeck | null {
+  draw(
+    formatId: string,
+    pool: readonly RouletteDeck[],
+    random: () => number = Math.random,
+  ): RouletteDeck | null {
     if (pool.length === 0) return null;
     let drawn = this.readDrawn(formatId).filter((id) => pool.some((d) => d.id === id));
     if (drawn.length >= pool.length) drawn = [];

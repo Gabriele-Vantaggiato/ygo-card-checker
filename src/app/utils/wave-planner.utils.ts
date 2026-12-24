@@ -4,7 +4,14 @@ import { CompetitiveContext, SynergyLinks, scoreDeck } from './competitive-score
 import { OptimizeOptions, optimizeMainFill } from './competitive-optimizer.utils';
 import { buildMonsterPool, isExtraReachable } from './extra-reachability.utils';
 import { FormatCardStats, FormatStaples, typicalCopies } from './format-staples.utils';
-import { ConsensusSlot, DEFAULT_COPY_CAP, PoolMatch, consensusSlots, copyCaps, rankPoolDecks } from './pool-completion.utils';
+import {
+  ConsensusSlot,
+  DEFAULT_COPY_CAP,
+  PoolMatch,
+  consensusSlots,
+  copyCaps,
+  rankPoolDecks,
+} from './pool-completion.utils';
 import { selectStructuredSection } from './structured-sections.utils';
 
 /**
@@ -13,7 +20,15 @@ import { selectStructuredSection } from './structured-sections.utils';
  * and needs are recomputed, and the next wave is decided on the updated deck.
  */
 
-export type WaveKind = 'pack' | 'core' | 'need' | 'partners' | 'engine' | 'support' | 'extra' | 'side';
+export type WaveKind =
+  | 'pack'
+  | 'core'
+  | 'need'
+  | 'partners'
+  | 'engine'
+  | 'support'
+  | 'extra'
+  | 'side';
 export type WaveSection = 'main' | 'extra' | 'side';
 export type LinkRelation = 'gy' | 'engine' | 'search' | 'mention' | 'shared';
 
@@ -56,10 +71,15 @@ export interface Wave {
   cards: WaveCard[];
   /** An open decision between a few alternatives, when the data does not settle it. */
   choice: WaveChoice | null;
-  basis: { decks: number; best: { name: string; coverage: number; archetype: string | null; url: string | null } | null };
+  basis: {
+    decks: number;
+    best: { name: string; coverage: number; archetype: string | null; url: string | null } | null;
+  };
 }
 
-export type WaveResult = { done: false; wave: Wave } | { done: true; reason: 'complete' | 'no-match' | 'no-candidates' };
+export type WaveResult =
+  | { done: false; wave: Wave }
+  | { done: true; reason: 'complete' | 'no-match' | 'no-candidates' };
 
 export interface WaveTargets {
   main: number;
@@ -103,8 +123,20 @@ const MIN_RESERVE_SHARE = 0.1;
 const RESERVE_WEIGHT = 0.5;
 const MIN_MATCH_OPTIONS = { limit: 8, minCoverage: 0.3, minOverlap: 3 } as const;
 
-const RELATION_NAMES: Record<number, LinkRelation | undefined> = { 1: 'gy', 2: 'engine', 3: 'search', 4: 'mention', 5: 'shared' };
-const RELATION_RANK: Record<LinkRelation, number> = { search: 0, mention: 1, gy: 2, engine: 3, shared: 4 };
+const RELATION_NAMES: Record<number, LinkRelation | undefined> = {
+  1: 'gy',
+  2: 'engine',
+  3: 'search',
+  4: 'mention',
+  5: 'shared',
+};
+const RELATION_RANK: Record<LinkRelation, number> = {
+  search: 0,
+  mention: 1,
+  gy: 2,
+  engine: 3,
+  shared: 4,
+};
 
 const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x));
 
@@ -134,13 +166,23 @@ function linksToDeck(
     const relation = RELATION_NAMES[code];
     if (!relation || !deckIds.has(other) || other === cardId) return;
     const current = found.get(other);
-    if (!current || RELATION_RANK[relation] < RELATION_RANK[current.relation]) found.set(other, { relation, score });
+    if (!current || RELATION_RANK[relation] < RELATION_RANK[current.relation])
+      found.set(other, { relation, score });
   };
   for (const [target, code, score] of links.get(cardId) ?? []) consider(target, code, score);
-  for (const other of deckIds) for (const [target, code, score] of links.get(other) ?? []) if (target === cardId) consider(other, code, score);
+  for (const other of deckIds)
+    for (const [target, code, score] of links.get(other) ?? [])
+      if (target === cardId) consider(other, code, score);
   if (found.size === 0) return null;
-  const best = [...found.entries()].sort((a, b) => RELATION_RANK[a[1].relation] - RELATION_RANK[b[1].relation] || b[1].score - a[1].score);
-  return { to: best.slice(0, 2).map(([id]) => id), relation: best[0][1].relation, score: Math.max(...[...found.values()].map((f) => f.score)) };
+  const best = [...found.entries()].sort(
+    (a, b) =>
+      RELATION_RANK[a[1].relation] - RELATION_RANK[b[1].relation] || b[1].score - a[1].score,
+  );
+  return {
+    to: best.slice(0, 2).map(([id]) => id),
+    relation: best[0][1].relation,
+    score: Math.max(...[...found.values()].map((f) => f.score)),
+  };
 }
 
 /** Groups consecutive copy slots of the same card into a wave card. */
@@ -173,7 +215,9 @@ function groupSlots(
 
 function applyPreference(slot: ConsensusSlot, state: WaveState): ConsensusSlot {
   const net = clamp(state.preference?.(slot.cardId) ?? 0, -3, 3);
-  return net === 0 ? slot : { ...slot, probability: clamp(slot.probability * (1 + PREFERENCE_STEP * net), 0, 1) };
+  return net === 0
+    ? slot
+    : { ...slot, probability: clamp(slot.probability * (1 + PREFERENCE_STEP * net), 0, 1) };
 }
 
 function takeCopies(slots: readonly ConsensusSlot[], max: number): ConsensusSlot[] {
@@ -182,7 +226,8 @@ function takeCopies(slots: readonly ConsensusSlot[], max: number): ConsensusSlot
   for (const slot of slots) {
     if (out.length >= max) break;
     const already = taken.get(slot.cardId) ?? 0;
-    if (slot.copy !== (slots.find((s) => s.cardId === slot.cardId)?.copy ?? slot.copy) + already) continue; // keep copies consecutive
+    if (slot.copy !== (slots.find((s) => s.cardId === slot.cardId)?.copy ?? slot.copy) + already)
+      continue; // keep copies consecutive
     taken.set(slot.cardId, already + 1);
     out.push(slot);
   }
@@ -193,7 +238,12 @@ function takeCopies(slots: readonly ConsensusSlot[], max: number): ConsensusSlot
  * Orders the options of a choice by how much each improves the competitive score of the deck (with the
  * wave's fixed cards already in), best first. Options that clearly beat the worst one get a `better-score` tag.
  */
-function rankOptionsByScore(options: WaveCard[], state: WaveState, fixed: readonly ConsensusSlot[], competitive: CompetitiveContext): WaveCard[] {
+function rankOptionsByScore(
+  options: WaveCard[],
+  state: WaveState,
+  fixed: readonly ConsensusSlot[],
+  competitive: CompetitiveContext,
+): WaveCard[] {
   const base: number[] = [];
   for (const [key, qty] of state.userBySection) {
     const [section, id] = key.split(':');
@@ -209,7 +259,12 @@ function rankOptionsByScore(options: WaveCard[], state: WaveState, fixed: readon
   return scored
     .sort((a, b) => b.overall - a.overall || b.option.probability - a.option.probability)
     .map(({ option, overall }) =>
-      overall - worst >= 0.004 ? { ...option, why: [...option.why, { kind: 'better-score', delta: overall - worst } as WhyTag] } : option,
+      overall - worst >= 0.004
+        ? {
+            ...option,
+            why: [...option.why, { kind: 'better-score', delta: overall - worst } as WhyTag],
+          }
+        : option,
     );
 }
 
@@ -225,18 +280,26 @@ export function nextWave(state: WaveState, ctx: WaveContext): WaveResult {
   const { slots: rawSlots, weights } = consensusSlots(state.userBySection, matches);
   // a card is limited to its total copies across Main, Extra and Side, not per section
   const caps = copyCaps(matches);
-  const haveIn = (section: WaveSection, cardId: number): number => state.userBySection.get(`${section}:${cardId}`) ?? 0;
-  const haveTotal = (cardId: number): number => haveIn('main', cardId) + haveIn('extra', cardId) + haveIn('side', cardId);
+  const haveIn = (section: WaveSection, cardId: number): number =>
+    state.userBySection.get(`${section}:${cardId}`) ?? 0;
+  const haveTotal = (cardId: number): number =>
+    haveIn('main', cardId) + haveIn('extra', cardId) + haveIn('side', cardId);
   /** Copies the deck can still take of the card, in any section. */
-  const room = (cardId: number): number => Math.max(0, (caps.get(cardId) ?? DEFAULT_COPY_CAP) - haveTotal(cardId));
+  const room = (cardId: number): number =>
+    Math.max(0, (caps.get(cardId) ?? DEFAULT_COPY_CAP) - haveTotal(cardId));
   const slots = rawSlots
-    .filter((s) => !state.rejected.has(s.cardId) && s.copy - haveIn(s.section, s.cardId) <= room(s.cardId))
+    .filter(
+      (s) =>
+        !state.rejected.has(s.cardId) && s.copy - haveIn(s.section, s.cardId) <= room(s.cardId),
+    )
     .map((s) => applyPreference(s, state));
   // Similar decks hold ~40 cards, so a larger main deck would run out of candidates. Reserve slots from the
   // format's most played main deck cards: low probability (they only fill what the similar decks cannot),
   // `support: 0` so they never count as "decks disagree" contenders.
   if (mainGap > 0) {
-    const present = new Set(slots.filter((s) => s.section === 'main').map((s) => `${s.cardId}:${s.copy}`));
+    const present = new Set(
+      slots.filter((s) => s.section === 'main').map((s) => `${s.cardId}:${s.copy}`),
+    );
     for (const [cardId, usage] of ctx.stats.main) {
       if (state.rejected.has(cardId) || usage.share < MIN_RESERVE_SHARE) continue;
       const maxByData = usage.copyShare[2] > 0 ? 3 : usage.copyShare[1] > 0 ? 2 : 1;
@@ -245,13 +308,31 @@ export function nextWave(state: WaveState, ctx: WaveContext): WaveResult {
         if (copy - have > room(cardId) || present.has(`${cardId}:${copy}`)) continue;
         const probability = RESERVE_WEIGHT * usage.copyShare[copy - 1];
         if (probability <= 0) continue;
-        slots.push(applyPreference({ cardId, section: 'main', copy, probability, support: 0, rank: matches.length, fromDeck: '' }, state));
+        slots.push(
+          applyPreference(
+            {
+              cardId,
+              section: 'main',
+              copy,
+              probability,
+              support: 0,
+              rank: matches.length,
+              fromDeck: '',
+            },
+            state,
+          ),
+        );
       }
     }
   }
   const basis = {
     decks: matches.length,
-    best: { name: matches[0].deck.name, coverage: matches[0].coverage, archetype: matches[0].deck.archetype ?? null, url: matches[0].deck.url ?? null },
+    best: {
+      name: matches[0].deck.name,
+      coverage: matches[0].coverage,
+      archetype: matches[0].deck.archetype ?? null,
+      url: matches[0].deck.url ?? null,
+    },
   };
   const deckIds = new Set<number>([...userMainExtra(state).keys()]);
 
@@ -267,7 +348,11 @@ export function nextWave(state: WaveState, ctx: WaveContext): WaveResult {
     }
     const chosen = optimizeMainFill(
       userMain,
-      allMainSlots.map((slot) => ({ cardId: slot.cardId, copy: slot.copy, probability: slot.probability })),
+      allMainSlots.map((slot) => ({
+        cardId: slot.cardId,
+        copy: slot.copy,
+        probability: slot.probability,
+      })),
       mainGap,
       ctx.competitive,
       ctx.optimizer,
@@ -289,14 +374,28 @@ export function nextWave(state: WaveState, ctx: WaveContext): WaveResult {
     else if (usage !== undefined && usage >= 0.25) tags.push({ kind: 'usage', share: usage });
     return [...tags, ...prefTag(cardId)];
   };
-  const make = (kind: WaveKind, cards: WaveCard[], choice: WaveChoice | null = null): WaveResult => ({
+  const make = (
+    kind: WaveKind,
+    cards: WaveCard[],
+    choice: WaveChoice | null = null,
+  ): WaveResult => ({
     done: false,
-    wave: { id: `${kind}-${[...state.userBySection.values()].reduce((a, b) => a + b, 0)}`, kind, cards, choice, basis },
+    wave: {
+      id: `${kind}-${[...state.userBySection.values()].reduce((a, b) => a + b, 0)}`,
+      kind,
+      cards,
+      choice,
+      basis,
+    },
   });
 
   if (mainGap > 0) {
     // 1. core: raise the copies of cards the user already plays toward what similar decks run
-    const haveMain = new Set([...state.userBySection.keys()].filter((k) => k.startsWith('main:')).map((k) => Number(k.split(':')[1])));
+    const haveMain = new Set(
+      [...state.userBySection.keys()]
+        .filter((k) => k.startsWith('main:'))
+        .map((k) => Number(k.split(':')[1])),
+    );
     const core = takeCopies(
       mainSlots.filter((s) => haveMain.has(s.cardId) && s.probability >= CORE_PROBABILITY),
       Math.min(MAX_WAVE_COPIES, mainGap),
@@ -307,22 +406,45 @@ export function nextWave(state: WaveState, ctx: WaveContext): WaveResult {
         const typical = ctx.stats.main.get(id) ? typicalCopies(ctx.stats.main.get(id)!) : have + 1;
         return [{ kind: 'playset', have, typical }];
       });
-      return make('core', cards.map((c) => ({ ...c, why: [...c.why, ...why(c.cardId).filter((t) => t.kind !== 'playset')] })));
+      return make(
+        'core',
+        cards.map((c) => ({
+          ...c,
+          why: [...c.why, ...why(c.cardId).filter((t) => t.kind !== 'playset')],
+        })),
+      );
     }
 
     // 2. need: a ritual monster without enough ritual spells -> the user picks the spell
-    const ritualMonsters = [...haveMain].filter((id) => hasFlag(ctx.meta.get(id), FLAG.ritualMonster));
+    const ritualMonsters = [...haveMain].filter((id) =>
+      hasFlag(ctx.meta.get(id), FLAG.ritualMonster),
+    );
     const ritualSpells = [...state.userBySection.entries()]
-      .filter(([k]) => k.startsWith('main:') && hasFlag(ctx.meta.get(Number(k.split(':')[1])), FLAG.ritualSpell))
+      .filter(
+        ([k]) =>
+          k.startsWith('main:') && hasFlag(ctx.meta.get(Number(k.split(':')[1])), FLAG.ritualSpell),
+      )
       .reduce((sum, [, q]) => sum + q, 0);
     if (ritualMonsters.length > 0 && ritualSpells < 2) {
       const candidates = new Map<number, number>();
-      for (const s of mainSlots) if (hasFlag(ctx.meta.get(s.cardId), FLAG.ritualSpell) && s.copy === 1) candidates.set(s.cardId, s.probability);
+      for (const s of mainSlots)
+        if (hasFlag(ctx.meta.get(s.cardId), FLAG.ritualSpell) && s.copy === 1)
+          candidates.set(s.cardId, s.probability);
       for (const [id, usage] of ctx.stats.main) {
-        if (!hasFlag(ctx.meta.get(id), FLAG.ritualSpell) || state.rejected.has(id) || haveMain.has(id)) continue;
-        candidates.set(id, Math.max(candidates.get(id) ?? 0, 0.6 * (candidates.get(id) ?? 0) + 0.4 * usage.share));
+        if (
+          !hasFlag(ctx.meta.get(id), FLAG.ritualSpell) ||
+          state.rejected.has(id) ||
+          haveMain.has(id)
+        )
+          continue;
+        candidates.set(
+          id,
+          Math.max(candidates.get(id) ?? 0, 0.6 * (candidates.get(id) ?? 0) + 0.4 * usage.share),
+        );
       }
-      const ranked = [...candidates.entries()].sort((a, b) => b[1] - a[1]).slice(0, MAX_CHOICE_OPTIONS);
+      const ranked = [...candidates.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, MAX_CHOICE_OPTIONS);
       if (ranked.length >= 2) {
         const options = ranked.map(([cardId, probability]): WaveCard => {
           const usage = ctx.stats.main.get(cardId);
@@ -336,45 +458,90 @@ export function nextWave(state: WaveState, ctx: WaveContext): WaveResult {
             why: why(cardId, [{ kind: 'ritual-need' }]),
           };
         });
-        return make('need', [], { id: 'ritual-spell', prompt: 'ritual-spell', options, recommended: 0 });
+        return make('need', [], {
+          id: 'ritual-spell',
+          prompt: 'ritual-spell',
+          options,
+          recommended: 0,
+        });
       }
       if (ranked.length === 1) {
         const [cardId, probability] = ranked[0];
         const usage = ctx.stats.main.get(cardId);
         return make('need', [
-          { cardId, section: 'main', quantity: Math.min(usage ? typicalCopies(usage) : 2, mainGap), probability, playedBy: 0, of: matches.length, why: why(cardId, [{ kind: 'ritual-need' }]) },
+          {
+            cardId,
+            section: 'main',
+            quantity: Math.min(usage ? typicalCopies(usage) : 2, mainGap),
+            probability,
+            playedBy: 0,
+            of: matches.length,
+            why: why(cardId, [{ kind: 'ritual-need' }]),
+          },
         ]);
       }
     }
 
     // 3. partners: candidates strongly tied to what the user already plays
-    const partnerSlots = mainSlots.filter((s) => s.probability >= STRONG_LINK_PROBABILITY && linksToDeck(s.cardId, deckIds, ctx.links));
+    const partnerSlots = mainSlots.filter(
+      (s) => s.probability >= STRONG_LINK_PROBABILITY && linksToDeck(s.cardId, deckIds, ctx.links),
+    );
     const partners = takeCopies(partnerSlots, Math.min(MAX_WAVE_COPIES, mainGap));
-    if (partners.length > 0) return make('partners', groupSlots(partners, matches, (id) => why(id)));
+    if (partners.length > 0)
+      return make(
+        'partners',
+        groupSlots(partners, matches, (id) => why(id)),
+      );
 
     // 4. engine: the rest of what the closest decks play most reliably
-    const confident = takeCopies(mainSlots.filter((s) => s.probability >= 0.65 && !ctx.staples.main.has(s.cardId)), Math.min(MAX_WAVE_COPIES, mainGap));
-    if (confident.length > 0) return make('engine', groupSlots(confident, matches, (id) => why(id)));
+    const confident = takeCopies(
+      mainSlots.filter((s) => s.probability >= 0.65 && !ctx.staples.main.has(s.cardId)),
+      Math.min(MAX_WAVE_COPIES, mainGap),
+    );
+    if (confident.length > 0)
+      return make(
+        'engine',
+        groupSlots(confident, matches, (id) => why(id)),
+      );
 
     // 5. support: generic and flexible slots; when the decks disagree, let the user pick
-    const sure = takeCopies(mainSlots.filter((s) => s.probability >= CLOSE_CALL_RANGE[1]), Math.min(MAX_WAVE_COPIES, mainGap));
-    const contenders = mainSlots.filter((s) => s.copy === 1 && s.support > 0 && s.probability >= CLOSE_CALL_RANGE[0] && s.probability < CLOSE_CALL_RANGE[1]);
+    const sure = takeCopies(
+      mainSlots.filter((s) => s.probability >= CLOSE_CALL_RANGE[1]),
+      Math.min(MAX_WAVE_COPIES, mainGap),
+    );
+    const contenders = mainSlots.filter(
+      (s) =>
+        s.copy === 1 &&
+        s.support > 0 &&
+        s.probability >= CLOSE_CALL_RANGE[0] &&
+        s.probability < CLOSE_CALL_RANGE[1],
+    );
     const distinct = [...new Map(contenders.map((s) => [s.cardId, s])).values()];
     if (distinct.length >= 2 && sure.length < Math.min(MAX_WAVE_COPIES, mainGap)) {
-      let options = distinct.slice(0, MAX_CHOICE_OPTIONS).map((s): WaveCard => ({
-        cardId: s.cardId,
-        section: 'main',
-        quantity: 1,
-        probability: s.probability,
-        playedBy: s.support,
-        of: matches.length,
-        why: why(s.cardId),
-      }));
+      let options = distinct.slice(0, MAX_CHOICE_OPTIONS).map(
+        (s): WaveCard => ({
+          cardId: s.cardId,
+          section: 'main',
+          quantity: 1,
+          probability: s.probability,
+          playedBy: s.support,
+          of: matches.length,
+          why: why(s.cardId),
+        }),
+      );
       if (ctx.competitive) options = rankOptionsByScore(options, state, sure, ctx.competitive);
-      return make('support', groupSlots(sure, matches, (id) => why(id)), { id: 'close-call', prompt: 'close-call', options, recommended: 0 });
+      return make(
+        'support',
+        groupSlots(sure, matches, (id) => why(id)),
+        { id: 'close-call', prompt: 'close-call', options, recommended: 0 },
+      );
     }
     const fill = takeCopies(mainSlots, Math.min(MAX_WAVE_COPIES, mainGap));
-    if (fill.length > 0) return make('support', groupSlots(fill, matches, (id) => why(id)));
+    if (fill.length > 0)
+      return make(
+        'support',
+        groupSlots(fill, matches, (id) => why(id)),
+      );
   }
 
   // extra and side: structured fill (recurring cards of the format + cards specific to the archetype)
@@ -395,20 +562,38 @@ export function nextWave(state: WaveState, ctx: WaveContext): WaveResult {
       weights,
       staples: ctx.staples[section],
       have: (cardId) => state.userBySection.get(`${section}:${cardId}`) ?? 0,
-      adjust: section === 'extra' ? (slot) => (isExtraReachable(ctx.meta.get(slot.cardId), monsters) ? 1 : 0.35) : undefined,
+      adjust:
+        section === 'extra'
+          ? (slot) => (isExtraReachable(ctx.meta.get(slot.cardId), monsters) ? 1 : 0.35)
+          : undefined,
       maxCopies: (cardId) => haveIn(section, cardId) + room(cardId),
-      makeSlot: (cardId, copy, probability): ConsensusSlot => ({ cardId, section, copy, probability, support: 0, rank: matches.length, fromDeck: '' }),
+      makeSlot: (cardId, copy, probability): ConsensusSlot => ({
+        cardId,
+        section,
+        copy,
+        probability,
+        support: 0,
+        rank: matches.length,
+        fromDeck: '',
+      }),
     }).filter((p) => !state.rejected.has(p.slot.cardId));
     if (picks.length === 0) continue;
-    const staple = new Map(picks.filter((p) => p.staple).map((p) => [p.slot.cardId, p.staple!.share]));
-    const cards = groupSlots(picks.map((p) => p.slot), matches, (id) => {
-      const tags: WhyTag[] = [];
-      if (staple.has(id)) tags.push({ kind: 'staple', share: staple.get(id)! });
-      if (section === 'extra' && isExtraReachable(ctx.meta.get(id), monsters)) tags.push({ kind: 'reachable' });
-      const link = linksToDeck(id, deckIds, ctx.links);
-      if (link) tags.push({ kind: 'linked', to: link.to, relation: link.relation });
-      return [...tags, ...prefTag(id)];
-    });
+    const staple = new Map(
+      picks.filter((p) => p.staple).map((p) => [p.slot.cardId, p.staple!.share]),
+    );
+    const cards = groupSlots(
+      picks.map((p) => p.slot),
+      matches,
+      (id) => {
+        const tags: WhyTag[] = [];
+        if (staple.has(id)) tags.push({ kind: 'staple', share: staple.get(id)! });
+        if (section === 'extra' && isExtraReachable(ctx.meta.get(id), monsters))
+          tags.push({ kind: 'reachable' });
+        const link = linksToDeck(id, deckIds, ctx.links);
+        if (link) tags.push({ kind: 'linked', to: link.to, relation: link.relation });
+        return [...tags, ...prefTag(id)];
+      },
+    );
     return make(section, cards);
   }
   return { done: true, reason: 'no-candidates' };
@@ -422,7 +607,8 @@ export function applyWave(
 ): Map<string, number> {
   const next = new Map(state.userBySection);
   const cards = [...wave.cards];
-  if (wave.choice && choiceIndex !== null && wave.choice.options[choiceIndex]) cards.push(wave.choice.options[choiceIndex]);
+  if (wave.choice && choiceIndex !== null && wave.choice.options[choiceIndex])
+    cards.push(wave.choice.options[choiceIndex]);
   for (const card of cards) {
     const key = `${card.section}:${card.cardId}`;
     next.set(key, (next.get(key) ?? 0) + card.quantity);
@@ -435,14 +621,29 @@ export function simulateWaves(
   initial: ReadonlyMap<string, number>,
   ctx: WaveContext,
   options: { maxWaves?: number; preference?: (cardId: number) => number } = {},
-): { waves: Wave[]; deck: Map<string, number>; stopped: 'complete' | 'no-match' | 'no-candidates' | 'max-waves' } {
-  let state: WaveState = { userBySection: initial, rejected: new Set(), preference: options.preference };
+): {
+  waves: Wave[];
+  deck: Map<string, number>;
+  stopped: 'complete' | 'no-match' | 'no-candidates' | 'max-waves';
+} {
+  let state: WaveState = {
+    userBySection: initial,
+    rejected: new Set(),
+    preference: options.preference,
+  };
   const waves: Wave[] = [];
   for (let i = 0; i < (options.maxWaves ?? 30); i++) {
     const result = nextWave(state, ctx);
     if (result.done) return { waves, deck: new Map(state.userBySection), stopped: result.reason };
     waves.push(result.wave);
-    state = { ...state, userBySection: applyWave(state, result.wave, result.wave.choice ? result.wave.choice.recommended : null) };
+    state = {
+      ...state,
+      userBySection: applyWave(
+        state,
+        result.wave,
+        result.wave.choice ? result.wave.choice.recommended : null,
+      ),
+    };
   }
   return { waves, deck: new Map(state.userBySection), stopped: 'max-waves' };
 }

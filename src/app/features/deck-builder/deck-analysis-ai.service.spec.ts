@@ -10,8 +10,24 @@ const deckCards = [
 ];
 
 const candidatePool: GateCardFacts[] = [
-  { id: 3, name: 'Mezuki', archetype: null, setcodes: [], type: 'Effect Monster', isExtraDeck: false, banTcg: null },
-  { id: 4, name: 'Unrelated Card', archetype: null, setcodes: [], type: 'Spell Card', isExtraDeck: false, banTcg: null },
+  {
+    id: 3,
+    name: 'Mezuki',
+    archetype: null,
+    setcodes: [],
+    type: 'Effect Monster',
+    isExtraDeck: false,
+    banTcg: null,
+  },
+  {
+    id: 4,
+    name: 'Unrelated Card',
+    archetype: null,
+    setcodes: [],
+    type: 'Spell Card',
+    isExtraDeck: false,
+    banTcg: null,
+  },
 ];
 
 describe('parseAndValidateAnalysis', () => {
@@ -36,21 +52,30 @@ describe('parseAndValidateAnalysis', () => {
     expect(result[0].id).toBe('gyRecursion');
     expect(result[0].cardsInDeck).toEqual([{ cardId: 1, name: 'Zombie Master' }]);
     expect(result[0].suggestions).toEqual([
-      { cardId: 3, name: 'Mezuki', imageUrlSmall: jasmine.any(String), reason: 'revives Zombies too' },
+      {
+        cardId: 3,
+        name: 'Mezuki',
+        imageUrlSmall: jasmine.any(String),
+        reason: 'revives Zombies too',
+      },
     ]);
   });
 
   it('returns an empty array for unparsable responses instead of throwing', () => {
     expect(parseAndValidateAnalysis('not json', deckCards, candidatePool)).toEqual([]);
     expect(parseAndValidateAnalysis('{}', deckCards, candidatePool)).toEqual([]);
-    expect(parseAndValidateAnalysis('{"categories": "nope"}', deckCards, candidatePool)).toEqual([]);
+    expect(parseAndValidateAnalysis('{"categories": "nope"}', deckCards, candidatePool)).toEqual(
+      [],
+    );
   });
 });
 
 describe('DeckAnalysisAiService', () => {
   it('returns [] without calling Gemini when the deck has no cards', (done) => {
     const gemini = jasmine.createSpyObj<GeminiCoachService>('GeminiCoachService', ['ask$']);
-    TestBed.configureTestingModule({ providers: [{ provide: GeminiCoachService, useValue: gemini }] });
+    TestBed.configureTestingModule({
+      providers: [{ provide: GeminiCoachService, useValue: gemini }],
+    });
     const service = TestBed.inject(DeckAnalysisAiService);
 
     service.analyze$([], candidatePool, 'en').subscribe((result) => {
@@ -63,7 +88,9 @@ describe('DeckAnalysisAiService', () => {
   it('falls back to [] (never throws) when Gemini errors', (done) => {
     const gemini = jasmine.createSpyObj<GeminiCoachService>('GeminiCoachService', ['ask$']);
     gemini.ask$.and.returnValue(throwError(() => new Error('replay.gemini.error.quota')));
-    TestBed.configureTestingModule({ providers: [{ provide: GeminiCoachService, useValue: gemini }] });
+    TestBed.configureTestingModule({
+      providers: [{ provide: GeminiCoachService, useValue: gemini }],
+    });
     const service = TestBed.inject(DeckAnalysisAiService);
 
     service.analyze$(deckCards, candidatePool, 'en').subscribe((result) => {

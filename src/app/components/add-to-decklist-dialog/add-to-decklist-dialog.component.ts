@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal, viewChild, afterNextRender } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+  afterNextRender,
+} from '@angular/core';
 import { deckInitial } from '../../shared/utils/deck-display.utils';
 import { FormsModule } from '@angular/forms';
 import { BanlistStatus } from '../../models/ygo-format.model';
@@ -12,8 +24,7 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-add-to-decklist-dialog',
   standalone: true,
-  imports: [FormsModule,
-    TranslatePipe],
+  imports: [FormsModule, TranslatePipe],
   template: `
     <dialog #dialogEl class="modal modal-open w-full max-w-md p-0 border-0 bg-transparent shadow-none">
       <div class="modal-box max-w-md p-0 overflow-hidden duel-modal" (click)="$event.stopPropagation()">
@@ -207,7 +218,11 @@ export class AddToDecklistDialogComponent {
   );
   readonly remaining = computed(() =>
     this.selectedDeckId()
-      ? this.decklistStore.remainingCopies(this.selectedDeckId(), this.payload().id, this.banlistStatus())
+      ? this.decklistStore.remainingCopies(
+          this.selectedDeckId(),
+          this.payload().id,
+          this.banlistStatus(),
+        )
       : 0,
   );
 

@@ -13,15 +13,20 @@ describe('CardPreviewService', () => {
   const card = { id: 1, name: 'First card', desc: 'A readable effect.' };
   beforeEach(() => {
     api = { getCardById$: jasmine.createSpy('getCardById$') };
-    TestBed.configureTestingModule({ providers: [
-      { provide: I18nService, useValue: { lang: signal('it'), translate: (key: string) => key } },
-      { provide: YgoApiService, useValue: api },
-    ] });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: I18nService, useValue: { lang: signal('it'), translate: (key: string) => key } },
+        { provide: YgoApiService, useValue: api },
+      ],
+    });
     preview = TestBed.inject(CardPreviewService);
     owner = document.createElement('button');
     document.body.appendChild(owner);
   });
-  afterEach(() => { preview.close(); owner.remove(); });
+  afterEach(() => {
+    preview.close();
+    owner.remove();
+  });
 
   it('does not fetch or show anything when a hover is abandoned', fakeAsync(() => {
     preview.show(owner, { id: 1, name: 'First' });

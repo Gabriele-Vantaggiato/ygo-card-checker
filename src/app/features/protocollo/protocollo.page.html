@@ -1,0 +1,826 @@
+<main class="protocollo" [class.playing]="!!arena() && tab() === 'arena'">
+  <header class="panel intro">
+    <div>
+      <p class="eyebrow">YGOCC / HAT 2014</p>
+      <h1>Protocollo Studio</h1>
+      <p>
+        {{
+          t(
+            'Studia, allena e gioca qualsiasi mazzo HAT, senza cambiare applicazione.',
+            'Study, train and play any HAT deck without switching apps.'
+          )
+        }}
+      </p>
+    </div>
+    <a class="btn btn-sm btn-outline" routerLink="/adaptive-lab" [queryParams]="transfer()"
+      >Adaptive Deck Lab</a
+    >
+  </header>
+  <nav class="tabs-grid" aria-label="Protocollo">
+    <button class="btn" [class.btn-primary]="tab() === 'study'" (click)="tab.set('study')">
+      {{ t('01 · Studio', '01 · Study') }}
+    </button>
+    <button class="btn" [class.btn-primary]="tab() === 'arena'" (click)="tab.set('arena')">
+      {{ t('02 · Arena', '02 · Arena') }}
+    </button>
+    <button class="btn" [class.btn-primary]="tab() === 'academy'" (click)="tab.set('academy')">
+      {{ t('03 · Accademia', '03 · Academy') }}
+    </button>
+    <a class="btn" routerLink="/protocollo/replay">04 · Replay</a>
+  </nav>
+  @if (error()) {
+    <p role="alert" class="alert alert-error">{{ error() }}</p>
+  }
+  @if (loading()) {
+    <p role="status">
+      {{ t('Caricamento catalogo HAT e Accademia…', 'Loading HAT catalog and Academy…') }}
+    </p>
+  } @else {
+    @if (tab() !== 'academy' && !arena()) {
+      <section class="panel">
+        <div class="section-title">
+          <h2>{{ name() }}</h2>
+          <span class="badge"
+            >{{ deck().main.length }} / {{ deck().extra.length }} / {{ deck().side.length }}</span
+          >
+        </div>
+        <div class="controls">
+          <label
+            >{{ t('I miei mazzi', 'My decks')
+            }}<select
+              class="select select-sm"
+              [ngModel]="choice()"
+              (ngModelChange)="useSaved($event)"
+            >
+              <option value="">—</option>
+              @for (d of store.decklists(); track d.id) {
+                <option [value]="d.id">{{ d.name }}</option>
+              }
+            </select></label
+          >
+          <button class="btn btn-sm" (click)="useOriginal()">Protocollo64 V1</button>
+          <label
+            >YDKE<input
+              class="input input-sm"
+              [ngModel]="input()"
+              (ngModelChange)="input.set($event)"
+              aria-label="YDKE"
+          /></label>
+          <button class="btn btn-sm" (click)="importDeck()">{{ t('Importa', 'Import') }}</button>
+        </div>
+        @if (listErrors().length) {
+          <p class="muted">
+            {{ t('Lista non valida HAT', 'Invalid HAT deck') }}: {{ listErrors().join(', ') }}
+          </p>
+        }
+      </section>
+    }
+    @if (tab() === 'study') {
+      <section class="panel">
+        <div class="section-title">
+          <h2>{{ t('Piano di gioco', 'Game plan') }}</h2>
+          <a class="btn btn-sm" routerLink="/intent" [queryParams]="transfer()">Intent</a>
+        </div>
+        <p class="muted">
+          {{
+            t(
+              'Seleziona le carte chiave. Il campionamento misura la presenza di marker, non garantisce una combo legale.',
+              'Select key cards. Sampling measures marker presence, not a guaranteed legal combo.'
+            )
+          }}
+        </p>
+        <div class="cards-grid">
+          @for (row of rows(); track row.id) {
+            <button
+              class="pick"
+              [class.active]="markers().includes(row.id)"
+              [cardPreview]="preview(row.id)"
+              (click)="toggleMarker(row.id)"
+            >
+              <img [src]="art(row.id)" [alt]="cardName(row.id)" loading="lazy" /><b
+                >×{{ row.count }}</b
+              ><small>{{ cardName(row.id) }}</small>
+            </button>
+          }
+        </div>
+        <button class="btn btn-primary" [disabled]="listErrors().length > 0" (click)="analyze()">
+          {{ t('Analizza 1.500 mani', 'Analyze 1,500 hands') }}
+        </button>
+        @if (report(); as r) {
+          <div class="metrics">
+            <div>
+              <small>{{ t('Marker assenti', 'No marker') }}</small
+              ><strong>{{ pct(r.risks.noMarker) }}</strong>
+            </div>
+            <div>
+              <small>{{ t('Avvii distinti ≥2', 'Distinct markers ≥2') }}</small
+              ><strong>{{ pct(r.risks.diversifiedNames) }}</strong>
+            </div>
+            <div>
+              <small>{{ t('Recupero alla pescata', 'Next draw recovery') }}</small
+              ><strong>{{ pct(r.risks.recoveryNextDraw) }}</strong>
+            </div>
+            <div>
+              <small>{{ t('Accesso obiettivo stimato', 'Estimated goal access') }}</small
+              ><strong>{{ pct(r.access) }}</strong>
+            </div>
+          </div>
+          <h3>{{ t('Mani senza marker: allenale', 'Hands without markers: train them') }}</h3>
+          @for (hand of r.report.withoutMarker.slice(0, 4); track $index) {
+            <div class="hand-example">
+              <div>
+                @for (id of hand.cards; track $index) {
+                  <img
+                    [src]="art(id)"
+                    [alt]="cardName(id)"
+                    [cardPreview]="preview(id)"
+                    loading="lazy"
+                  />
+                }
+              </div>
+              <button class="btn btn-sm" [disabled]="!!arena()" (click)="train(hand.cards)">
+                {{ t('Allena in arena', 'Train in arena') }}
+              </button>
+            </div>
+          }
+          @if (r.routes.length) {
+            <h3>{{ t('Linee supportate', 'Supported routes') }}</h3>
+            @for (route of r.routes; track $index) {
+              <p>
+                {{ route.spell }} → {{ route.bridges.join(' · ') }}<br /><small>{{
+                  t(route.description, route.english)
+                }}</small>
+              </p>
+            }
+          }
+          <a class="btn btn-outline" routerLink="/adaptive-lab" [queryParams]="transfer()">{{
+            t('Migliora e confronta in Adaptive', 'Evolve and compare in Adaptive')
+          }}</a>
+        }
+      </section>
+    }
+    @if (tab() === 'arena') {
+      @if (!arena()) {
+        <section class="panel">
+          <div class="section-title">
+            <h2>EDOPro Arena</h2>
+            <span class="badge" [class.badge-success]="local() === 'ready'">{{
+              local() === 'ready'
+                ? t('Motore connesso', 'Engine connected')
+                : t('Motore locale', 'Local engine')
+            }}</span>
+          </div>
+          <div class="controls">
+            <label
+              >{{ t('Avversario', 'Opponent')
+              }}<select
+                class="select select-sm"
+                [ngModel]="opponentId()"
+                (ngModelChange)="opponentId.set($event)"
+              >
+                @for (d of opponents(); track d.id) {
+                  <option [value]="d.id">{{ d.archetype || d.name }}</option>
+                }
+              </select></label
+            >
+            <label
+              >{{ t('Posizione', 'Seat')
+              }}<select
+                class="select select-sm"
+                [ngModel]="seat()"
+                (ngModelChange)="setSeat(+$event)"
+              >
+                <option [ngValue]="0">{{ t('Primo · 6 carte', 'First · 6 cards') }}</option>
+                <option [ngValue]="1">{{ t('Secondo · 5 carte', 'Second · 5 cards') }}</option>
+              </select></label
+            >
+            <label
+              >Seed<input
+                class="input input-sm"
+                type="number"
+                min="0"
+                max="4294967295"
+                [ngModel]="seed()"
+                (ngModelChange)="seed.set($event)"
+            /></label>
+            <label
+              >{{ t('Strategia suggerimenti', 'Hint strategy')
+              }}<select
+                class="select select-sm"
+                [ngModel]="cpu()"
+                (ngModelChange)="cpu.set($event)"
+              >
+                <option value="hat-v1">HAT v1 · experimental</option>
+                <option value="rogue-goat">Rogue baseline</option>
+              </select></label
+            >
+          </div>
+          <details open>
+            <summary>
+              {{ t('Componi una mano (opzionale)', 'Compose an opening (optional)') }} ·
+              {{ opening().length }}/{{ openingCount() }}
+            </summary>
+            <div class="hand-example">
+              <div>
+                @for (id of opening(); track $index) {
+                  <button (click)="removeOpening($index)" [attr.aria-label]="cardName(id)">
+                    <img [src]="art(id)" [alt]="cardName(id)" />
+                  </button>
+                }
+              </div>
+              <button class="btn btn-sm" (click)="opening.set([])">
+                {{ t('Casuale', 'Random') }}
+              </button>
+            </div>
+            <div class="cards-grid">
+              @for (row of rows(); track row.id) {
+                <button
+                  class="pick"
+                  [cardPreview]="preview(row.id)"
+                  [disabled]="
+                    opening().length >= openingCount() || countOpening(row.id) >= row.count
+                  "
+                  (click)="addOpening(row.id)"
+                >
+                  <img [src]="art(row.id)" [alt]="cardName(row.id)" loading="lazy" /><b
+                    >{{ countOpening(row.id) }}/{{ row.count }}</b
+                  ><small>{{ cardName(row.id) }}</small>
+                </button>
+              }
+            </div>
+          </details>
+          <div class="controls">
+            <button class="btn btn-sm btn-outline" (click)="checkBridge()">
+              {{ t('Controlla motore', 'Check engine') }}</button
+            ><button
+              class="btn btn-primary"
+              [disabled]="busy() || listErrors().length > 0 || !openingValid() || !opponent()"
+              (click)="startArena()"
+            >
+              {{ t('Inizia duello', 'Start duel') }}
+            </button>
+          </div>
+          <p class="muted">
+            {{
+              t(
+                'Il motore locale EDOPro è la fonte delle mosse legali. Script contemporanei, HAT sperimentale. Nessuna azione della tua partita viene applicata senza una tua scelta.',
+                'The local EDOPro core supplies legal moves. Contemporary scripts, experimental HAT. No action on your turn is applied without your choice.'
+              )
+            }}
+          </p>
+        </section>
+      } @else if (arena(); as a) {
+        <section #arenaPanel class="panel arena">
+          <div class="section-title">
+            <div>
+              <h2>T{{ a.turn }} · {{ phase(a.phase) }}</h2>
+              <p>{{ name() }} vs {{ opponent()?.archetype || opponent()?.name }}</p>
+            </div>
+            <span class="badge">{{ a.decisions }} {{ t('decisioni', 'decisions') }}</span
+            ><button class="btn btn-sm" [disabled]="busy()" (click)="closeArena()">
+              {{ t('Termina', 'End duel') }}
+            </button>
+          </div>
+          <div class="duel-layout">
+            <div class="field">
+              <div class="lifeline">
+                <strong>{{ a.lp[1 - a.seat] }} LP</strong
+                ><span
+                  >{{ a.enemy.handCount }} {{ t('carte in mano', 'cards in hand') }} · Deck
+                  {{ a.enemy.deckCount }}</span
+                >
+              </div>
+              <div class="zones enemy">
+                @for (c of a.enemy.spells.slice(0, 5); track $index) {
+                  <button
+                    type="button"
+                    class="zone-button"
+                    [class.zone-target]="isPlace(addr(1 - a.seat, 'SZONE', $index))"
+                    [class.zone-focused]="isFocused(addr(1 - a.seat, 'SZONE', $index))"
+                    [class.zone-material]="isMaterial(addr(1 - a.seat, 'SZONE', $index))"
+                    [attr.data-arena-drop]="addrKey(addr(1 - a.seat, 'SZONE', $index))"
+                    [arenaSource]="addr(1 - a.seat, 'SZONE', $index)"
+                    [arenaCanDrag]="false"
+                    (arenaPick)="pickCard($event)"
+                    (arenaDrop)="dropCard($event.source, $event.destination)"
+                    (arenaDrag)="dragging.set($event)"
+                    [attr.aria-label]="
+                      c ? cardName(c.code) : t('Zona', 'Zone') + ' ' + ($index + 1)
+                    "
+                    [disabled]="busy()"
+                  >
+                    <app-protocollo-card
+                      [card]="c"
+                      [preview]="preview(c?.code)"
+                      [stats]="false"
+                      label="S/T"
+                    />
+                  </button>
+                }
+              </div>
+              <div class="zones enemy">
+                @for (c of a.enemy.monsters.slice(0, 5); track $index) {
+                  <button
+                    type="button"
+                    class="zone-button"
+                    [class.zone-target]="isPlace(addr(1 - a.seat, 'MZONE', $index))"
+                    [class.zone-focused]="isFocused(addr(1 - a.seat, 'MZONE', $index))"
+                    [class.zone-material]="isMaterial(addr(1 - a.seat, 'MZONE', $index))"
+                    [attr.data-arena-drop]="addrKey(addr(1 - a.seat, 'MZONE', $index))"
+                    [arenaSource]="addr(1 - a.seat, 'MZONE', $index)"
+                    [arenaCanDrag]="false"
+                    (arenaPick)="pickCard($event)"
+                    (arenaDrop)="dropCard($event.source, $event.destination)"
+                    (arenaDrag)="dragging.set($event)"
+                    [attr.aria-label]="
+                      c ? cardName(c.code) : t('Zona', 'Zone') + ' ' + ($index + 1)
+                    "
+                    [disabled]="busy()"
+                  >
+                    <app-protocollo-card
+                      [card]="c"
+                      [preview]="preview(c?.code)"
+                      [stats]="true"
+                      label="M"
+                    />
+                  </button>
+                }
+              </div>
+              <div class="phase">
+                {{ phase(a.phase) }} ·
+                {{
+                  a.player === a.seat
+                    ? t('Tuo turno', 'Your turn')
+                    : t('Turno avversario', 'Opponent turn')
+                }}
+              </div>
+              <div class="zones">
+                @for (c of a.own.monsters.slice(0, 5); track $index) {
+                  <button
+                    type="button"
+                    class="zone-button"
+                    [class.zone-target]="isPlace(addr(a.seat, 'MZONE', $index))"
+                    [class.zone-focused]="isFocused(addr(a.seat, 'MZONE', $index))"
+                    [class.zone-material]="isMaterial(addr(a.seat, 'MZONE', $index))"
+                    [attr.data-arena-drop]="addrKey(addr(a.seat, 'MZONE', $index))"
+                    [arenaSource]="addr(a.seat, 'MZONE', $index)"
+                    [arenaCanDrag]="!!c"
+                    (arenaPick)="pickCard($event)"
+                    (arenaDrop)="dropCard($event.source, $event.destination)"
+                    (arenaDrag)="dragging.set($event)"
+                    [attr.aria-label]="
+                      c ? cardName(c.code) : t('Zona', 'Zone') + ' ' + ($index + 1)
+                    "
+                    [disabled]="busy()"
+                  >
+                    <app-protocollo-card
+                      [card]="c"
+                      [preview]="preview(c?.code)"
+                      [stats]="true"
+                      label="M"
+                    />
+                  </button>
+                }
+              </div>
+              <div class="zones">
+                @for (c of a.own.spells.slice(0, 5); track $index) {
+                  <button
+                    type="button"
+                    class="zone-button"
+                    [class.zone-target]="isPlace(addr(a.seat, 'SZONE', $index))"
+                    [class.zone-focused]="isFocused(addr(a.seat, 'SZONE', $index))"
+                    [class.zone-material]="isMaterial(addr(a.seat, 'SZONE', $index))"
+                    [attr.data-arena-drop]="addrKey(addr(a.seat, 'SZONE', $index))"
+                    [arenaSource]="addr(a.seat, 'SZONE', $index)"
+                    [arenaCanDrag]="!!c"
+                    (arenaPick)="pickCard($event)"
+                    (arenaDrop)="dropCard($event.source, $event.destination)"
+                    (arenaDrag)="dragging.set($event)"
+                    [attr.aria-label]="
+                      c ? cardName(c.code) : t('Zona', 'Zone') + ' ' + ($index + 1)
+                    "
+                    [disabled]="busy()"
+                  >
+                    <app-protocollo-card
+                      [card]="c"
+                      [preview]="preview(c?.code)"
+                      [stats]="false"
+                      label="S/T"
+                    />
+                  </button>
+                }
+              </div>
+              <div class="lifeline">
+                <strong>{{ a.lp[a.seat] }} LP</strong
+                ><span>Deck {{ a.own.deckCount }} · Extra {{ a.own.extraCount }}</span>
+              </div>
+              <div class="arena-hand">
+                @for (c of a.own.hand; track $index) {
+                  <button
+                    type="button"
+                    [cardPreview]="preview(c.code)"
+                    [arenaSource]="addr(a.seat, 'HAND', c.sequence)"
+                    [arenaCanDrag]="true"
+                    (arenaPick)="pickCard($event)"
+                    (arenaDrop)="dropCard($event.source, $event.destination)"
+                    (arenaDrag)="dragging.set($event)"
+                    [class.zone-focused]="isFocused(addr(a.seat, 'HAND', c.sequence))"
+                    [class.zone-material]="isMaterial(addr(a.seat, 'HAND', c.sequence))"
+                    [disabled]="busy()"
+                    [attr.aria-label]="cardName(c.code)"
+                  >
+                    @if (c.code) {
+                      <img draggable="false" [src]="art(c.code)" [alt]="cardName(c.code)" />
+                    }
+                  </button>
+                }
+              </div>
+              <details>
+                <summary>
+                  GY · {{ a.own.grave.length }} / {{ a.enemy.grave.length }} ·
+                  {{ t('Bandite', 'Banished') }} {{ a.own.banished.length }} /
+                  {{ a.enemy.banished.length }} · Extra {{ a.own.extraCount }}
+                </summary>
+                @for (group of reserveGroups(a); track group.label) {
+                  <h4>{{ group.label }}</h4>
+                  <div class="arena-reserve">
+                    @for (c of group.cards; track $index) {
+                      <button
+                        class="reserve-card"
+                        [cardPreview]="preview(c.code)"
+                        [arenaSource]="addr(a.seat, group.zone, c.sequence)"
+                        [arenaCanDrag]="true"
+                        (arenaPick)="pickCard($event)"
+                        (arenaDrop)="dropCard($event.source, $event.destination)"
+                        (arenaDrag)="dragging.set($event)"
+                        [class.zone-focused]="isFocused(addr(a.seat, group.zone, c.sequence))"
+                        [class.zone-material]="isMaterial(addr(a.seat, group.zone, c.sequence))"
+                        [disabled]="busy()"
+                        [attr.aria-label]="cardName(c.code)"
+                      >
+                        @if (c.code) {
+                          <img draggable="false" [src]="art(c.code)" [alt]="cardName(c.code)" />
+                        }
+                      </button>
+                    }
+                  </div>
+                }
+                <h4>{{ t('Cimitero avversario', 'Opponent GY') }}</h4>
+                <div class="arena-reserve">
+                  @for (c of a.enemy.grave; track $index) {
+                    <button
+                      class="reserve-card"
+                      [cardPreview]="preview(c.code)"
+                      [arenaSource]="addr(1 - a.seat, 'GRAVE', c.sequence)"
+                      (arenaPick)="pickCard($event)"
+                      [class.zone-material]="isMaterial(addr(1 - a.seat, 'GRAVE', c.sequence))"
+                      [disabled]="busy()"
+                    >
+                      @if (c.code) {
+                        <img [src]="art(c.code)" [alt]="cardName(c.code)" />
+                      }
+                    </button>
+                  }
+                </div>
+              </details>
+            </div>
+            <aside class="decision">
+              @if (a.finished) {
+                <h3>
+                  {{
+                    a.finished.player === a.seat
+                      ? t('Vittoria', 'Victory')
+                      : a.finished.player === 2
+                        ? t('Pareggio', 'Draw')
+                        : t('Sconfitta', 'Defeat')
+                  }}
+                </h3>
+              } @else if (a.capped) {
+                <h3>{{ t('Limite di sicurezza raggiunto', 'Safety limit reached') }}</h3>
+              } @else if (a.prompt; as p) {
+                <h3>{{ t('Prossima mossa', 'Next move') }}</h3>
+                <small
+                  >{{ p.type }}
+                  @if (p.requiredCount) {
+                    · {{ p.selectedCount }}/{{ p.requiredCount }}
+                  }
+                </small>
+                @if (focused(); as f) {
+                  <div class="context-bar">
+                    <strong>{{ cardName(focusedCard()?.code) }}</strong
+                    ><button class="btn btn-xs" (click)="clearFocus()">
+                      {{ t('Tutte le mosse', 'All actions') }}
+                    </button>
+                    @if (desiredPlace()) {
+                      <small>{{
+                        t(
+                          'Scegli come giocare la carta nella zona selezionata.',
+                          'Choose how to play the card into the selected zone.'
+                        )
+                      }}</small>
+                    }
+                  </div>
+                }
+                @for (o of focusedOptions(); track o.id) {
+                  <button
+                    class="btn btn-sm option"
+                    [disabled]="busy()"
+                    [cardPreview]="preview(o.code)"
+                    (click)="action('option', o.id, actionLabel(o))"
+                  >
+                    @if ((o.action === 'select' || o.action === 'unselect') && o.code) {
+                      <img class="choice-art" [src]="art(o.code)" [alt]="cardName(o.code)" />
+                    }
+                    {{ actionLabel(o) }}
+                  </button>
+                }
+                @if (p.selection.length) {
+                  <p>
+                    {{ t('Seleziona', 'Select') }} {{ p.min }}–{{ p.max }} {{ t('carte', 'cards') }}
+                  </p>
+                  <div class="choice-grid">
+                    @for (o of p.selection; track o.id) {
+                      <button
+                        class="btn btn-sm"
+                        [class.btn-primary]="selected().includes(o.id)"
+                        [disabled]="busy()"
+                        [cardPreview]="preview(o.code)"
+                        (click)="toggleSelection(o.id, p.max)"
+                      >
+                        {{ o.label }}
+                      </button>
+                    }
+                  </div>
+                  <button
+                    class="btn btn-primary"
+                    [disabled]="busy() || selected().length < p.min || selected().length > p.max"
+                    (click)="action('select')"
+                  >
+                    {{ t('Conferma selezione', 'Confirm selection') }}
+                  </button>
+                }
+                @if (!p.options.length && !p.selection.length) {
+                  <p class="muted">
+                    {{
+                      t(
+                        'Prompt avanzato. Puoi chiedere al motore una risposta legale da confermare.',
+                        'Advanced prompt. Request a legal engine response to confirm.'
+                      )
+                    }}
+                  </p>
+                }
+                <button class="btn btn-outline" [disabled]="busy()" (click)="action('hint')">
+                  ✧ {{ t('Suggerimento', 'Hint') }}
+                </button>
+                @if (hint(); as h) {
+                  <div class="hint">
+                    <small>{{ h.basis }}</small>
+                    <p>{{ h.label }}</p>
+                    <button
+                      class="btn btn-primary btn-sm"
+                      [disabled]="busy()"
+                      (click)="action('apply-hint')"
+                    >
+                      {{ t('Applica suggerimento', 'Apply hint') }}
+                    </button>
+                  </div>
+                }
+              }
+              <details>
+                <summary>
+                  Time Lab ·
+                  {{ alternative() ? t('Variante', 'Branch') : t('Originale', 'Original') }}
+                </summary>
+                <label
+                  >{{ t('Decisioni da riprodurre', 'Decisions to replay')
+                  }}<input
+                    class="input input-sm"
+                    type="number"
+                    min="0"
+                    [max]="logs().length"
+                    [ngModel]="branchFrom()"
+                    (ngModelChange)="branchFrom.set($event)"
+                /></label>
+                <button
+                  class="btn btn-sm"
+                  [disabled]="
+                    busy() ||
+                    hasBranch() ||
+                    branchFrom() < 0 ||
+                    branchFrom() > logs().length ||
+                    branchFrom() > 200
+                  "
+                  (click)="forkArena()"
+                >
+                  {{ t('Crea ramo verificato', 'Fork verified branch') }}
+                </button>
+                <button
+                  class="btn btn-sm"
+                  [disabled]="busy() || !hasBranch()"
+                  (click)="switchBranch()"
+                >
+                  {{ t('Cambia ramo', 'Switch branch') }}
+                </button>
+                <p class="muted">
+                  {{
+                    t(
+                      'Riproduce fino a 200 decisioni con lo stesso seed e verifica ogni stato. Originale intatto.',
+                      'Replays up to 200 decisions with the same seed and verifies every state. Original retained.'
+                    )
+                  }}
+                </p>
+              </details>
+              <details>
+                <summary>{{ t('Registro mosse', 'Move log') }} · {{ logs().length }}</summary>
+                @for (log of logs(); track $index) {
+                  <p class="muted">{{ log }}</p>
+                }
+              </details>
+            </aside>
+          </div>
+        </section>
+      }
+    }
+    @if (tab() === 'academy' && academy(); as ac) {
+      <section class="panel">
+        <h2>{{ t('Accademia Protocollo64', 'Protocollo64 Academy') }}</h2>
+        <div class="metrics">
+          <div>
+            <small>{{ t('Duelli simulati', 'Simulated duels') }}</small
+            ><strong>{{ ac.duels.toLocaleString() }}</strong>
+          </div>
+          <div>
+            <small>{{ t('Posizioni archiviate', 'Archived positions') }}</small
+            ><strong>{{ ac.positions.toLocaleString() }}</strong>
+          </div>
+          <div>
+            <small>{{ t('Esercizi disponibili', 'Available drills') }}</small
+            ><strong>{{ ac.drills.length }}</strong>
+          </div>
+        </div>
+        <p class="muted">
+          {{
+            t(
+              'Archivio storico simulato del mazzo Protocollo64, non partite di torneo. Le scelte registrate non sono automaticamente ottimali. Puoi allenare altri mazzi nella nuova arena.',
+              'Historical simulated Protocollo64 deck archive, not tournament games. Recorded choices are not automatically optimal. Train other decks in the new arena.'
+            )
+          }}
+        </p>
+        <div class="controls">
+          <label
+            >{{ t('Scenario', 'Scenario')
+            }}<select
+              class="select select-sm"
+              [ngModel]="drillKind()"
+              (ngModelChange)="changeKind($event)"
+            >
+              <option value="opening">{{ t('Apertura', 'Opening') }}</option>
+              <option value="chain">{{ t('Catena', 'Chain') }}</option>
+              <option value="recovery">{{ t('Ripartenza', 'Recovery') }}</option>
+              <option value="battle">Battle</option>
+            </select></label
+          ><label
+            >{{ t('Avversario', 'Opponent')
+            }}<select
+              class="select select-sm"
+              [ngModel]="drillOpponent()"
+              (ngModelChange)="changeOpponent(+$event)"
+            >
+              <option [ngValue]="-1">{{ t('Tutti', 'All') }}</option>
+              @for (o of ac.opponents; track $index) {
+                <option [ngValue]="$index">{{ o }}</option>
+              }
+            </select></label
+          ><button class="btn btn-primary" (click)="archiveDuel.set(null); nextDrill()">
+            {{ t('Nuovo esercizio', 'New drill') }}
+          </button>
+        </div>
+        @if (drill(); as d) {
+          <p>
+            {{ ac.opponents[d.op] }} · {{ t('Caso', 'Case') }}
+            {{ (drillIndex() % drillList().length) + 1 }} / {{ drillList().length }} · #{{
+              d.row + 1
+            }}
+          </p>
+          <button
+            class="btn btn-sm btn-outline"
+            [disabled]="!archiveReady() || busy()"
+            (click)="openArchive(d.row + 1)"
+          >
+            {{ t('Apri intero duello', 'Open full duel') }}
+          </button>
+        }
+        <div class="controls">
+          <label
+            >{{ t('Archivio completo: duello', 'Full archive: duel') }} #<input
+              class="input input-sm"
+              type="number"
+              min="1"
+              [max]="ac.duels"
+              [ngModel]="archiveRow()"
+              (ngModelChange)="archiveRow.set($event)" /></label
+          ><button
+            class="btn btn-sm"
+            [disabled]="!archiveReady() || busy()"
+            (click)="openArchive(archiveRow())"
+          >
+            {{ t('Esplora', 'Browse') }}</button
+          ><button class="btn btn-sm" (click)="checkBridge()">
+            {{ t('Controlla archivio locale', 'Check local archive') }}
+          </button>
+        </div>
+        @if (archiveDuel(); as duel) {
+          <div class="section-title">
+            <strong
+              >#{{ duel.row + 1 }} · {{ duel.opponent }} · {{ archivePosition() + 1 }}/{{
+                duel.positions.length
+              }}</strong
+            ><button
+              class="btn btn-sm"
+              (click)="moveArchive(-1)"
+              [disabled]="archivePosition() === 0"
+            >
+              ←</button
+            ><button
+              class="btn btn-sm"
+              (click)="moveArchive(1)"
+              [disabled]="archivePosition() + 1 >= duel.positions.length"
+            >
+              →</button
+            ><button class="btn btn-sm" (click)="archiveDuel.set(null); reveal.set(false)">
+              {{ t('Chiudi', 'Close') }}
+            </button>
+          </div>
+        }
+        @if (archiveScene() ?? drill(); as d) {
+          <h3>T{{ d.turn }} · {{ d.mode }} · {{ d.lp.join(' / ') }} LP</h3>
+          <h4>{{ t('Campo avversario', 'Opponent field') }}</h4>
+          <div class="archive-field">
+            @for (c of d.enemy; track $index) {
+              <div>
+                @if (c.name && archiveCard(c.name); as card) {
+                  <img [src]="art(card.id)" [alt]="card.name" [cardPreview]="preview(card.id)" />
+                } @else {
+                  <span>{{ c.name ?? t('Coperta', 'Hidden') }}</span>
+                }
+                <small>{{ c.attack ?? '–' }} / {{ c.defense ?? '–' }}</small>
+              </div>
+            }
+          </div>
+          <h4>{{ t('Tuo campo', 'Your field') }}</h4>
+          <div class="archive-field">
+            @for (c of d.own; track $index) {
+              <div>
+                @if (c.name && archiveCard(c.name); as card) {
+                  <img [src]="art(card.id)" [alt]="card.name" [cardPreview]="preview(card.id)" />
+                } @else {
+                  <span>{{ c.name }}</span>
+                }
+                <small>{{ c.attack ?? '–' }} / {{ c.defense ?? '–' }}</small>
+              </div>
+            }
+          </div>
+          <h4>{{ t('Tua mano', 'Your hand') }}</h4>
+          <div class="archive-field">
+            @for (name of d.hand; track $index) {
+              @if (archiveCard(name); as card) {
+                <img [src]="art(card.id)" [alt]="name" [cardPreview]="preview(card.id)" />
+              } @else {
+                <small>{{ name }}</small>
+              }
+            }
+          </div>
+          <details>
+            <summary>GY / S-T</summary>
+            <p>{{ d.grave.join(' · ') }}</p>
+            <p>{{ d.spells.join(' · ') }}</p>
+            <p>{{ t('Avversario', 'Opponent') }} GY: {{ d.enemyGrave.join(' · ') }}</p>
+          </details>
+          <button class="btn btn-primary" (click)="reveal.set(true)">
+            {{ t('Mostra scelta archiviata', 'Reveal recorded choice') }}
+          </button>
+          @if (reveal()) {
+            <div class="hint">
+              {{ d.answer }}
+              <p class="muted">
+                {{
+                  t(
+                    'Scelta storica del pilota, non risposta certificata.',
+                    'Recorded pilot choice, not a certified answer.'
+                  )
+                }}
+              </p>
+            </div>
+          }
+        }
+      </section>
+    }
+  }
+  @if (dragging(); as d) {
+    <div class="drag-ghost" [style.left.px]="d.x" [style.top.px]="d.y" aria-hidden="true">
+      @if (cardAt(d.source)?.code; as id) {
+        <img [src]="art(id)" alt="" />
+      }
+    </div>
+  }
+</main>

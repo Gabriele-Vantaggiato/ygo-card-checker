@@ -1,12 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import {
-  LegalityReason,
-  LegalityResult,
-  LegalityVerdict,
-  YgoCard,
-} from '../models/ygo-card.model';
+import { LegalityReason, LegalityResult, LegalityVerdict, YgoCard } from '../models/ygo-card.model';
 import { BanlistStatus, YgoFormat } from '../models/ygo-format.model';
 import { MECHANIC_LABEL, bannedMechanicFor } from '../utils/format-mechanics.utils';
 import { BanlistService } from './banlist.service';
@@ -20,15 +15,17 @@ export class LegalityService {
   }
 
   evaluateWithLocalBanlist$(card: YgoCard, format: YgoFormat): Observable<LegalityResult> {
-    return this.banlistService.loadBanlist$(format.banlistId!).pipe(
-      map((snapshot) =>
-        this.buildResult(
-          card,
-          format,
-          this.banlistService.getStatus(snapshot, card.id, card.name),
+    return this.banlistService
+      .loadBanlist$(format.banlistId!)
+      .pipe(
+        map((snapshot) =>
+          this.buildResult(
+            card,
+            format,
+            this.banlistService.getStatus(snapshot, card.id, card.name),
+          ),
         ),
-      ),
-    );
+      );
   }
 
   readBanlistFromCard(card: YgoCard, format: YgoFormat): BanlistStatus {
@@ -97,7 +94,10 @@ export class LegalityService {
     const mechanic = bannedMechanicFor(format.id, card.type);
     if (mechanic) {
       inPool = false;
-      reasons.push({ key: 'reason.mechanicNotInFormat', params: { mechanic: MECHANIC_LABEL[mechanic] } });
+      reasons.push({
+        key: 'reason.mechanicNotInFormat',
+        params: { mechanic: MECHANIC_LABEL[mechanic] },
+      });
     }
 
     reasons.push(this.banlistReason(banlistStatus));

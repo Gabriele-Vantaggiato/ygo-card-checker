@@ -3,14 +3,18 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { Observable, of } from 'rxjs';
 import { distinctUntilChanged, map } from 'rxjs/operators';
 import {
-  DecisionCandidate, DecisionResponse, DecisionScore, MAX_DECISION_CANDIDATES,
+  DecisionCandidate,
+  DecisionResponse,
+  DecisionScore,
+  MAX_DECISION_CANDIDATES,
   blendDecisionRanking,
 } from './card-decision.model';
 import { AiProviderPreferencesService } from '../ai-provider-preferences.service';
 
 export const DECISION_WORKER = new InjectionToken<() => Worker>('decision worker', {
   providedIn: 'root',
-  factory: () => () => new Worker(new URL('./card-decision.worker', import.meta.url), { type: 'module' }),
+  factory: () => () =>
+    new Worker(new URL('./card-decision.worker', import.meta.url), { type: 'module' }),
 });
 
 @Injectable({ providedIn: 'root' })
@@ -29,7 +33,9 @@ export class CardDecisionService {
   private readonly pending = new Map<number, (scores: unknown) => void>();
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor() { inject(DestroyRef).onDestroy(() => this.stop()); }
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stop());
+  }
 
   setPreferences(enabled: boolean, prompt: string): void {
     const next = { enabled, prompt: prompt.trim().slice(0, 500) };
@@ -39,7 +45,10 @@ export class CardDecisionService {
     } catch {
       // Private browsing/storage-disabled environments still support the feature per page.
     }
-    if (!enabled) { this.stop(); this.status.set('idle'); }
+    if (!enabled) {
+      this.stop();
+      this.status.set('idle');
+    }
   }
 
   private readPreferences(): { enabled: boolean; prompt: string } {
@@ -59,23 +68,41 @@ export class CardDecisionService {
   }
 
   rank$(query: string, candidates: readonly DecisionCandidate[]): Observable<DecisionScore[]> {
-    if ((this.aiPreferences.preferences().provider !== 'local' && !this.preferences().enabled) || !query.trim() || candidates.length < 2) return of([]);
-    const pool = candidates.slice(0, MAX_DECISION_CANDIDATES)
-      .map(c => ({ cardId: c.cardId, text: c.text.slice(0, 1200) }));
-    if (pool.some(c => !Number.isSafeInteger(c.cardId) || c.cardId <= 0 || !c.text.trim())) return of([]);
-    return new Observable<unknown>(subscriber => {
+    if (
+      (this.aiPreferences.preferences().provider !== 'local' && !this.preferences().enabled) ||
+      !query.trim() ||
+      candidates.length < 2
+    )
+      return of([]);
+    const pool = candidates
+      .slice(0, MAX_DECISION_CANDIDATES)
+      .map((c) => ({ cardId: c.cardId, text: c.text.slice(0, 1200) }));
+    if (pool.some((c) => !Number.isSafeInteger(c.cardId) || c.cardId <= 0 || !c.text.trim()))
+      return of([]);
+    return new Observable<unknown>((subscriber) => {
       const id = ++this.nextId;
       clearTimeout(this.idleTimer);
-      if (this.pending.size >= 2) { subscriber.next([]); subscriber.complete(); return; }
+      if (this.pending.size >= 2) {
+        subscriber.next([]);
+        subscriber.complete();
+        return;
+      }
       let timer: ReturnType<typeof setTimeout> | undefined;
       let finished = false;
-      this.pending.set(id, scores => { finished = true; subscriber.next(scores); subscriber.complete(); });
+      this.pending.set(id, (scores) => {
+        finished = true;
+        subscriber.next(scores);
+        subscriber.complete();
+      });
       try {
         if (!this.worker) {
           this.worker = this.createWorker();
           this.worker.onmessage = ({ data }: MessageEvent<DecisionResponse>) => {
             if (!this.pending.has(data.id)) return;
-            if (data.kind === 'loading') { this.status.set('loading'); return; }
+            if (data.kind === 'loading') {
+              this.status.set('loading');
+              return;
+            }
             this.pending.get(data.id)?.(data.kind === 'result' ? data.scores : []);
           };
           this.worker.onerror = () => this.stop();
@@ -83,23 +110,34 @@ export class CardDecisionService {
         }
         this.status.set('ranking');
         timer = setTimeout(() => this.stop(), 90_000);
-        this.worker.postMessage({ kind: 'rank', id, query: query.slice(0, 1800), candidates: pool });
-      } catch { this.stop(); }
+        this.worker.postMessage({
+          kind: 'rank',
+          id,
+          query: query.slice(0, 1800),
+          candidates: pool,
+        });
+      } catch {
+        this.stop();
+      }
       return () => {
         clearTimeout(timer);
         this.pending.delete(id);
         // A terminated worker is the only reliable way to cancel an ONNX computation.
         if (!finished) {
-          if (this.pending.size === 0) { this.stop(); this.status.set('idle'); }
-          else this.worker?.postMessage({ kind: 'cancel', id });
+          if (this.pending.size === 0) {
+            this.stop();
+            this.status.set('idle');
+          } else this.worker?.postMessage({ kind: 'cancel', id });
         }
         if (this.pending.size === 0) this.idleTimer = setTimeout(() => this.stop(), 60_000);
       };
-    }).pipe(map(raw => {
-      const ranked = blendDecisionRanking(pool, raw);
-      this.status.set(ranked.length ? 'ready' : 'fallback');
-      return ranked;
-    }));
+    }).pipe(
+      map((raw) => {
+        const ranked = blendDecisionRanking(pool, raw);
+        this.status.set(ranked.length ? 'ready' : 'fallback');
+        return ranked;
+      }),
+    );
   }
 
   private stop(): void {
@@ -108,7 +146,7 @@ export class CardDecisionService {
     this.worker = null;
     const callbacks = [...this.pending.values()];
     this.pending.clear();
-    callbacks.forEach(finish => finish([]));
+    callbacks.forEach((finish) => finish([]));
     clearTimeout(this.idleTimer);
   }
 }

@@ -1,8 +1,28 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnDestroy, OnInit, computed, effect, inject, output, signal, untracked, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { CardCondition, CollectionDraft, ScanCandidate, ScanDetection, ScanQueueEntry } from '../../../models/collection.model';
+import {
+  CardCondition,
+  CollectionDraft,
+  ScanCandidate,
+  ScanDetection,
+  ScanQueueEntry,
+} from '../../../models/collection.model';
 import { YgoCard } from '../../../models/ygo-card.model';
 import { CollectionPriceService } from '../../../services/collection-price.service';
 import { AiCardReaderService } from '../../../services/ai-card-reader.service';
@@ -238,7 +258,9 @@ export class CollectionScannerComponent implements OnInit, OnDestroy {
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
 
   protected readonly queue = signal<ScanQueueEntry[]>([]);
-  protected readonly queueCount = computed(() => this.queue().reduce((sum, entry) => sum + entry.quantity, 0));
+  protected readonly queueCount = computed(() =>
+    this.queue().reduce((sum, entry) => sum + entry.quantity, 0),
+  );
   protected readonly reviewOpen = signal(false);
   protected readonly saving = signal(false);
   private previousOverflow = '';
@@ -253,7 +275,9 @@ export class CollectionScannerComponent implements OnInit, OnDestroy {
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
   /** Set once a candidate was tapped: the strip stays hidden until the service clears its candidates. */
   private readonly stripDismissed = signal(false);
-  protected readonly strip = computed<ScanCandidate[]>(() => (this.stripDismissed() ? [] : this.scanner.lastCandidates().slice(0, MAX_STRIP)));
+  protected readonly strip = computed<ScanCandidate[]>(() =>
+    this.stripDismissed() ? [] : this.scanner.lastCandidates().slice(0, MAX_STRIP),
+  );
   protected readonly statusText = computed(() => {
     if (this.scanner.state() === 'starting') {
       return 'Avvio della fotocamera…';
@@ -279,7 +303,9 @@ export class CollectionScannerComponent implements OnInit, OnDestroy {
   protected readonly results = signal<YgoCard[]>([]);
 
   constructor() {
-    this.scanner.detections$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((detection) => this.onDetection(detection));
+    this.scanner.detections$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((detection) => this.onDetection(detection));
 
     // The <video> only exists in the camera view: start when it appears, stop when it goes away.
     let cameraOn = false;
@@ -478,11 +504,20 @@ export class CollectionScannerComponent implements OnInit, OnDestroy {
 
   private manualDetection(card: YgoCard): ScanDetection {
     const printings = card.card_sets ?? [];
-    return { card, printings, setCode: printings[0]?.set_code ?? `N/D-${card.id}`, language: 'EN', source: 'name', needsReview: true, alternatives: [] };
+    return {
+      card,
+      printings,
+      setCode: printings[0]?.set_code ?? `N/D-${card.id}`,
+      language: 'EN',
+      source: 'name',
+      needsReview: true,
+      alternatives: [],
+    };
   }
 
   private toEntry(card: YgoCard, detection: ScanDetection): ScanQueueEntry {
-    const printing = detection.printings.find((p) => p.set_code === detection.setCode) ?? detection.printings[0];
+    const printing =
+      detection.printings.find((p) => p.set_code === detection.setCode) ?? detection.printings[0];
     return {
       tempId: crypto.randomUUID(),
       passcode: card.id,
@@ -500,7 +535,11 @@ export class CollectionScannerComponent implements OnInit, OnDestroy {
   }
 
   protected patchEntry({ tempId, patch }: EntryPatch): void {
-    this.queue.update((queue) => queue.map((entry) => (entry.tempId === tempId ? { ...entry, ...patch, needsReview: false } : entry)));
+    this.queue.update((queue) =>
+      queue.map((entry) =>
+        entry.tempId === tempId ? { ...entry, ...patch, needsReview: false } : entry,
+      ),
+    );
   }
 
   protected removeEntry(tempId: string): void {
@@ -557,7 +596,9 @@ export class CollectionScannerComponent implements OnInit, OnDestroy {
       const count = this.queueCount();
       const drafts: CollectionDraft[] = this.queue().map((entry) => this.toDraft(entry));
       await this.collection.addMany(drafts);
-      this.toast.success(`${count} ${count === 1 ? 'carta aggiunta' : 'carte aggiunte'} alla collezione`);
+      this.toast.success(
+        `${count} ${count === 1 ? 'carta aggiunta' : 'carte aggiunte'} alla collezione`,
+      );
       this.queue.set([]);
       this.close();
     } catch {

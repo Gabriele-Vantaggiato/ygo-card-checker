@@ -7,14 +7,22 @@ export interface CardSearchFilters {
   def?: string;
   archetype?: string;
 }
-export const SEARCH_FILTER_KEYS = ['type','race','attribute','level','atk','def','archetype'] as const;
+export const SEARCH_FILTER_KEYS = [
+  'type',
+  'race',
+  'attribute',
+  'level',
+  'atk',
+  'def',
+  'archetype',
+] as const;
 export function normalizeSearchFilters(filters: CardSearchFilters): CardSearchFilters {
   const result: CardSearchFilters = {};
   for (const key of SEARCH_FILTER_KEYS) {
-    const value=filters[key]?.trim();
+    const value = filters[key]?.trim();
     if (!value) continue;
-    if (['level','atk','def'].includes(key) && !/^\d+$/.test(value)) continue;
-    result[key]=value;
+    if (['level', 'atk', 'def'].includes(key) && !/^\d+$/.test(value)) continue;
+    result[key] = value;
   }
   return result;
 }
@@ -40,7 +48,9 @@ const ADVANCED_RANGE_PAIRS = [
   ['defMin', 'defMax'],
 ] as const;
 
-export function normalizeAdvancedSearchFilters(filters: AdvancedCardSearchFilters): AdvancedCardSearchFilters {
+export function normalizeAdvancedSearchFilters(
+  filters: AdvancedCardSearchFilters,
+): AdvancedCardSearchFilters {
   const result: AdvancedCardSearchFilters = {};
   for (const key of ADVANCED_STRING_KEYS) {
     const value = filters[key]?.trim();
@@ -64,7 +74,9 @@ export function hasActiveAdvancedFilters(filters: AdvancedCardSearchFilters): bo
   return Object.keys(normalizeAdvancedSearchFilters(filters)).length > 0;
 }
 
-export function readAdvancedSearchParams(params: { get(name: string): string | null }): AdvancedCardSearchFilters {
+export function readAdvancedSearchParams(params: {
+  get(name: string): string | null;
+}): AdvancedCardSearchFilters {
   const filters: AdvancedCardSearchFilters = {};
   for (const key of ADVANCED_STRING_KEYS) {
     const value = params.get(key)?.trim();

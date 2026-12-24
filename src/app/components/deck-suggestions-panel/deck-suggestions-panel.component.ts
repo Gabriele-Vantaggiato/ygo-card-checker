@@ -38,14 +38,18 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
         [class.max-h-72]="compact()"
       >
         @if (!available()) {
-          <p class="text-sm text-base-content/60 text-center py-4">{{ 'knowledge.unavailable' | translate }}</p>
+          <p class="text-sm text-base-content/60 text-center py-4">
+            {{ 'knowledge.unavailable' | translate }}
+          </p>
         } @else if (loading()) {
           <div class="flex flex-col items-center gap-2 py-6 text-base-content/60">
             <span class="loading loading-spinner loading-sm text-primary"></span>
             <p class="text-sm">{{ 'decklist.suggestions.loading' | translate }}</p>
           </div>
         } @else if (groups().length === 0) {
-          <p class="text-sm text-base-content/60 text-center py-4">{{ 'decklist.suggestions.empty' | translate }}</p>
+          <p class="text-sm text-base-content/60 text-center py-4">
+            {{ 'decklist.suggestions.empty' | translate }}
+          </p>
         } @else {
           @if (sourceCount() > 0 && compact()) {
             <p class="text-[11px] text-base-content/50">
@@ -55,8 +59,10 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
           <div class="space-y-3">
             @for (group of groups(); track group.relation) {
               <div class="space-y-1.5">
-                <h4 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/55 flex items-center gap-2">
-                  {{ (group.labelKey) | translate }}
+                <h4
+                  class="text-[11px] font-semibold uppercase tracking-wide text-base-content/55 flex items-center gap-2"
+                >
+                  {{ group.labelKey | translate }}
                   <span class="badge badge-ghost badge-xs">{{ group.suggestions.length }}</span>
                 </h4>
                 <ul class="space-y-1">
@@ -65,7 +71,11 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
                       <button
                         type="button"
                         class="w-full flex items-center gap-2 p-1.5 rounded-lg border border-transparent hover:border-primary/25 hover:bg-primary/5 text-left transition-colors"
-                        [cardPreview]="{ id: item.cardId, name: item.name, imageUrlSmall: item.imageSmall }"
+                        [cardPreview]="{
+                          id: item.cardId,
+                          name: item.name,
+                          imageUrlSmall: item.imageSmall,
+                        }"
                         (click)="cardSelected.emit(item)"
                       >
                         <img
@@ -77,7 +87,7 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
                         <div class="flex-1 min-w-0">
                           <p class="text-xs sm:text-sm font-medium truncate">{{ item.name }}</p>
                           <p class="text-[10px] text-base-content/55 truncate">
-                            {{ (item.reasonKey) | translate: item.reasonParams }}
+                            {{ item.reasonKey | translate: item.reasonParams }}
                           </p>
                         </div>
                         <span class="badge badge-primary badge-xs shrink-0 tabular-nums">

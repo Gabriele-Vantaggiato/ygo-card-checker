@@ -54,9 +54,9 @@ export class I18nService {
   }
 
   private loadDictionary$(lang: Lang): Observable<Record<string, string>> {
-    return this.http.get<Record<string, string>>(`/assets/i18n/${lang}.json`).pipe(
-      tap((data) => this.dictionaries.set(lang, data)),
-    );
+    return this.http
+      .get<Record<string, string>>(`/assets/i18n/${lang}.json`)
+      .pipe(tap((data) => this.dictionaries.set(lang, data)));
   }
 
   private readStoredLang(): Lang {

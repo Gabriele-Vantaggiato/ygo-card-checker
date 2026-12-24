@@ -37,7 +37,10 @@ export interface StoredGeminiSecret {
 }
 
 /** Passphrase-encrypted API key blob for localStorage (not secure against XSS / same-machine attackers with the passphrase). */
-export async function encryptApiKey(apiKey: string, passphrase: string): Promise<StoredGeminiSecret> {
+export async function encryptApiKey(
+  apiKey: string,
+  passphrase: string,
+): Promise<StoredGeminiSecret> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await deriveAesKey(passphrase, salt);

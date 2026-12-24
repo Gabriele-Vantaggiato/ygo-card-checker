@@ -1,7 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openDatabase, REPO_ROOT } from './database';
-import type { CardCostFlags, CardOutcome, CardRestrictions, CardRole, CardTrigger } from './semantic-model';
+import type {
+  CardCostFlags,
+  CardOutcome,
+  CardRestrictions,
+  CardRole,
+  CardTrigger,
+} from './semantic-model';
 
 const EXPORT_PATH = join(REPO_ROOT, 'src', 'assets', 'data', 'card-knowledge', 'semantic.json');
 

@@ -83,14 +83,32 @@ export class CardComboService {
     const engine = knowledgeIndex ? this.indexService.engineFor(knowledgeIndex) : null;
     const script = this.effectScripts.getScript(card.id);
     const candidates = engine?.candidates(card.id, script) ?? [];
-    const scriptLines: ComboLine[] = candidates.filter(hit => (hit.action.qty ?? 1) === 1).map(hit => {
-      const target = engine!.catalog.get(hit.targetId)!;
-      return { status: 'candidate', id: `script:${card.id}:${hit.stepId}:${hit.action.op}:${hit.targetId}`, steps: [
-        { role: 'source', cardId: card.id, name: card.name, reasonKey: 'combo.step.source', imageSmall: card.card_images?.[0]?.image_url_small ?? '' },
-        { role: 'target', cardId: target.id, name: target.name, reasonKey: 'combo.reason.scriptTarget',
-          reasonParams: { name: target.name, when: hit.stepId }, imageSmall: target.imageSmall },
-      ] };
-    });
+    const scriptLines: ComboLine[] = candidates
+      .filter((hit) => (hit.action.qty ?? 1) === 1)
+      .map((hit) => {
+        const target = engine!.catalog.get(hit.targetId)!;
+        return {
+          status: 'candidate',
+          id: `script:${card.id}:${hit.stepId}:${hit.action.op}:${hit.targetId}`,
+          steps: [
+            {
+              role: 'source',
+              cardId: card.id,
+              name: card.name,
+              reasonKey: 'combo.step.source',
+              imageSmall: card.card_images?.[0]?.image_url_small ?? '',
+            },
+            {
+              role: 'target',
+              cardId: target.id,
+              name: target.name,
+              reasonKey: 'combo.reason.scriptTarget',
+              reasonParams: { name: target.name, when: hit.stepId },
+              imageSmall: target.imageSmall,
+            },
+          ],
+        };
+      });
     const partners = [...entry.enablers, ...entry.targets];
     const comboIds = new Set(partners.map((partner) => partner.id));
     const excludeIds = new Set<number>([card.id, ...comboIds]);
@@ -99,12 +117,27 @@ export class CardComboService {
       switchMap((synergyCandidates) => {
         const allStubs = [
           card,
-          ...candidates.map(hit => this.relatedToYgoCard({ ...engine!.catalog.get(hit.targetId)!, relation: 'search_target', score: hit.score })),
-          ...entry.lines.flatMap(line => line.steps).map(step => {
-            const member = engine?.catalog.get(step.cardId);
-            return this.toYgoCard({ id: step.cardId, name: step.name, imageSmall: step.imageSmall, role: 'summon_target', score: 1,
-              tcgDate: member?.tcgDate, banTcg: member?.banTcg });
-          }),
+          ...candidates.map((hit) =>
+            this.relatedToYgoCard({
+              ...engine!.catalog.get(hit.targetId)!,
+              relation: 'search_target',
+              score: hit.score,
+            }),
+          ),
+          ...entry.lines
+            .flatMap((line) => line.steps)
+            .map((step) => {
+              const member = engine?.catalog.get(step.cardId);
+              return this.toYgoCard({
+                id: step.cardId,
+                name: step.name,
+                imageSmall: step.imageSmall,
+                role: 'summon_target',
+                score: 1,
+                tcgDate: member?.tcgDate,
+                banTcg: member?.banTcg,
+              });
+            }),
           ...partners.map((partner) => this.toYgoCard(partner)),
           ...synergyCandidates.map((related) => this.relatedToYgoCard(related)),
         ];
@@ -117,7 +150,9 @@ export class CardComboService {
           map((legality) => {
             const playable = new Set(
               [...legality.entries()]
-                .filter(([, verdict]) => verdict.verdict === 'legal' || verdict.verdict === 'restricted')
+                .filter(
+                  ([, verdict]) => verdict.verdict === 'legal' || verdict.verdict === 'restricted',
+                )
                 .map(([id]) => id),
             );
 
@@ -139,12 +174,30 @@ export class CardComboService {
 
             // Validate the complete line. Never remove a required step to make it look playable.
             const lines = [...entry.lines, ...scriptLines]
-              .filter(line => line.steps.length > 1 && line.steps.every(step => playable.has(step.cardId)))
-              .filter(line => line.steps.some(step => step.role === 'target'))
-              .sort((a, b) => this.lineScore(b, profile, entries) - this.lineScore(a, profile, entries));
+              .filter(
+                (line) =>
+                  line.steps.length > 1 && line.steps.every((step) => playable.has(step.cardId)),
+              )
+              .filter((line) => line.steps.some((step) => step.role === 'target'))
+              .sort(
+                (a, b) => this.lineScore(b, profile, entries) - this.lineScore(a, profile, entries),
+              );
 
-            const uniqueLines = [...new Map(lines.map(line => [line.steps.map(step => `${step.role}:${step.cardId}`).join('|'), line])).values()];
-            const result = this.toResult(entry, enablers, targets, synergies, uniqueLines.slice(0, 8).map(line => ({ ...line, status: 'candidate' })));
+            const uniqueLines = [
+              ...new Map(
+                lines.map((line) => [
+                  line.steps.map((step) => `${step.role}:${step.cardId}`).join('|'),
+                  line,
+                ]),
+              ).values(),
+            ];
+            const result = this.toResult(
+              entry,
+              enablers,
+              targets,
+              synergies,
+              uniqueLines.slice(0, 8).map((line) => ({ ...line, status: 'candidate' })),
+            );
             return result;
           }),
         );
@@ -152,10 +205,7 @@ export class CardComboService {
     );
   }
 
-  private attachScript(
-    card: YgoCard,
-    result: ComboResult,
-  ): ComboResult {
+  private attachScript(card: YgoCard, result: ComboResult): ComboResult {
     const script = this.effectScripts.getScript(card.id);
     if (!script) {
       return result;
@@ -189,9 +239,7 @@ export class CardComboService {
         id: step.id,
         when: step.when,
         summary: step.actions
-          .map((action) =>
-            [action.op, action.filter, action.note].filter(Boolean).join(' · '),
-          )
+          .map((action) => [action.op, action.filter, action.note].filter(Boolean).join(' · '))
           .join('; '),
       })),
     };
@@ -217,7 +265,12 @@ export class CardComboService {
       imageSmall: related.imageSmall,
       reasonKey,
     };
-    const strategyScore = scoreForCompletion(suggestion, entries[String(related.id)], profile, 'main');
+    const strategyScore = scoreForCompletion(
+      suggestion,
+      entries[String(related.id)],
+      profile,
+      'main',
+    );
 
     return {
       id: related.id,
@@ -339,7 +392,12 @@ export class CardComboService {
       imageSmall: partner.imageSmall,
       reasonKey: PARTNER_REASON_KEYS[partner.role],
     };
-    const strategyScore = scoreForCompletion(suggestion, entries[String(partner.id)], profile, 'main');
+    const strategyScore = scoreForCompletion(
+      suggestion,
+      entries[String(partner.id)],
+      profile,
+      'main',
+    );
 
     return {
       id: partner.id,

@@ -1,4 +1,4 @@
-const get = id => document.getElementById(id);
+const get = (id) => document.getElementById(id);
 const storageKey = 'ygocc.deck-workspace.v1';
 const request = get('request');
 const deck = get('source-deck');
@@ -13,7 +13,9 @@ function element(tag, value) {
 }
 
 const renderers = {
-  notice() { return element('div'); },
+  notice() {
+    return element('div');
+  },
   cards(block) {
     const content = element('div');
     for (const group of block.groups) {
@@ -25,19 +27,27 @@ const renderers = {
         const image = element('img');
         image.loading = 'lazy';
         image.alt = '';
-        image.addEventListener('error', () => { image.hidden = true; });
+        image.addEventListener('error', () => {
+          image.hidden = true;
+        });
         image.src = `/card-images/${card.id}.jpg`;
-        tile.append(image, element('strong', card.quantity ? `${card.quantity}× ${card.name}` : card.name));
+        tile.append(
+          image,
+          element('strong', card.quantity ? `${card.quantity}× ${card.name}` : card.name),
+        );
         if (card.partner) tile.append(element('small', `Trovata con ${card.partner}`));
         grid.append(tile);
       }
-      content.append(group.cards.length ? grid : element('p', 'Nessuna corrispondenza nell’indice locale.'));
+      content.append(
+        group.cards.length ? grid : element('p', 'Nessuna corrispondenza nell’indice locale.'),
+      );
     }
     return content;
   },
   metrics(block) {
     const list = element('dl');
-    for (const {label, value} of block.items) list.append(element('dt', label), element('dd', value));
+    for (const { label, value } of block.items)
+      list.append(element('dt', label), element('dd', value));
     return list;
   },
   table(block) {
@@ -54,11 +64,11 @@ const renderers = {
       for (const value of row) entry.insertCell().textContent = value;
     }
     return table;
-  }
+  },
 };
 
 function render(view) {
-  const blocks = view.blocks.map(block => {
+  const blocks = view.blocks.map((block) => {
     const section = element('section');
     section.className = 'view-block';
     section.dataset.slot = block.slot ?? '';
@@ -75,21 +85,29 @@ function render(view) {
 }
 
 async function json(url, body) {
-  const response = await fetch(url, body && {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
+  const response = await fetch(
+    url,
+    body && {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+  );
   const result = await response.json();
   if (!response.ok) throw Error(result.error);
   return result;
 }
 
-get('workspace-form').addEventListener('submit', async event => {
+get('workspace-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   submit.disabled = true;
   get('error').textContent = '';
-  const input = { intent: request.value, deck: deck.value, starters: starters.value, hand: Number(hand.value) };
+  const input = {
+    intent: request.value,
+    deck: deck.value,
+    starters: starters.value,
+    hand: Number(hand.value),
+  };
   try {
     const view = await json('/api/workspace', input);
     render(view);
@@ -111,10 +129,15 @@ try {
   deck.value = status.sample;
   starters.value = status.sampleStarters;
   deck.addEventListener('input', () => {
-    if (deck.value !== status.sample && starters.value === status.sampleStarters) starters.value = '';
+    if (deck.value !== status.sample && starters.value === status.sampleStarters)
+      starters.value = '';
   });
   request.placeholder = status.dashboardPrompt;
-  for (const [id, prompt] of [['dashboard', status.dashboardPrompt], ['example', status.examplePrompt], ['variation', status.editPrompt]]) {
+  for (const [id, prompt] of [
+    ['dashboard', status.dashboardPrompt],
+    ['example', status.examplePrompt],
+    ['variation', status.editPrompt],
+  ]) {
     const button = get(id);
     button.disabled = false;
     button.onclick = () => {
@@ -130,7 +153,8 @@ try {
       render(saved.view);
       deck.value = saved.input.deck;
       request.value = saved.input.intent;
-      starters.value = saved.input.starters ?? (deck.value === status.sample ? status.sampleStarters : '');
+      starters.value =
+        saved.input.starters ?? (deck.value === status.sample ? status.sampleStarters : '');
       hand.value = saved.input.hand ?? 5;
       get('save-status').textContent = 'Pagina ripristinata.';
     }
@@ -152,12 +176,13 @@ if (Recognition) {
     try {
       recognition.start();
       dictate.disabled = true;
-      voiceStatus.textContent = 'In ascolto. La dettatura può usare il servizio vocale del browser.';
+      voiceStatus.textContent =
+        'In ascolto. La dettatura può usare il servizio vocale del browser.';
     } catch {
       voiceStatus.textContent = 'Microfono non disponibile. Puoi scrivere il prompt.';
     }
   };
-  recognition.onresult = event => {
+  recognition.onresult = (event) => {
     request.value = event.results[0][0].transcript;
     voiceStatus.textContent = 'Prompt trascritto. Puoi correggerlo e riprovare.';
     if (!submit.disabled) get('workspace-form').requestSubmit();
@@ -166,7 +191,9 @@ if (Recognition) {
   recognition.onerror = () => {
     voiceStatus.textContent = 'Dettatura non riuscita. Controlla il microfono o scrivi il prompt.';
   };
-  recognition.onend = () => { dictate.disabled = false; };
+  recognition.onend = () => {
+    dictate.disabled = false;
+  };
 } else {
   voiceStatus.textContent = 'Dettatura del browser non disponibile. Puoi usare il prompt scritto.';
 }

@@ -1,4 +1,8 @@
-import { CardKnowledgeEntry, CardKnowledgeIndex, CardKnowledgeRosterMember } from '../models/card-knowledge.model';
+import {
+  CardKnowledgeEntry,
+  CardKnowledgeIndex,
+  CardKnowledgeRosterMember,
+} from '../models/card-knowledge.model';
 import { CompletionScoringProfile } from './completion-prompt.utils';
 import { retrieveDatasetSynergies } from './synergy-retrieval.utils';
 
@@ -60,9 +64,17 @@ describe('retrieveDatasetSynergies — mentions_photon/mentions_galaxy false pos
       ],
     ]);
 
-    const results = retrieveDatasetSynergies(1, sourceEntry, index, profile(), new Set([1]), roster, {
-      minScore: 0.1,
-    });
+    const results = retrieveDatasetSynergies(
+      1,
+      sourceEntry,
+      index,
+      profile(),
+      new Set([1]),
+      roster,
+      {
+        minScore: 0.1,
+      },
+    );
 
     expect(results.some((r) => r.id === 2)).toBeFalse();
   });

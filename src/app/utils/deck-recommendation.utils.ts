@@ -1,12 +1,20 @@
 import { CardKnowledgeRosterMember } from '../models/card-knowledge.model';
 import { CardRestrictions, CardRole, SemanticCardProfile } from '../models/semantic-card.model';
-import { GetSuggestionsOptions, RecommendedCard, SynergyIndex } from '../models/deck-recommendation.model';
+import {
+  GetSuggestionsOptions,
+  RecommendedCard,
+  SynergyIndex,
+} from '../models/deck-recommendation.model';
 
 const DEFAULT_LIMIT = 20;
 
 /** Deckbuilding rule-of-thumb soft caps used to steer role balancing (Pillar 5). */
 const ROLE_SOFT_CAP: Partial<Record<CardRole, number>> = { starter: 9 };
-const ROLE_SOFT_MIN: Partial<Record<CardRole, number>> = { handtrap: 6, extender: 6, boardbreaker: 3 };
+const ROLE_SOFT_MIN: Partial<Record<CardRole, number>> = {
+  handtrap: 6,
+  extender: 6,
+  boardbreaker: 3,
+};
 const ROLE_OVER_CAP_MULTIPLIER = 0.6;
 const ROLE_UNDER_MIN_MULTIPLIER = 1.3;
 
@@ -36,7 +44,9 @@ export function violatesRestrictions(
   restrictions: CardRestrictions,
 ): boolean {
   if (restrictions.restrictsSummonToAttribute && candidate.attribute) {
-    if (candidate.attribute.toUpperCase() !== restrictions.restrictsSummonToAttribute.toUpperCase()) {
+    if (
+      candidate.attribute.toUpperCase() !== restrictions.restrictsSummonToAttribute.toUpperCase()
+    ) {
       return true;
     }
   }
@@ -46,7 +56,9 @@ export function violatesRestrictions(
     }
   }
   if (restrictions.restrictsSummonToArchetype && candidate.archetype) {
-    if (candidate.archetype.toLowerCase() !== restrictions.restrictsSummonToArchetype.toLowerCase()) {
+    if (
+      candidate.archetype.toLowerCase() !== restrictions.restrictsSummonToArchetype.toLowerCase()
+    ) {
       return true;
     }
   }
@@ -68,7 +80,10 @@ export function countRoles(
 }
 
 /** Boosts under-represented roles (handtraps/extenders) and deprioritizes over-capped ones (starters). */
-export function computeRoleBoost(roles: CardRole[], deckRoleCounts: ReadonlyMap<CardRole, number>): number {
+export function computeRoleBoost(
+  roles: CardRole[],
+  deckRoleCounts: ReadonlyMap<CardRole, number>,
+): number {
   let boost = 1;
   for (const role of roles) {
     const count = deckRoleCounts.get(role) ?? 0;
@@ -103,7 +118,10 @@ export function getSuggestions(
       if (deckCardIdsWithQuantity.has(partner.cardId) || excludeCardIds.has(partner.cardId)) {
         continue;
       }
-      scoreByCandidate.set(partner.cardId, (scoreByCandidate.get(partner.cardId) ?? 0) + partner.deckCount);
+      scoreByCandidate.set(
+        partner.cardId,
+        (scoreByCandidate.get(partner.cardId) ?? 0) + partner.deckCount,
+      );
     }
   }
 

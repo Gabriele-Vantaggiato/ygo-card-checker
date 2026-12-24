@@ -40,10 +40,14 @@ import { CardDecisionOptionsComponent } from '../card-decision-options/card-deci
         } @else {
           @if (displayTags().length > 0) {
             <div class="space-y-1">
-              <span class="text-xs text-base-content/50">{{ 'knowledge.mechanics' | translate }}</span>
+              <span class="text-xs text-base-content/50">{{
+                'knowledge.mechanics' | translate
+              }}</span>
               <div class="flex flex-wrap gap-1">
                 @for (tag of displayTags(); track tag.id) {
-                  <span class="badge badge-secondary badge-sm badge-outline">{{ (tag.labelKey) | translate }}</span>
+                  <span class="badge badge-secondary badge-sm badge-outline">{{
+                    tag.labelKey | translate
+                  }}</span>
                 }
               </div>
             </div>
@@ -62,7 +66,9 @@ import { CardDecisionOptionsComponent } from '../card-decision-options/card-deci
 
           @if (mentions().length > 0) {
             <div class="space-y-1">
-              <span class="text-xs text-base-content/50">{{ 'knowledge.mentions' | translate }}</span>
+              <span class="text-xs text-base-content/50">{{
+                'knowledge.mentions' | translate
+              }}</span>
               <div class="flex flex-wrap gap-1">
                 @for (label of mentions(); track label) {
                   <span class="badge badge-accent badge-sm badge-outline">{{ label }}</span>
@@ -73,7 +79,9 @@ import { CardDecisionOptionsComponent } from '../card-decision-options/card-deci
 
           @if (effects().length > 0) {
             <div class="space-y-1">
-              <span class="text-xs text-base-content/50">{{ 'knowledge.effects' | translate }}</span>
+              <span class="text-xs text-base-content/50">{{
+                'knowledge.effects' | translate
+              }}</span>
               <div class="flex flex-wrap gap-1">
                 @for (effect of effects(); track effect.kind) {
                   <span class="badge badge-info badge-sm badge-outline">
@@ -91,8 +99,11 @@ import { CardDecisionOptionsComponent } from '../card-decision-options/card-deci
               @for (group of groups(); track group.relation) {
                 <div class="space-y-2">
                   <h4 class="text-sm font-semibold text-base-content/80">
-                    {{ (group.labelKey) | translate }}
-                    <span class="badge badge-ghost badge-sm min-w-[1.5rem] px-2 tabular-nums ml-1">{{ group.suggestions.length }}</span>
+                    {{ group.labelKey | translate }}
+                    <span
+                      class="badge badge-ghost badge-sm min-w-[1.5rem] px-2 tabular-nums ml-1"
+                      >{{ group.suggestions.length }}</span
+                    >
                   </h4>
                   <ul class="space-y-2">
                     @for (item of group.suggestions; track item.cardId) {
@@ -100,20 +111,34 @@ import { CardDecisionOptionsComponent } from '../card-decision-options/card-deci
                         <button
                           type="button"
                           class="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-base-200/80 text-left transition-colors"
-                          [cardPreview]="{ id: item.cardId, name: item.name, imageUrlSmall: item.imageSmall }"
+                          [cardPreview]="{
+                            id: item.cardId,
+                            name: item.name,
+                            imageUrlSmall: item.imageSmall,
+                          }"
                           (click)="cardSelected.emit(item.cardId)"
                         >
-                          <img [src]="item.imageSmall" [alt]="" class="w-9 h-12 object-cover rounded shrink-0" loading="lazy" />
+                          <img
+                            [src]="item.imageSmall"
+                            [alt]=""
+                            class="w-9 h-12 object-cover rounded shrink-0"
+                            loading="lazy"
+                          />
                           <div class="flex-1 min-w-0">
                             <p class="text-sm font-medium truncate">{{ item.name }}</p>
                             <p class="text-[11px] text-base-content/60 truncate">
-                              {{ (item.reasonKey) | translate: item.reasonParams }}
+                              {{ item.reasonKey | translate: item.reasonParams }}
                             </p>
                           </div>
-                          <span class="badge badge-sm badge-ghost shrink-0 px-2.5 max-w-[9rem] truncate font-medium">{{ relationLabel(item.relation) }}</span>
+                          <span
+                            class="badge badge-sm badge-ghost shrink-0 px-2.5 max-w-[9rem] truncate font-medium"
+                            >{{ relationLabel(item.relation) }}</span
+                          >
                           @if (item.maxCopies !== undefined && item.maxCopies < 3) {
                             <span class="badge badge-xs shrink-0 badge-warning">
-                              {{ 'knowledge.maxCopies' | translate: { count: '' + item.maxCopies } }}
+                              {{
+                                'knowledge.maxCopies' | translate: { count: '' + item.maxCopies }
+                              }}
                             </span>
                           }
                         </button>

@@ -9,9 +9,15 @@ import {
 
 async function main(): Promise<void> {
   const db = openDatabase();
-  const cards = db.prepare('SELECT id, name FROM cards').all() as Array<{ id: number; name: string }>;
+  const cards = db.prepare('SELECT id, name FROM cards').all() as Array<{
+    id: number;
+    name: string;
+  }>;
   const idByName = new Map(cards.map((card) => [card.name.toLowerCase(), card.id]));
-  const engineRows = db.prepare('SELECT id, key FROM combo_engines').all() as Array<{ id: number; key: string }>;
+  const engineRows = db.prepare('SELECT id, key FROM combo_engines').all() as Array<{
+    id: number;
+    key: string;
+  }>;
   const engineIdByKey = new Map(engineRows.map((row) => [row.key, row.id]));
 
   console.log(`Building ${FLOW_SEEDS.length} combo flows...`);
@@ -24,10 +30,17 @@ async function main(): Promise<void> {
     for (const seed of FLOW_SEEDS) {
       const engineId = seed.engineKey ? (engineIdByKey.get(seed.engineKey) ?? null) : null;
       if (seed.engineKey && engineId === null) {
-        console.warn(`  [${seed.key}] engine not found: "${seed.engineKey}" — run npm run db:combo-engines first`);
+        console.warn(
+          `  [${seed.key}] engine not found: "${seed.engineKey}" — run npm run db:combo-engines first`,
+        );
       }
 
-      const flowId = upsertComboFlow(db, { key: seed.key, title: seed.title, engineId, steps: seed.steps });
+      const flowId = upsertComboFlow(db, {
+        key: seed.key,
+        title: seed.title,
+        engineId,
+        steps: seed.steps,
+      });
 
       for (const cardName of seed.keyCardNames ?? []) {
         const cardId = idByName.get(cardName.toLowerCase());

@@ -18,7 +18,9 @@ export class CardEmbeddingService {
   private readonly pending = new Map<number, Pending>();
   private tail: Promise<unknown> = Promise.resolve();
 
-  constructor() { inject(DestroyRef).onDestroy(() => this.dispose()); }
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.dispose());
+  }
 
   load(): Promise<void> {
     if (this.state() === 'ready') return Promise.resolve();
@@ -28,10 +30,12 @@ export class CardEmbeddingService {
     this.loadPromise = new Promise<void>((resolve, reject) => {
       this.loadSettle = { resolve, reject };
       try {
-        const worker = new Worker(new URL('./card-embedding.worker', import.meta.url), { type: 'module' });
+        const worker = new Worker(new URL('./card-embedding.worker', import.meta.url), {
+          type: 'module',
+        });
         this.worker = worker;
         worker.onmessage = ({ data }: MessageEvent<EmbeddingResponse>) => this.onMessage(data);
-        worker.onerror = e => this.fail(new Error(e.message || 'embedding worker error'));
+        worker.onerror = (e) => this.fail(new Error(e.message || 'embedding worker error'));
         worker.onmessageerror = () => this.fail(new Error('embedding worker message error'));
         worker.postMessage({ type: 'load' } satisfies EmbeddingRequest);
       } catch (e) {
@@ -46,16 +50,24 @@ export class CardEmbeddingService {
    * transferred to the worker (zero-copy) when the request is posted: callers must not reuse them.
    */
   embed(frame: RgbaImage, art: RgbaImage): Promise<{ full: Float32Array; art: Float32Array }> {
-    if (this.state() !== 'ready' || !this.worker) return Promise.reject(new Error('embedding model not ready'));
+    if (this.state() !== 'ready' || !this.worker)
+      return Promise.reject(new Error('embedding model not ready'));
     const invalid = invalidImage('frame', frame) ?? invalidImage('art', art);
     if (invalid) return Promise.reject(new Error(invalid));
-    const run = () => new Promise<{ full: Float32Array; art: Float32Array }>((resolve, reject) => {
-      const worker = this.worker;
-      if (!worker) { reject(new Error('embedding worker disposed')); return; }
-      const id = ++this.nextId;
-      this.pending.set(id, { resolve, reject });
-      worker.postMessage({ type: 'embed', id, full: frame, art } satisfies EmbeddingRequest, transferList(frame, art));
-    });
+    const run = () =>
+      new Promise<{ full: Float32Array; art: Float32Array }>((resolve, reject) => {
+        const worker = this.worker;
+        if (!worker) {
+          reject(new Error('embedding worker disposed'));
+          return;
+        }
+        const id = ++this.nextId;
+        this.pending.set(id, { resolve, reject });
+        worker.postMessage(
+          { type: 'embed', id, full: frame, art } satisfies EmbeddingRequest,
+          transferList(frame, art),
+        );
+      });
     const result = this.tail.then(run, run);
     this.tail = result.catch(() => undefined);
     return result;

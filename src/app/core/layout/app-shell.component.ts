@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
 import { LanguageToggleComponent } from '../../components/language-toggle/language-toggle.component';
 import { FormatSelectorComponent } from '../../components/format-selector/format-selector.component';
 import { DialogHostComponent } from '../../components/dialog-host/dialog-host.component';
@@ -7,6 +9,7 @@ import { ToastHostComponent } from '../../components/toast-host/toast-host.compo
 import { AuthButtonComponent } from '../../components/auth-button/auth-button.component';
 import { I18nService } from '../../services/i18n.service';
 import { FormatStore } from '../stores/format.store';
+import { SiteThemeService } from './site-theme.service';
 
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { BackToTopComponent } from '../../shared/ui/back-to-top/back-to-top.component';
@@ -19,18 +22,17 @@ interface ShellNavItem {
   icon: NavIconName;
   exact?: boolean;
   isNew?: boolean;
+  isFlagship?: boolean;
 }
 
 const SIDEBAR_EXPANDED_KEY = 'ygo.sidebar.expanded';
 
 const SHELL_NAV: readonly ShellNavItem[] = [
+  { path: '/adaptive-lab', labelKey: 'Adaptive Lab', icon: 'combo', isFlagship: true },
+  { path: '/protocollo', labelKey: 'Protocollo', icon: 'flow', isNew: true },
   { path: '/decklist', labelKey: 'nav.decklist', icon: 'decklist' },
   { path: '/intent', labelKey: 'Intent Lab', icon: 'flow', isNew: true },
   { path: '/search', labelKey: 'nav.search', icon: 'search', exact: true },
-  { path: '/overlay', labelKey: 'nav.overlay', icon: 'overlay' },
-  { path: '/replay', labelKey: 'nav.replay', icon: 'replay' },
-  { path: '/combo', labelKey: 'nav.combo', icon: 'combo' },
-  { path: '/flow', labelKey: 'nav.flow', icon: 'flow' },
 ];
 
 @Component({
@@ -79,16 +81,36 @@ const SHELL_NAV: readonly ShellNavItem[] = [
                 [routerLinkActiveOptions]="item.exact ? { exact: true } : { exact: false }"
                 ariaCurrentWhenActive="page"
                 class="app-sidebar-link relative"
-                [attr.title]="sidebarExpanded() ? null : (item.labelKey | translate) + (item.isNew ? (isItalian() ? ' · Novità' : ' · New') : '')"
+                [class.app-nav-flagship]="item.isFlagship"
+                [attr.title]="
+                  sidebarExpanded()
+                    ? null
+                    : (item.labelKey | translate) +
+                      (item.isNew ? (isItalian() ? ' · Novità' : ' · New') : '')
+                "
               >
                 <span class="app-sidebar-link-icon"><app-nav-icon [name]="item.icon" /></span>
                 @if (sidebarExpanded()) {
                   <span class="app-sidebar-link-label">{{ item.labelKey | translate }}</span>
-                  @if (item.isNew) {
-                    <span class="rounded-full border border-amber-400/50 bg-amber-400/10 px-1.5 text-[9px] font-semibold text-amber-200">{{ isItalian() ? 'Novità' : 'New' }}</span>
+                  @if (item.isFlagship) {
+                    <span
+                      class="app-nav-flagship-label"
+                      [attr.title]="isItalian() ? 'Laboratorio principale' : 'Flagship lab'"
+                      >TOP</span
+                    >
+                  } @else if (item.isNew) {
+                    <span
+                      class="rounded-full border border-amber-400/50 bg-amber-400/10 px-1.5 text-[9px] font-semibold text-amber-200"
+                      >{{ isItalian() ? 'Novità' : 'New' }}</span
+                    >
                   }
+                } @else if (item.isFlagship) {
+                  <span class="app-nav-flagship-dot" aria-hidden="true"></span>
                 } @else if (item.isNew) {
-                  <span class="absolute end-1 top-1 size-2 rounded-full bg-amber-300" aria-hidden="true"></span>
+                  <span
+                    class="absolute end-1 top-1 size-2 rounded-full bg-amber-300"
+                    aria-hidden="true"
+                  ></span>
                 }
               </a>
             }
@@ -128,15 +150,33 @@ const SHELL_NAV: readonly ShellNavItem[] = [
         </aside>
 
         <div class="app-shell-content">
-          <header class="navbar studio-navbar">
-            <div class="flex-1 min-w-0 lg:flex-none">
-              <a routerLink="/" class="app-brand whitespace-nowrap lg:hidden">
-                <span class="brand-seal" aria-hidden="true">✦</span>
-                <span>{{ 'app.titleShort' | translate }}</span>
-              </a>
-            </div>
+          <header class="navbar studio-navbar" [class.lab-navbar]="isAdaptiveLab()">
+            @if (isAdaptiveLab()) {
+              <div class="flex-1 min-w-0 flex items-center gap-3">
+                <h1
+                  class="font-display font-bold text-base sm:text-xl leading-tight truncate"
+                  title="Adaptive Deck Lab"
+                >
+                  Adaptive Deck Lab
+                </h1>
+                <span
+                  class="lab-navbar-caption hidden xl:inline text-xs tracking-wide whitespace-nowrap"
+                  >HAT 2014 · DETERMINISTIC LAB</span
+                >
+                <a class="btn btn-xs btn-outline hidden md:inline-flex" routerLink="/decklist">{{
+                  isItalian() ? 'I miei mazzi' : 'My decks'
+                }}</a>
+              </div>
+            } @else {
+              <div class="flex-1 min-w-0 lg:flex-none">
+                <a routerLink="/" class="app-brand whitespace-nowrap lg:hidden">
+                  <span class="brand-seal" aria-hidden="true">✦</span>
+                  <span>{{ 'app.titleShort' | translate }}</span>
+                </a>
+              </div>
 
-            <div class="flex-1 hidden lg:block" aria-hidden="true"></div>
+              <div class="flex-1 hidden lg:block" aria-hidden="true"></div>
+            }
 
             <div class="hidden sm:block w-36 lg:w-44 shrink-0">
               <app-format-selector
@@ -148,6 +188,20 @@ const SHELL_NAV: readonly ShellNavItem[] = [
               />
             </div>
 
+            <div class="site-theme-picker">
+              <label for="site-theme">{{ isItalian() ? 'Tema' : 'Theme' }}</label>
+              <select
+                id="site-theme"
+                class="select select-sm"
+                [value]="theme.current()"
+                (change)="theme.select($any($event.target).value)"
+                [attr.aria-label]="isItalian() ? 'Tema del sito' : 'Site theme'"
+              >
+                @for (preset of theme.presets; track preset.id) {
+                  <option [value]="preset.id">{{ preset.label }}</option>
+                }
+              </select>
+            </div>
             <div class="flex-none">
               <app-language-toggle />
             </div>
@@ -179,10 +233,19 @@ const SHELL_NAV: readonly ShellNavItem[] = [
             [routerLinkActiveOptions]="item.exact ? { exact: true } : { exact: false }"
             ariaCurrentWhenActive="page"
             class="mobile-tab"
+            [class.app-nav-flagship]="item.isFlagship"
             [attr.aria-label]="item.labelKey | translate"
           >
             <span class="mobile-tab-icon"><app-nav-icon [name]="item.icon" /></span>
-            <span class="mobile-tab-label">{{ item.labelKey | translate }} @if (item.isNew) { <span class="inline-block size-1.5 rounded-full bg-amber-300" aria-hidden="true"></span> }</span>
+            <span class="mobile-tab-label"
+              >{{ item.isFlagship ? 'Adaptive' : (item.labelKey | translate) }}
+              @if (item.isNew) {
+                <span
+                  class="inline-block size-1.5 rounded-full bg-amber-300"
+                  aria-hidden="true"
+                ></span>
+              }
+            </span>
           </a>
         }
       </nav>
@@ -194,7 +257,17 @@ const SHELL_NAV: readonly ShellNavItem[] = [
   `,
 })
 export class AppShellComponent {
+  private readonly router = inject(Router);
+  protected readonly isAdaptiveLab = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects.split(/[?#]/)[0] === '/adaptive-lab'),
+      startWith(this.router.url.split(/[?#]/)[0] === '/adaptive-lab'),
+    ),
+    { initialValue: false },
+  );
   protected readonly i18n = inject(I18nService);
+  protected readonly theme = inject(SiteThemeService);
   protected readonly formatStore = inject(FormatStore);
   protected readonly isItalian = () => this.i18n.lang() === 'it';
   protected readonly navItems = SHELL_NAV;

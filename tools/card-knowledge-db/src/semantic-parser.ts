@@ -5,7 +5,13 @@
  * (or swapped for an LLM-backed implementation, see tag-llm.ts for that precedent)
  * without touching callers.
  */
-import type { CardOutcome, CardRestrictions, CardRole, CardTrigger, SemanticProfile } from './semantic-model';
+import type {
+  CardOutcome,
+  CardRestrictions,
+  CardRole,
+  CardTrigger,
+  SemanticProfile,
+} from './semantic-model';
 import { detectCardTags } from './mechanic-tags';
 import { parseCardEffects } from './effect-parser';
 
@@ -41,10 +47,7 @@ function detectTriggers(desc: string): CardTrigger[] {
   // saying "during either player's turn" (e.g. Ash Blossom, Droll & Lock Bird): a Quick
   // Effect that pays a cost from the hand itself (discard/banish/reveal "this card") is
   // usable as an interrupt on the opponent's turn regardless of exact phrasing.
-  if (
-    /\(Quick Effect\)/i.test(desc) &&
-    /(?:discard|banish|reveal) this card/i.test(desc)
-  ) {
+  if (/\(Quick Effect\)/i.test(desc) && /(?:discard|banish|reveal) this card/i.test(desc)) {
     triggers.add('anytime');
   }
   return [...triggers];
@@ -74,13 +77,19 @@ function detectOutcomes(desc: string, effectKinds: ReadonlySet<string>): CardOut
   return [...outcomes];
 }
 
-function detectCostFlags(desc: string): { discardsForCost: boolean; tributesForCost: boolean; banishesForCost: boolean } {
+function detectCostFlags(desc: string): {
+  discardsForCost: boolean;
+  tributesForCost: boolean;
+  banishesForCost: boolean;
+} {
   return {
     discardsForCost: /[Dd]iscard \d+ cards?(?:,\s*(?:then|and)| as (?:the )?[Cc]ost)/.test(desc),
-    tributesForCost: /[Tt]ribute(?:ing)? \d+ monsters?(?:,\s*(?:then|and)| as (?:the )?[Cc]ost)/.test(desc),
-    banishesForCost: /[Bb]anish \d+ cards? (?:from your hand|you control)(?:,\s*(?:then|and)| as (?:the )?[Cc]ost)/.test(
-      desc,
-    ),
+    tributesForCost:
+      /[Tt]ribute(?:ing)? \d+ monsters?(?:,\s*(?:then|and)| as (?:the )?[Cc]ost)/.test(desc),
+    banishesForCost:
+      /[Bb]anish \d+ cards? (?:from your hand|you control)(?:,\s*(?:then|and)| as (?:the )?[Cc]ost)/.test(
+        desc,
+      ),
   };
 }
 
@@ -109,7 +118,9 @@ function detectRestrictions(desc: string): CardRestrictions {
     restrictions.restrictsSummonToRace = raceLock[1];
   }
 
-  const archetypeLock = desc.match(/you can only (?:Normal or )?Special Summon "([^"]+)" monsters/i);
+  const archetypeLock = desc.match(
+    /you can only (?:Normal or )?Special Summon "([^"]+)" monsters/i,
+  );
   if (archetypeLock) {
     restrictions.restrictsSummonToArchetype = archetypeLock[1];
   }
@@ -132,7 +143,8 @@ function detectRoles(input: {
   mentionCount: number;
 }): CardRole[] {
   const roles = new Set<CardRole>();
-  const { desc, triggers, outcomes, restrictions, hasControlRequirement, mentionCount, archetype } = input;
+  const { desc, triggers, outcomes, restrictions, hasControlRequirement, mentionCount, archetype } =
+    input;
 
   if (triggers.includes('anytime') && !outcomes.includes('special_summon')) {
     roles.add('handtrap');
@@ -151,7 +163,9 @@ function detectRoles(input: {
   }
 
   if (
-    (outcomes.includes('destroy_card') || outcomes.includes('negate_effect') || outcomes.includes('banish')) &&
+    (outcomes.includes('destroy_card') ||
+      outcomes.includes('negate_effect') ||
+      outcomes.includes('banish')) &&
     (triggers.includes('anytime') || triggers.includes('on_opponent_activation'))
   ) {
     roles.add('boardbreaker');

@@ -92,7 +92,14 @@ function blockIsWhenTrigger(block: string): boolean {
   return !/SetProperty\([^)]*EFFECT_FLAG_DELAY/.test(block);
 }
 
-const TYPE_PRIORITY: SegocEffectType[] = ['trigger', 'quick', 'ignition', 'continuous', 'activate', 'none'];
+const TYPE_PRIORITY: SegocEffectType[] = [
+  'trigger',
+  'quick',
+  'ignition',
+  'continuous',
+  'activate',
+  'none',
+];
 
 export function parseSegocProfile(lua: string): LuaSegocProfile {
   const blocks = splitEffectBlocks(lua);

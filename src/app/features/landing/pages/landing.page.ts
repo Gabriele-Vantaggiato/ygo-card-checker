@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DecklistStore } from '../../decklist/stores/decklist.store';
-import { FlowLibraryService } from '../../ygo-flow/services/flow-library.service';
 import { I18nService } from '../../../services/i18n.service';
 import { createLandingMotion } from '../utils/landing-motion';
 
@@ -23,7 +22,6 @@ import { createLandingMotion } from '../utils/landing-motion';
 })
 export class LandingPage {
   readonly decks = inject(DecklistStore);
-  readonly library = inject(FlowLibraryService);
   readonly i18n = inject(I18nService);
   private readonly landing = viewChild.required<ElementRef<HTMLElement>>('landing');
   private readonly zone = inject(NgZone);

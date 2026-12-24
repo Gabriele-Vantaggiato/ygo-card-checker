@@ -20,7 +20,13 @@ function backfillCardFrames(db: import('node:sqlite').DatabaseSync): number {
   let updated = 0;
   for (const row of rows) {
     const frame = deriveCardFrame({ id: row.id, name: '', type: row.type, desc: '' });
-    update.run(frame.frameType, frame.linkVal, frame.pendulumScale, frame.isExtraDeck ? 1 : 0, row.id);
+    update.run(
+      frame.frameType,
+      frame.linkVal,
+      frame.pendulumScale,
+      frame.isExtraDeck ? 1 : 0,
+      row.id,
+    );
     updated += 1;
   }
   return updated;

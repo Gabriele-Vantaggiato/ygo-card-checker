@@ -91,9 +91,7 @@ export interface DisplayTag {
 
 export function toDisplayTags(tags: readonly string[]): DisplayTag[] {
   const unique = [
-    ...new Set(
-      tags.filter((tag) => !tag.startsWith(INTERNAL_TAG_PREFIX) && !isFormatMetaTag(tag)),
-    ),
+    ...new Set(tags.filter((tag) => !tag.startsWith(INTERNAL_TAG_PREFIX) && !isFormatMetaTag(tag))),
   ];
   unique.sort((a, b) => {
     const ai = TAG_PRIORITY.indexOf(a);

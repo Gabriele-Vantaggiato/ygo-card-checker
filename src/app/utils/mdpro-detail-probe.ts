@@ -80,7 +80,10 @@ export function frameDiffRatio(a: ImageData, b: ImageData): number {
  * MDPRO detail modal: large visual change vs deck baseline.
  * Warm gold header is a soft signal (crop ratios vary by window size).
  */
-export function looksLikeDetailModal(sample: DetailProbeSample, baseline: DetailProbeSample | null): boolean {
+export function looksLikeDetailModal(
+  sample: DetailProbeSample,
+  baseline: DetailProbeSample | null,
+): boolean {
   if (!baseline) {
     return sample.warmRatio >= 0.008 && sample.darkRatio >= 0.3;
   }
@@ -89,7 +92,10 @@ export function looksLikeDetailModal(sample: DetailProbeSample, baseline: Detail
   return changed;
 }
 
-export function looksLikeDetailClosed(sample: DetailProbeSample, baseline: DetailProbeSample | null): boolean {
+export function looksLikeDetailClosed(
+  sample: DetailProbeSample,
+  baseline: DetailProbeSample | null,
+): boolean {
   if (!baseline) {
     return sample.warmRatio < 0.008;
   }

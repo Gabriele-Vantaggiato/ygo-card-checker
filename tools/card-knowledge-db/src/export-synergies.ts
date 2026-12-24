@@ -36,7 +36,8 @@ async function main(): Promise<void> {
     .prepare('SELECT card_a, card_b, deck_count FROM deck_cooccurrence WHERE deck_count >= ?')
     .all(MIN_DECK_COUNT) as CooccurrenceRow[];
 
-  const totalDecks = (db.prepare('SELECT COUNT(*) AS c FROM scraped_decks').get() as { c: number }).c;
+  const totalDecks = (db.prepare('SELECT COUNT(*) AS c FROM scraped_decks').get() as { c: number })
+    .c;
   db.close();
 
   if (rows.length === 0) {
@@ -71,7 +72,9 @@ async function main(): Promise<void> {
   mkdirSync(join(REPO_ROOT, 'src', 'assets', 'data', 'card-knowledge'), { recursive: true });
   writeFileSync(EXPORT_PATH, JSON.stringify(payload), 'utf8');
   const sizeKb = (Buffer.byteLength(JSON.stringify(payload)) / 1024).toFixed(1);
-  console.log(`Exported synergies for ${Object.keys(partners).length} cards (${totalDecks} decks) → ${EXPORT_PATH}`);
+  console.log(
+    `Exported synergies for ${Object.keys(partners).length} cards (${totalDecks} decks) → ${EXPORT_PATH}`,
+  );
   console.log(`Approx size: ${sizeKb} KB`);
 }
 

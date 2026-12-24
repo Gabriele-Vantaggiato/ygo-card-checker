@@ -37,7 +37,9 @@ export class CompletionMemoryService {
   readonly count = computed(() => this.state().length);
 
   record(decision: Omit<CompletionDecision, 'at'>, now: Date = new Date()): void {
-    this.state.update((all) => [...all, { ...decision, at: now.toISOString() }].slice(-MAX_DECISIONS));
+    this.state.update((all) =>
+      [...all, { ...decision, at: now.toISOString() }].slice(-MAX_DECISIONS),
+    );
     this.write();
   }
 
@@ -56,7 +58,12 @@ export class CompletionMemoryService {
    * Net preference for a card in a format (and, more strongly, a deck archetype): roughly -3..3.
    * Taking a card or picking it from alternatives raises it, turning it down or passing it over lowers it.
    */
-  preference(cardId: number, formatId: string, archetype: string | null, now: Date = new Date()): number {
+  preference(
+    cardId: number,
+    formatId: string,
+    archetype: string | null,
+    now: Date = new Date(),
+  ): number {
     let net = 0;
     for (const d of this.state()) {
       if (d.formatId !== formatId) continue;
@@ -74,12 +81,16 @@ export class CompletionMemoryService {
 
   /** How often the user took a card (accepted or chosen) in this format. */
   timesTaken(cardId: number, formatId: string): number {
-    return this.state().filter((d) => d.formatId === formatId && (d.accepted.includes(cardId) || d.chosen === cardId)).length;
+    return this.state().filter(
+      (d) => d.formatId === formatId && (d.accepted.includes(cardId) || d.chosen === cardId),
+    ).length;
   }
 
   /** Past choices where `cardId` was picked over `other`, for "you chose X over Y before" notes. */
   timesPreferred(cardId: number, other: number, formatId: string): number {
-    return this.state().filter((d) => d.formatId === formatId && d.chosen === cardId && d.passedOver.includes(other)).length;
+    return this.state().filter(
+      (d) => d.formatId === formatId && d.chosen === cardId && d.passedOver.includes(other),
+    ).length;
   }
 
   private read(): CompletionDecision[] {
@@ -103,7 +114,11 @@ export class CompletionMemoryService {
 }
 
 function isIdList(value: unknown): value is number[] {
-  return Array.isArray(value) && value.length <= 200 && value.every((id) => Number.isSafeInteger(id) && (id as number) > 0);
+  return (
+    Array.isArray(value) &&
+    value.length <= 200 &&
+    value.every((id) => Number.isSafeInteger(id) && (id as number) > 0)
+  );
 }
 
 export function isDecision(value: unknown): value is CompletionDecision {

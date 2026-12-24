@@ -8,10 +8,15 @@ const pending = new Map();
 
 async function loadImage(id) {
   for (const directory of [fixtures, landing, cache]) {
-    try { return await readFile(new URL(`${id}.jpg`, directory)); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    try {
+      return await readFile(new URL(`${id}.jpg`, directory));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
   }
-  const response = await fetch(`https://images.ygoprodeck.com/images/cards_small/${id}.jpg`, { signal: AbortSignal.timeout(4500) });
+  const response = await fetch(`https://images.ygoprodeck.com/images/cards_small/${id}.jpg`, {
+    signal: AbortSignal.timeout(4500),
+  });
   if (!response.ok || !response.headers.get('content-type')?.startsWith('image/jpeg')) return null;
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length > 250000) return null;
@@ -22,6 +27,10 @@ async function loadImage(id) {
 
 export function cardImage(id) {
   if (!catalogCard(id)) return null;
-  if (!pending.has(id)) pending.set(id, loadImage(id).finally(() => pending.delete(id)));
+  if (!pending.has(id))
+    pending.set(
+      id,
+      loadImage(id).finally(() => pending.delete(id)),
+    );
   return pending.get(id);
 }

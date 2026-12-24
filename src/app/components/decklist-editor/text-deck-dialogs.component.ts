@@ -23,7 +23,12 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
             <button type="button" class="btn btn-ghost" (click)="closed.emit()">
               {{ 'decklist.text.close' | translate }}
             </button>
-            <button type="button" class="btn btn-primary" [disabled]="!text().trim()" (click)="copy.emit()">
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="!text().trim()"
+              (click)="copy.emit()"
+            >
               {{ 'decklist.text.copy' | translate }}
             </button>
           </div>
@@ -55,7 +60,9 @@ export class TextDeckExportDialogComponent {
       <dialog class="modal modal-open" open>
         <div class="modal-box duel-modal max-w-2xl">
           <h3 class="font-bold text-lg">{{ 'decklist.text.importTitle' | translate }}</h3>
-          <p class="text-sm text-base-content/60 mt-1">{{ 'decklist.text.importHint' | translate }}</p>
+          <p class="text-sm text-base-content/60 mt-1">
+            {{ 'decklist.text.importHint' | translate }}
+          </p>
           <textarea
             class="textarea textarea-bordered w-full mt-4 font-mono text-sm leading-relaxed min-h-48"
             [ngModel]="draft()"
@@ -69,7 +76,9 @@ export class TextDeckExportDialogComponent {
           }
           @if (unresolved().length > 0) {
             <div class="mt-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2">
-              <p class="text-xs font-medium text-warning">{{ 'decklist.text.unresolvedTitle' | translate }}</p>
+              <p class="text-xs font-medium text-warning">
+                {{ 'decklist.text.unresolvedTitle' | translate }}
+              </p>
               <ul class="mt-1 text-xs text-base-content/70 list-disc list-inside">
                 @for (name of unresolved(); track name) {
                   <li>{{ name }}</li>

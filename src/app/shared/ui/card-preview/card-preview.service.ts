@@ -1,5 +1,13 @@
 import { DOCUMENT } from '@angular/common';
-import { ApplicationRef, ComponentRef, EnvironmentInjector, Injectable, OnDestroy, createComponent, inject } from '@angular/core';
+import {
+  ApplicationRef,
+  ComponentRef,
+  EnvironmentInjector,
+  Injectable,
+  OnDestroy,
+  createComponent,
+  inject,
+} from '@angular/core';
 import { Subscription } from 'rxjs';
 import { I18nService } from '../../../services/i18n.service';
 import { YgoApiService } from '../../../services/ygo-api.service';
@@ -8,7 +16,9 @@ import { CardPreviewComponent, PreviewCard } from './card-preview.component';
 /** A single shared preview. Pending hover work and stale card responses are cancelled on close. */
 @Injectable({ providedIn: 'root' })
 export class CardPreviewService implements OnDestroy {
-  ngOnDestroy(): void { this.close(); }
+  ngOnDestroy(): void {
+    this.close();
+  }
   private readonly document = inject(DOCUMENT);
   private readonly app = inject(ApplicationRef);
   private readonly environment = inject(EnvironmentInjector);
@@ -35,7 +45,10 @@ export class CardPreviewService implements OnDestroy {
 
   show(owner: HTMLElement, card: PreviewCard): void {
     if (this.suppressed) return;
-    if (this.owner === owner && this.popup) { this.keepOpen(); return; }
+    if (this.owner === owner && this.popup) {
+      this.keepOpen();
+      return;
+    }
     this.close();
     this.owner = owner;
     this.timer = setTimeout(() => this.mount(owner, card), 280);
@@ -77,14 +90,20 @@ export class CardPreviewService implements OnDestroy {
 
   private mount(owner: HTMLElement, card: PreviewCard): void {
     this.timer = null;
-    if (this.owner !== owner || !owner.isConnected) { this.close(owner); return; }
+    if (this.owner !== owner || !owner.isConnected) {
+      this.close(owner);
+      return;
+    }
     const popup = createComponent(CardPreviewComponent, { environmentInjector: this.environment });
     this.popup = popup;
     const element = popup.location.nativeElement as HTMLElement;
     element.id = 'duel-card-preview-' + ++this.serial;
     element.setAttribute('popover', 'manual');
     this.previousDescription = owner.getAttribute('aria-describedby');
-    owner.setAttribute('aria-describedby', [this.previousDescription, element.id].filter(Boolean).join(' '));
+    owner.setAttribute(
+      'aria-describedby',
+      [this.previousDescription, element.id].filter(Boolean).join(' '),
+    );
     this.app.attachView(popup.hostView);
     popup.setInput('card', card);
     popup.setInput('loading', !card.desc);
@@ -99,7 +118,7 @@ export class CardPreviewService implements OnDestroy {
     this.position(owner, element);
     if (!card.desc) {
       this.request = this.api.getCardById$(card.id, this.i18n.lang()).subscribe({
-        next: detail => {
+        next: (detail) => {
           if (this.popup !== popup) return;
           if (detail) popup.setInput('card', detail);
           popup.setInput('loading', false);
@@ -129,7 +148,9 @@ export class CardPreviewService implements OnDestroy {
     element.style.top = top + 'px';
   }
 
-  private readonly onKeydown = (event: KeyboardEvent): void => { if (event.key === 'Escape') this.close(); };
+  private readonly onKeydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') this.close();
+  };
   private readonly onResize = (): void => this.close();
   private readonly onScroll = (event: Event): void => {
     const element = this.popup?.location.nativeElement as HTMLElement | undefined;

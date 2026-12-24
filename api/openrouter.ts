@@ -25,7 +25,7 @@ export default async function handler(req: Request): Promise<Response> {
 
   let input: { prompt?: unknown; model?: unknown };
   try {
-    input = await req.json() as { prompt?: unknown; model?: unknown };
+    input = (await req.json()) as { prompt?: unknown; model?: unknown };
   } catch {
     return json(400, { error: 'Invalid JSON body' });
   }
@@ -60,10 +60,14 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   if (!upstream.ok) {
-    return json(upstream.status === 429 ? 429 : 502, { error: 'Open model provider request failed' });
+    return json(upstream.status === 429 ? 429 : 502, {
+      error: 'Open model provider request failed',
+    });
   }
 
-  const payload = await upstream.json() as { choices?: Array<{ message?: { content?: unknown } }> };
+  const payload = (await upstream.json()) as {
+    choices?: Array<{ message?: { content?: unknown } }>;
+  };
   const text = payload.choices?.[0]?.message?.content;
   return json(200, { text: typeof text === 'string' ? text : '', model });
 }

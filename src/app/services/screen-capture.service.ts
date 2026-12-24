@@ -69,7 +69,10 @@ export class ScreenCaptureService {
     stream?.getTracks().forEach((track) => track.stop());
   }
 
-  grabCroppedFrame(video: HTMLVideoElement, crop: CaptureCrop = MDPRO_TITLE_CROP): CaptureFrame | null {
+  grabCroppedFrame(
+    video: HTMLVideoElement,
+    crop: CaptureCrop = MDPRO_TITLE_CROP,
+  ): CaptureFrame | null {
     const vw = video.videoWidth;
     const vh = video.videoHeight;
     if (!vw || !vh) {
@@ -155,9 +158,7 @@ export class ScreenCaptureService {
         return { ok: false as const, errorKey: 'overlay.error.clipboardEmpty' };
       }),
     ).pipe(
-      catchError((err: unknown) =>
-        of({ ok: false as const, errorKey: mapClipboardError(err) }),
-      ),
+      catchError((err: unknown) => of({ ok: false as const, errorKey: mapClipboardError(err) })),
     );
   }
 

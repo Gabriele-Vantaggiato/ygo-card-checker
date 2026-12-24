@@ -2,7 +2,9 @@ import { SCAN_DEFAULT_HINT, scanStatusText } from './scan-status.utils';
 
 describe('scanStatusText', () => {
   it('shows the model download percentage, clamped', () => {
-    expect(scanStatusText('loading-model', 0.426)).toBe('Scarico il modello di riconoscimento (24 MB)… 43%');
+    expect(scanStatusText('loading-model', 0.426)).toBe(
+      'Scarico il modello di riconoscimento (24 MB)… 43%',
+    );
     expect(scanStatusText('loading-model', 2)).toContain('100%');
     expect(scanStatusText('loading-model', -1)).toContain('0%');
   });

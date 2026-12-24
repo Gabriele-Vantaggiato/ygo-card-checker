@@ -23,7 +23,12 @@ export class YgoApiService {
 
   constructor(private readonly http: HttpClient) {}
 
-  searchCards$(query: string, lang: Lang, limit = DEFAULT_SEARCH_LIMIT, filters: CardSearchFilters = {}): Observable<YgoCard[]> {
+  searchCards$(
+    query: string,
+    lang: Lang,
+    limit = DEFAULT_SEARCH_LIMIT,
+    filters: CardSearchFilters = {},
+  ): Observable<YgoCard[]> {
     return this.searchCardsPage$(query, lang, limit, 0, filters).pipe(map((page) => page.cards));
   }
 
@@ -70,8 +75,8 @@ export class YgoApiService {
       .set('num', String(limit))
       .set('offset', String(offset));
 
-    if (query) params = params.set('fname',query);
-    for (const [key,value] of Object.entries(filters)) params = params.set(key,value);
+    if (query) params = params.set('fname', query);
+    for (const [key, value] of Object.entries(filters)) params = params.set(key, value);
     if (lang === 'it') {
       params = params.set('language', 'it');
     }

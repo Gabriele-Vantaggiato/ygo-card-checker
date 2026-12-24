@@ -50,20 +50,18 @@
     "index:build": "node --import tsx tools/card-index/build-index.mjs",
     "index:verify": "node --import tsx tools/card-index/verify-index.mjs",
     "intent:start": "node tools/intent-runtime/server.mjs",
-    "intent:test": "node --test tools/intent-runtime/*.test.mjs",
-    "intent:check": "node --check tools/intent-runtime/kernel.mjs && node --check tools/intent-runtime/server.mjs && node --check tools/intent-runtime/web/app.js"
-  },
-  "prettier": {
-    "printWidth": 100,
-    "singleQuote": true,
-    "overrides": [
-      {
-        "files": "*.html",
-        "options": {
-          "parser": "angular"
-        }
-      }
-    ]
+    "intent:test": "node --import tsx --test tools/intent-runtime/*.test.mjs",
+    "intent:check": "node --check tools/intent-runtime/kernel.mjs && node --check tools/intent-runtime/server.mjs && node --check tools/intent-runtime/web/app.js",
+    "lab:graph": "node --import tsx tools/adaptive-lab/build-effect-graph.mjs",
+    "lab:test": "node --import tsx --test tools/adaptive-lab/*.test.mjs",
+    "format": "prettier --write \"src/**/*.{ts,html,css}\" \"tools/**/*.{ts,js,mjs,cjs,html,css}\" \"api/**/*.{ts,js,mjs,cjs}\" \"scripts/**/*.{ts,js,mjs,cjs}\" \"*.{js,mjs,cjs,json}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,html,css}\" \"tools/**/*.{ts,js,mjs,cjs,html,css}\" \"api/**/*.{ts,js,mjs,cjs}\" \"scripts/**/*.{ts,js,mjs,cjs}\" \"*.{js,mjs,cjs,json}\"",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "quality": "npm run format:check && npm run typecheck && npm run lab:test && npm run intent:test && npm run test:protocollo",
+    "test:protocollo": "node --import tsx --test tools/protocollo/*.test.mjs",
+    "test:protocollo:real": "node tools/rogue-duel/arena-test.mjs && node tools/rogue-duel/arena-combo-test.mjs",
+    "protocollo:serve": "node tools/rogue-duel/cli.mjs serve",
+    "test:browser": "node tools/adaptive-lab/browser.test.cjs"
   },
   "private": true,
   "dependencies": {
@@ -102,6 +100,8 @@
     "postcss": "^8.5.16",
     "tailwindcss": "^4.3.2",
     "tsx": "^4.20.3",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "prettier": "3.6.2",
+    "playwright-core": "1.56.1"
   }
 }

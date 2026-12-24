@@ -4,7 +4,11 @@ import { CardIndex, encodeIndex, quantizeInt8 } from '../utils/card-index.format
 
 function buildIndex(): Uint8Array {
   const dim = 4;
-  const vecs = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]].map(v => new Float32Array(v));
+  const vecs = [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+  ].map((v) => new Float32Array(v));
   const full = new Int8Array(3 * dim);
   const scales = new Float32Array(3);
   vecs.forEach((v, i) => {
@@ -30,7 +34,9 @@ describe('CardIndexService', () => {
     originalFetch = window.fetch;
     TestBed.configureTestingModule({});
   });
-  afterEach(() => { window.fetch = originalFetch; });
+  afterEach(() => {
+    window.fetch = originalFetch;
+  });
 
   it('loads an index and searches it', async () => {
     const bytes = buildIndex();
@@ -45,28 +51,40 @@ describe('CardIndexService', () => {
 
   it('reports streamed progress when the body is not content-encoded', async () => {
     const bytes = buildIndex();
-    window.fetch = (() => Promise.resolve(new Response(bytes as BlobPart, {
-      headers: { 'content-length': String(bytes.length) },
-    }))) as typeof fetch;
+    window.fetch = (() =>
+      Promise.resolve(
+        new Response(bytes as BlobPart, {
+          headers: { 'content-length': String(bytes.length) },
+        }),
+      )) as typeof fetch;
     const svc = TestBed.inject(CardIndexService);
     const seen: number[] = [];
     const set = svc.progress.set.bind(svc.progress);
-    spyOn(svc.progress, 'set').and.callFake((v: number) => { seen.push(v); set(v); });
+    spyOn(svc.progress, 'set').and.callFake((v: number) => {
+      seen.push(v);
+      set(v);
+    });
     await svc.load();
     expect(svc.state()).toBe('ready');
     expect(seen[seen.length - 1]).toBe(1);
-    expect(seen.some(v => v > 0 && v <= 1)).toBeTrue();
+    expect(seen.some((v) => v > 0 && v <= 1)).toBeTrue();
   });
 
   it('skips streamed progress for a content-encoded body (content-length is the compressed size)', async () => {
     const bytes = buildIndex();
-    window.fetch = (() => Promise.resolve(new Response(bytes as BlobPart, {
-      headers: { 'content-encoding': 'gzip', 'content-length': '10' },
-    }))) as typeof fetch;
+    window.fetch = (() =>
+      Promise.resolve(
+        new Response(bytes as BlobPart, {
+          headers: { 'content-encoding': 'gzip', 'content-length': '10' },
+        }),
+      )) as typeof fetch;
     const svc = TestBed.inject(CardIndexService);
     const seen: number[] = [];
     const set = svc.progress.set.bind(svc.progress);
-    spyOn(svc.progress, 'set').and.callFake((v: number) => { seen.push(v); set(v); });
+    spyOn(svc.progress, 'set').and.callFake((v: number) => {
+      seen.push(v);
+      set(v);
+    });
     await svc.load();
     expect(svc.state()).toBe('ready');
     expect(seen).toEqual([0, 1]);

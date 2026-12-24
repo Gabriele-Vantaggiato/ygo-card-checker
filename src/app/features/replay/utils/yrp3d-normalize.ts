@@ -88,7 +88,15 @@ function resolveDecks(
 }
 
 function emptyStats() {
-  return { summons: 0, spSummons: 0, chains: 0, attacks: 0, missedEffects: 0, damageTaken: 0, damageDealt: 0 };
+  return {
+    summons: 0,
+    spSummons: 0,
+    chains: 0,
+    attacks: 0,
+    missedEffects: 0,
+    damageTaken: 0,
+    damageDealt: 0,
+  };
 }
 
 /**
@@ -134,7 +142,7 @@ export function normalizeYrp3d(
       case 'YGOProMsgDraw': {
         events.push({
           kind: 'draw',
-          cards: msg.cards?.map(code => code > 0 ? code & 0x7fffffff : 0),
+          cards: msg.cards?.map((code) => (code > 0 ? code & 0x7fffffff : 0)),
           controller: msg.player,
           value: msg.count,
           turn: currentTurn,
@@ -155,7 +163,8 @@ export function normalizeYrp3d(
           turn: currentTurn,
           rawType: type,
         });
-        if (msg.controller === focusController && msg.code && msg.code > 0) interacted.add(msg.code);
+        if (msg.controller === focusController && msg.code && msg.code > 0)
+          interacted.add(msg.code);
         break;
       case 'YGOProMsgSpSummoning':
         events.push({
@@ -165,7 +174,8 @@ export function normalizeYrp3d(
           turn: currentTurn,
           rawType: type,
         });
-        if (msg.controller === focusController && msg.code && msg.code > 0) interacted.add(msg.code);
+        if (msg.controller === focusController && msg.code && msg.code > 0)
+          interacted.add(msg.code);
         break;
       case 'YGOProMsgSet':
         events.push({
@@ -175,7 +185,8 @@ export function normalizeYrp3d(
           turn: currentTurn,
           rawType: type,
         });
-        if (msg.controller === focusController && msg.code && msg.code > 0) interacted.add(msg.code);
+        if (msg.controller === focusController && msg.code && msg.code > 0)
+          interacted.add(msg.code);
         break;
       case 'YGOProMsgChaining':
         events.push({
@@ -185,7 +196,8 @@ export function normalizeYrp3d(
           turn: currentTurn,
           rawType: type,
         });
-        if (msg.controller === focusController && msg.code && msg.code > 0) interacted.add(msg.code);
+        if (msg.controller === focusController && msg.code && msg.code > 0)
+          interacted.add(msg.code);
         break;
       case 'YGOProMsgAttack':
         events.push({ kind: 'attack', turn: currentTurn, rawType: type });
@@ -233,8 +245,7 @@ export function normalizeYrp3d(
     }
   }
 
-  const focusWon =
-    winnerController === null ? null : winnerController === focusController;
+  const focusWon = winnerController === null ? null : winnerController === focusController;
 
   return {
     fileName: meta.fileName,

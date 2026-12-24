@@ -6,11 +6,17 @@ describe('parseSetCode', () => {
   });
 
   it('adds the English equivalent for other languages', () => {
-    expect(parseSetCode('SDY-IT006')).toEqual({ candidates: ['SDY-IT006', 'SDY-EN006'], language: 'IT' });
+    expect(parseSetCode('SDY-IT006')).toEqual({
+      candidates: ['SDY-IT006', 'SDY-EN006'],
+      language: 'IT',
+    });
   });
 
   it('parses legacy single-letter regions', () => {
-    expect(parseSetCode('LOB-I005')).toEqual({ candidates: ['LOB-I005', 'LOB-EN005'], language: 'IT' });
+    expect(parseSetCode('LOB-I005')).toEqual({
+      candidates: ['LOB-I005', 'LOB-EN005'],
+      language: 'IT',
+    });
   });
 
   it('tolerates case and spaces around separators', () => {

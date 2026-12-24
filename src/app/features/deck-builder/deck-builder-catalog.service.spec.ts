@@ -9,12 +9,30 @@ describe('DeckBuilderCatalogService', () => {
   let http: HttpTestingController;
 
   const fixture: GateCardFacts[] = [
-    { id: 1, name: 'A', archetype: 'X', setcodes: [], type: 'Effect Monster', isExtraDeck: false, banTcg: null },
-    { id: 2, name: 'B', archetype: 'Y', setcodes: [], type: 'Effect Monster', isExtraDeck: false, banTcg: null },
+    {
+      id: 1,
+      name: 'A',
+      archetype: 'X',
+      setcodes: [],
+      type: 'Effect Monster',
+      isExtraDeck: false,
+      banTcg: null,
+    },
+    {
+      id: 2,
+      name: 'B',
+      archetype: 'Y',
+      setcodes: [],
+      type: 'Effect Monster',
+      isExtraDeck: false,
+      banTcg: null,
+    },
   ];
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     service = TestBed.inject(DeckBuilderCatalogService);
     http = TestBed.inject(HttpTestingController);
   });

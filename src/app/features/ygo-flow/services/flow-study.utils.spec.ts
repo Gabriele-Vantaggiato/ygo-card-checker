@@ -9,16 +9,19 @@ import {
 } from './flow-study.utils';
 import { isYgoFlowDocument } from './ygo-flow-io.service';
 
-const cards = Array.from({ length: 40 }, (_, i): FlowCard => ({
-  uid: `${i}`,
-  passcode: i + 1,
-  name: `Card ${i}`,
-  type: '',
-  desc: '',
-  image: '',
-  imageSmall: '',
-  role: i < 12 ? 'starter' : i < 20 ? 'interaction' : 'untagged',
-}));
+const cards = Array.from(
+  { length: 40 },
+  (_, i): FlowCard => ({
+    uid: `${i}`,
+    passcode: i + 1,
+    name: `Card ${i}`,
+    type: '',
+    desc: '',
+    image: '',
+    imageSmall: '',
+    role: i < 12 ? 'starter' : i < 20 ? 'interaction' : 'untagged',
+  }),
+);
 describe('Flow study calculations', () => {
   it('replays a seed without mutating or losing the original pool', () => {
     const original = cards.map((c) => c.uid);

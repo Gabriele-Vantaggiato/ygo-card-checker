@@ -67,7 +67,9 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
         }
       } @else {
         <div class="flex flex-wrap items-center gap-2">
-          <span class="badge badge-success badge-sm">{{ 'replay.gemini.unlocked' | translate }}</span>
+          <span class="badge badge-success badge-sm">{{
+            'replay.gemini.unlocked' | translate
+          }}</span>
           <button type="button" class="btn btn-ghost btn-xs" (click)="gemini.lockSession()">
             {{ 'replay.gemini.lock' | translate }}
           </button>
@@ -91,7 +93,9 @@ export class GeminiKeyPanelComponent {
       this.passphraseDraft = '';
     } catch (err) {
       this.localError.set(
-        err instanceof Error && err.message.startsWith('replay.') ? err.message : 'replay.gemini.error.save',
+        err instanceof Error && err.message.startsWith('replay.')
+          ? err.message
+          : 'replay.gemini.error.save',
       );
     }
   }
@@ -103,7 +107,9 @@ export class GeminiKeyPanelComponent {
       this.passphraseDraft = '';
     } catch (err) {
       this.localError.set(
-        err instanceof Error && err.message.startsWith('replay.') ? err.message : 'replay.gemini.error.badPassphrase',
+        err instanceof Error && err.message.startsWith('replay.')
+          ? err.message
+          : 'replay.gemini.error.badPassphrase',
       );
     }
   }

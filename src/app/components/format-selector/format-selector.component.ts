@@ -79,9 +79,7 @@ export class FormatSelectorComponent {
   readonly showLabel = input(true);
   readonly selectedChange = output<string>();
 
-  readonly selectedFormat = computed(() =>
-    this.formats().find((f) => f.id === this.selectedId()),
-  );
+  readonly selectedFormat = computed(() => this.formats().find((f) => f.id === this.selectedId()));
 
   constructor(protected readonly i18n: I18nService) {}
 

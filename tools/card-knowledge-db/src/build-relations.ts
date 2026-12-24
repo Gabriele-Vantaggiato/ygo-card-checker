@@ -1,10 +1,5 @@
 import { SYNERGY_PAIRS } from './mechanic-tags';
-import {
-  clearRuleRelations,
-  insertRelation,
-  openDatabase,
-  runInTransaction,
-} from './database';
+import { clearRuleRelations, insertRelation, openDatabase, runInTransaction } from './database';
 
 interface TagIndex {
   card_id: number;
@@ -214,8 +209,7 @@ async function main(): Promise<void> {
           if (linked >= cap) {
             break;
           }
-          const score =
-            pair.relation === 'engine' ? 0.92 : Math.min(1.25, 0.9 + priority / 200);
+          const score = pair.relation === 'engine' ? 0.92 : Math.min(1.25, 0.9 + priority / 200);
           insertRelation(db, sourceId, targetId, pair.relation, score);
           relations += 1;
           linked += 1;
@@ -343,7 +337,9 @@ async function main(): Promise<void> {
         }
       }
     }
-    console.log(`BabelCDB setcode groups: ${bySetcode.size}, relations reinforced: ${setcodeRelations}`);
+    console.log(
+      `BabelCDB setcode groups: ${bySetcode.size}, relations reinforced: ${setcodeRelations}`,
+    );
 
     for (const card of cards) {
       const nameLower = card.name.toLowerCase();

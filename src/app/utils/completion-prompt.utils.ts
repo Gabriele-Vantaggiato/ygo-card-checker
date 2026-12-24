@@ -318,7 +318,10 @@ export function completionPromptSummary(
   return profileSummary(buildCompletionProfile(direction, prompt));
 }
 
-function applyDirectionBase(profile: CompletionScoringProfile, direction: DeckCompletionDirection): void {
+function applyDirectionBase(
+  profile: CompletionScoringProfile,
+  direction: DeckCompletionDirection,
+): void {
   switch (direction) {
     case 'archetype':
       profile.directionMultiplier = 1.2;
@@ -329,13 +332,22 @@ function applyDirectionBase(profile: CompletionScoringProfile, direction: DeckCo
       profile.relationBoosts = { engine: 1.4, mentions_card: 1.35, search_target: 1.3 };
       boostTags(
         profile,
-        withCategoryEquivalents(['special_summons', 'searches_deck', 'ss_from_hand', 'ss_from_deck']),
+        withCategoryEquivalents([
+          'special_summons',
+          'searches_deck',
+          'ss_from_hand',
+          'ss_from_deck',
+        ]),
         1.2,
       );
       break;
     case 'staples':
       profile.directionMultiplier = 1.15;
-      boostTags(profile, withCategoryEquivalents(['hand_trap', 'draw', 'negates', 'destroys', 'banishes']), 1.45);
+      boostTags(
+        profile,
+        withCategoryEquivalents(['hand_trap', 'draw', 'negates', 'destroys', 'banishes']),
+        1.45,
+      );
       break;
     case 'side_meta':
       profile.directionMultiplier = 1.25;

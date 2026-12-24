@@ -49,7 +49,9 @@ Write-Output $count
   }
   const count = Number((result.stdout || '').trim().split(/\r?\n/).pop());
   writeFileSync(MARKER, new Date().toISOString(), 'utf8');
-  return Number.isFinite(count) ? count : readdirSync(CACHE_DIR).filter((f) => f.endsWith('.lua')).length;
+  return Number.isFinite(count)
+    ? count
+    : readdirSync(CACHE_DIR).filter((f) => f.endsWith('.lua')).length;
 }
 
 async function main(): Promise<void> {

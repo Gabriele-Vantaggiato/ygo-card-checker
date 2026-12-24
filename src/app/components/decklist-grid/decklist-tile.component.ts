@@ -40,13 +40,17 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
         </div>
       </div>
     } @else {
-      <div class="deck-tile-empty-mark font-display" aria-hidden="true">{{ deckInitial(deck().name) }}</div>
+      <div class="deck-tile-empty-mark font-display" aria-hidden="true">
+        {{ deckInitial(deck().name) }}
+      </div>
     }
 
     <div class="deck-tile-caption">
       <p class="deck-tile-name">{{ deck().name }}</p>
       <p class="deck-tile-meta">
-        {{ 'decklist.tile.subtitle' | translate: { count: '' + cardCount(), format: formatLabel() } }}
+        {{
+          'decklist.tile.subtitle' | translate: { count: '' + cardCount(), format: formatLabel() }
+        }}
       </p>
     </div>
   `,

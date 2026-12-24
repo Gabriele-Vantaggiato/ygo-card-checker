@@ -92,7 +92,9 @@ export function isAdmissible(
   if (candidate.archetype && deckIdentity.archetypes.has(candidate.archetype)) {
     return true;
   }
-  if (candidate.setcodes.some((code) => deckIdentity.setcodeFamilies.has(code & SETCODE_FAMILY_MASK))) {
+  if (
+    candidate.setcodes.some((code) => deckIdentity.setcodeFamilies.has(code & SETCODE_FAMILY_MASK))
+  ) {
     return true;
   }
   return cooccurrenceScore >= MIN_COOCCURRENCE_FOR_ADMISSION;

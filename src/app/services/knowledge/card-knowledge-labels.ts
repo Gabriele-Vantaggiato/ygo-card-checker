@@ -28,10 +28,12 @@ export function effectLabelParams(effect: CardKnowledgeEffect): Record<string, s
       };
     case 'tribute_special_summon':
       return {
-        tribute:
-          Array.isArray(payload['tributeNames']) ? (payload['tributeNames'] as string[]).join(' / ') : '',
-        summon:
-          Array.isArray(payload['summonNames']) ? (payload['summonNames'] as string[]).join(' / ') : '',
+        tribute: Array.isArray(payload['tributeNames'])
+          ? (payload['tributeNames'] as string[]).join(' / ')
+          : '',
+        summon: Array.isArray(payload['summonNames'])
+          ? (payload['summonNames'] as string[]).join(' / ')
+          : '',
       };
     default:
       return undefined;

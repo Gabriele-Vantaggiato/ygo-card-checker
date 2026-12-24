@@ -165,7 +165,11 @@ export class GeminiCoachService {
    * Also asks for its reasoning (strategy, why these cards) as a separate section, so the model
    * explains itself and the user has something concrete to push back on when refining.
    */
-  generateDeck$(prompt: string, lang: 'it' | 'en', currentDeckText?: string): Observable<GeneratedDeck> {
+  generateDeck$(
+    prompt: string,
+    lang: 'it' | 'en',
+    currentDeckText?: string,
+  ): Observable<GeneratedDeck> {
     if (!this.sessionKey) {
       return of({ reasoning: '', deckText: '' });
     }
@@ -187,7 +191,10 @@ export class GeminiCoachService {
    * generationConfig. Same key/relay/model-fallback plumbing; the key stays inside this service.
    */
   askParts$(parts: object[], generationConfig?: object): Observable<string> {
-    return this.askBody$({ contents: [{ parts }], ...(generationConfig ? { generationConfig } : {}) });
+    return this.askBody$({
+      contents: [{ parts }],
+      ...(generationConfig ? { generationConfig } : {}),
+    });
   }
 
   private askGemini$(prompt: string): Observable<string> {
@@ -234,9 +241,7 @@ export class GeminiCoachService {
         const detail = this.lastErrorDetail();
         if (attempted) {
           this.lastErrorDetail.set(
-            detail
-              ? `Tried: ${attempted}. Last: ${detail}`
-              : `Tried: ${attempted}`,
+            detail ? `Tried: ${attempted}. Last: ${detail}` : `Tried: ${attempted}`,
           );
         }
         return throwError(() => new Error(mapped));
@@ -259,8 +264,7 @@ export class GeminiCoachService {
           this.lastErrorDetail.set(res.error.message);
           throw new Error(mapGeminiApiMessage(res.error.message, res.error.code));
         }
-        const text =
-          res.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+        const text = res.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
         if (!text.trim()) throw new Error('replay.gemini.error.empty');
         this.lastUsedModel.set(model);
         if (model !== this.selectedModel()) {
@@ -380,7 +384,8 @@ export function parseDeckGenResponse(raw: string): GeneratedDeck {
     return { reasoning: '', deckText: raw.trim() };
   }
   const reasonIdx = raw.indexOf(REASONING_MARKER);
-  const reasoning = reasonIdx >= 0 ? raw.slice(reasonIdx + REASONING_MARKER.length, deckIdx).trim() : '';
+  const reasoning =
+    reasonIdx >= 0 ? raw.slice(reasonIdx + REASONING_MARKER.length, deckIdx).trim() : '';
   const deckText = raw.slice(deckIdx + DECKLIST_MARKER.length).trim();
   return { reasoning, deckText };
 }
@@ -407,7 +412,7 @@ function buildDeckGenPrompt(prompt: string, lang: 'it' | 'en', currentDeckText?:
           'Use "#main", "#extra", "#side" section markers in the list (in this order; omit a section entirely if empty).',
           'ALWAYS use the exact official English card name (as printed in TCG/OCG), never translated or invented names.',
           'Respect copy limits (max 3, unless a card is known Semi-Limited/Limited/Forbidden) and standard TCG deck sizes (Main 40–60, Extra 0–15, Side 0–15).',
-          "If you are not certain a card exists under that exact name, do NOT include it: a shorter correct deck beats invented cards.",
+          'If you are not certain a card exists under that exact name, do NOT include it: a shorter correct deck beats invented cards.',
           'No markdown, no text outside the two marked sections.',
         ];
   const context = currentDeckText?.trim()
@@ -496,7 +501,9 @@ function mapHttpError(err: unknown): string {
     }
     const apiMsg =
       typeof err.error === 'object' && err.error && 'error' in err.error
-        ? String((err.error as { error?: { message?: string; code?: number } }).error?.message ?? '')
+        ? String(
+            (err.error as { error?: { message?: string; code?: number } }).error?.message ?? '',
+          )
         : '';
     const apiCode =
       typeof err.error === 'object' && err.error && 'error' in err.error

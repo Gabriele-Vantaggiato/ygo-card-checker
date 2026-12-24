@@ -3,7 +3,13 @@ import { LegalityVerdict } from '../models/ygo-card.model';
 import { BanlistStatus } from '../models/ygo-format.model';
 import { splitDeckSections } from './deck-card.utils';
 
-export type DeckIssueKind = 'not-legal' | 'forbidden' | 'over-limit' | 'main-size' | 'extra-size' | 'side-size';
+export type DeckIssueKind =
+  | 'not-legal'
+  | 'forbidden'
+  | 'over-limit'
+  | 'main-size'
+  | 'extra-size'
+  | 'side-size';
 
 export interface DeckIssue {
   kind: DeckIssueKind;
@@ -35,7 +41,10 @@ function totalCopies(cards: readonly DecklistCard[]): number {
  * limit (counted across main/extra/side together) and section sizes.
  * Cards missing from `checks` are skipped, since their legality is unknown.
  */
-export function checkDeck(cards: readonly DecklistCard[], checks: ReadonlyMap<number, CardCheck>): DeckIssue[] {
+export function checkDeck(
+  cards: readonly DecklistCard[],
+  checks: ReadonlyMap<number, CardCheck>,
+): DeckIssue[] {
   const issues: DeckIssue[] = [];
   const copies = new Map<number, { name: string; qty: number }>();
   for (const card of cards) {
@@ -64,7 +73,8 @@ export function checkDeck(cards: readonly DecklistCard[], checks: ReadonlyMap<nu
   const main = totalCopies(sections.main);
   const extra = totalCopies(sections.extra);
   const side = totalCopies(sections.side);
-  if (cards.length > 0 && main < MIN_MAIN) issues.push({ kind: 'main-size', found: main, allowed: MIN_MAIN });
+  if (cards.length > 0 && main < MIN_MAIN)
+    issues.push({ kind: 'main-size', found: main, allowed: MIN_MAIN });
   if (main > MAX_MAIN) issues.push({ kind: 'main-size', found: main, allowed: MAX_MAIN });
   if (extra > MAX_EXTRA) issues.push({ kind: 'extra-size', found: extra, allowed: MAX_EXTRA });
   if (side > MAX_SIDE) issues.push({ kind: 'side-size', found: side, allowed: MAX_SIDE });

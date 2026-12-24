@@ -7,14 +7,22 @@ export interface ParsedSetCode {
 }
 
 const REGION_LANGUAGE: Readonly<Record<string, CardLanguage>> = {
-  EN: 'EN', E: 'EN',
-  IT: 'IT', I: 'IT',
-  FR: 'FR', F: 'FR',
-  DE: 'DE', G: 'DE',
-  SP: 'ES', S: 'ES',
-  PT: 'PT', P: 'PT',
-  JP: 'JP', J: 'JP',
-  KR: 'KR', K: 'KR',
+  EN: 'EN',
+  E: 'EN',
+  IT: 'IT',
+  I: 'IT',
+  FR: 'FR',
+  F: 'FR',
+  DE: 'DE',
+  G: 'DE',
+  SP: 'ES',
+  S: 'ES',
+  PT: 'PT',
+  P: 'PT',
+  JP: 'JP',
+  J: 'JP',
+  KR: 'KR',
+  K: 'KR',
   AE: 'AE',
 };
 

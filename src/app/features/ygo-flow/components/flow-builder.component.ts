@@ -1,7 +1,10 @@
 import { CardPreviewDirective } from '../../../shared/ui/card-preview/card-preview.directive';
 import { PreviewCard } from '../../../shared/ui/card-preview/card-preview.component';
 import { YgoCard } from '../../../models/ygo-card.model';
-import { CardSearchFilters, normalizeSearchFilters } from '../../../models/card-search-filters.model';
+import {
+  CardSearchFilters,
+  normalizeSearchFilters,
+} from '../../../models/card-search-filters.model';
 import { SEARCH_TYPES, SEARCH_RACES, SEARCH_ATTRIBUTES } from '../../../models/card-search-options';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 import { YgoApiService } from '../../../services/ygo-api.service';
@@ -43,15 +46,23 @@ export class FlowBuilderComponent {
   readonly catalogQuery = signal('');
   readonly catalogFilters = signal<CardSearchFilters>({});
   readonly catalogLimit = signal(40);
-  readonly hasCatalogSearch = computed(()=>this.catalogQuery().trim().length >= 2 || Object.keys(normalizeSearchFilters(this.catalogFilters())).length > 0);
+  readonly hasCatalogSearch = computed(
+    () =>
+      this.catalogQuery().trim().length >= 2 ||
+      Object.keys(normalizeSearchFilters(this.catalogFilters())).length > 0,
+  );
   readonly searchTypes = SEARCH_TYPES;
   readonly searchRaces = SEARCH_RACES;
   readonly searchAttributes = SEARCH_ATTRIBUTES;
-  readonly numericFilters = ['level','atk','def'] as const;
-  setCatalogFilter(key: keyof CardSearchFilters,value: string): void {
-    this.catalogLimit.set(40); this.catalogFilters.update(filters=>({...filters,[key]:value}));
+  readonly numericFilters = ['level', 'atk', 'def'] as const;
+  setCatalogFilter(key: keyof CardSearchFilters, value: string): void {
+    this.catalogLimit.set(40);
+    this.catalogFilters.update((filters) => ({ ...filters, [key]: value }));
   }
-  resetCatalogFilters(): void { this.catalogFilters.set({}); this.catalogLimit.set(40); }
+  resetCatalogFilters(): void {
+    this.catalogFilters.set({});
+    this.catalogLimit.set(40);
+  }
 
   readonly catalogCards = signal<YgoCard[]>([]);
   readonly catalogLoading = signal(false);
@@ -62,7 +73,8 @@ export class FlowBuilderComponent {
     effect((onCleanup) => {
       const query = this.catalogQuery().trim(),
         lang = this.i18n.lang();
-      const filters=normalizeSearchFilters(this.catalogFilters()), limit=this.catalogLimit();
+      const filters = normalizeSearchFilters(this.catalogFilters()),
+        limit = this.catalogLimit();
       this.catalogCards.set([]);
       this.catalogLoading.set(this.hasCatalogSearch());
       if (!this.hasCatalogSearch()) return;

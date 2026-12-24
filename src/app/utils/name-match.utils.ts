@@ -51,7 +51,11 @@ export function similarity(a: string, b: string): number {
  * Collapses OCR-noisy variants of one name: returns the first entry of `recent` that is
  * similar enough to `candidate`, otherwise the normalized candidate itself.
  */
-export function canonicalizeName(candidate: string, recent: readonly string[], threshold = 0.72): string {
+export function canonicalizeName(
+  candidate: string,
+  recent: readonly string[],
+  threshold = 0.72,
+): string {
   const normalized = normalizeName(candidate);
   if (!normalized) {
     return '';

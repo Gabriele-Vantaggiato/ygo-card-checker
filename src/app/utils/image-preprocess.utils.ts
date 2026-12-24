@@ -37,7 +37,11 @@ export function meanLuminance(rgba: Uint8ClampedArray): number {
 }
 
 /** Percentile-based histogram stretch on luminance; output is grayscale. */
-export function stretchContrast(rgba: Uint8ClampedArray, lowPct = 2, highPct = 98): Uint8ClampedArray {
+export function stretchContrast(
+  rgba: Uint8ClampedArray,
+  lowPct = 2,
+  highPct = 98,
+): Uint8ClampedArray {
   const { hist, total } = luminanceHistogram(rgba);
   if (!total) {
     return rgba;
@@ -102,7 +106,11 @@ export function otsuThreshold(rgba: Uint8ClampedArray): number {
 }
 
 /** Luminance > threshold becomes white (black when inverted), the rest the opposite. */
-export function binarize(rgba: Uint8ClampedArray, threshold: number, invert = false): Uint8ClampedArray {
+export function binarize(
+  rgba: Uint8ClampedArray,
+  threshold: number,
+  invert = false,
+): Uint8ClampedArray {
   for (let i = 0; i < rgba.length; i += 4) {
     const above = luma(rgba[i], rgba[i + 1], rgba[i + 2]) > threshold;
     const v = above !== invert ? 255 : 0;

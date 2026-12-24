@@ -60,17 +60,36 @@ kids.push(run(process.execPath, ['tools/gemini-dev-proxy.mjs'], 'gemini-proxy'))
 let runtimeReady = false;
 let runtimeOutput = '';
 const runtimeDeadline = setTimeout(() => {
-  console.error('[intent-runtime] non pronto sulla porta 4190. Controlla gli errori di avvio sopra.');
+  console.error(
+    '[intent-runtime] non pronto sulla porta 4190. Controlla gli errori di avvio sopra.',
+  );
   shutdown(1);
 }, 15000);
-kids.push(run(process.execPath, ['--watch', 'tools/intent-runtime/server.mjs', '4190'], 'intent-runtime', (data) => {
-  if (runtimeReady) return;
-  runtimeOutput = (runtimeOutput + data).slice(-1000);
-  if (!runtimeOutput.includes('Intent Runtime: http://127.0.0.1:4190')) return;
-  runtimeReady = true;
-  clearTimeout(runtimeDeadline);
-  kids.push(run(process.execPath, [
-    path.join(root, 'node_modules/@angular/cli/bin/ng.js'),
-    'serve', '--host', '127.0.0.1', '--proxy-config', 'proxy.conf.json',
-  ], 'ng-serve'));
-}));
+kids.push(
+  run(
+    process.execPath,
+    ['--watch', 'tools/intent-runtime/server.mjs', '4190'],
+    'intent-runtime',
+    (data) => {
+      if (runtimeReady) return;
+      runtimeOutput = (runtimeOutput + data).slice(-1000);
+      if (!runtimeOutput.includes('Intent Runtime: http://127.0.0.1:4190')) return;
+      runtimeReady = true;
+      clearTimeout(runtimeDeadline);
+      kids.push(
+        run(
+          process.execPath,
+          [
+            path.join(root, 'node_modules/@angular/cli/bin/ng.js'),
+            'serve',
+            '--host',
+            '127.0.0.1',
+            '--proxy-config',
+            'proxy.conf.json',
+          ],
+          'ng-serve',
+        ),
+      );
+    },
+  ),
+);

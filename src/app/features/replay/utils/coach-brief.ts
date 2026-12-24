@@ -1,9 +1,6 @@
 import { ReplayAnalysis } from '../../../models/replay.model';
 import { ReplayCoachBrief, RestrictionTrace } from '../../../models/replay-restriction.model';
-import {
-  buildFocusActionTimeline,
-  summarizeLocksForBrief,
-} from './restriction-engine';
+import { buildFocusActionTimeline, summarizeLocksForBrief } from './restriction-engine';
 
 export function buildReplayCoachBrief(
   analysis: ReplayAnalysis,
@@ -12,14 +9,26 @@ export function buildReplayCoachBrief(
   recent: readonly ReplayAnalysis[] = [analysis],
 ): ReplayCoachBrief {
   const { replay, stats, findings } = analysis;
-  const games = [...new Map([analysis, ...recent].filter(a => a.replay.focusName === replay.focusName).map(a => [a.replay.sha256, a])).values()].slice(0, 10);
+  const games = [
+    ...new Map(
+      [analysis, ...recent]
+        .filter((a) => a.replay.focusName === replay.focusName)
+        .map((a) => [a.replay.sha256, a]),
+    ).values(),
+  ].slice(0, 10);
   const counts = new Map<string, number>();
-  for (const game of games) for (const kind of new Set(game.findings.map(f => f.kind))) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  for (const game of games)
+    for (const kind of new Set(game.findings.map((f) => f.kind)))
+      counts.set(kind, (counts.get(kind) ?? 0) + 1);
   return {
     version: 2,
     lineComparisons: analysis.lineComparisons ?? [],
-    recentGames: games.map(a => ({ replayId: a.replay.sha256, opponentName: a.replay.opponentName,
-      focusWon: a.replay.focusWon, turnCount: a.replay.turnCount, findings: a.findings.map(f => f.kind),
+    recentGames: games.map((a) => ({
+      replayId: a.replay.sha256,
+      opponentName: a.replay.opponentName,
+      focusWon: a.replay.focusWon,
+      turnCount: a.replay.turnCount,
+      findings: a.findings.map((f) => f.kind),
       legalLocks: a.restrictionTrace ? summarizeLocksForBrief(a.restrictionTrace) : [],
       lineComparisons: a.lineComparisons ?? [],
     })),

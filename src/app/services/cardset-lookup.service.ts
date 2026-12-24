@@ -75,7 +75,9 @@ export class CardsetLookupService {
         if (!card) {
           return null;
         }
-        const printings = (card.card_sets ?? []).filter((set) => set.set_code.toUpperCase() === code);
+        const printings = (card.card_sets ?? []).filter(
+          (set) => set.set_code.toUpperCase() === code,
+        );
         return { card, printings, setCode: code };
       }),
       catchError(() => of(null)),

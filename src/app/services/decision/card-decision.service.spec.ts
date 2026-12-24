@@ -10,10 +10,17 @@ class FakeWorker {
   onmessageerror: (() => void) | null = null;
   messages: DecisionRequest[] = [];
   terminate = jasmine.createSpy('terminate');
-  postMessage(message: DecisionRequest): void { this.messages.push(message); }
+  postMessage(message: DecisionRequest): void {
+    this.messages.push(message);
+  }
   result(id: number): void {
-    this.onmessage?.({ data: { kind: 'result', id, scores: [0.7, 0.95, 0.8, 0.72]
-      .map((score, i) => ({ cardId: i + 1, score })) } } as MessageEvent<DecisionResponse>);
+    this.onmessage?.({
+      data: {
+        kind: 'result',
+        id,
+        scores: [0.7, 0.95, 0.8, 0.72].map((score, i) => ({ cardId: i + 1, score })),
+      },
+    } as MessageEvent<DecisionResponse>);
   }
 }
 describe('CardDecisionService', () => {
@@ -21,23 +28,30 @@ describe('CardDecisionService', () => {
   let create: jasmine.Spy;
   let service: CardDecisionService;
   let savedPreferences: string | null;
-  const pool = [1, 2, 3, 4].map(cardId => ({ cardId, text: `card ${cardId}` }));
+  const pool = [1, 2, 3, 4].map((cardId) => ({ cardId, text: `card ${cardId}` }));
   beforeEach(() => {
     savedPreferences = localStorage.getItem('ygo-card-decision-preferences');
     localStorage.removeItem('ygo-card-decision-preferences');
     worker = new FakeWorker();
     create = jasmine.createSpy('createWorker').and.returnValue(worker);
-    TestBed.configureTestingModule({ providers: [{ provide: DECISION_WORKER, useValue: create },
-      { provide: AiProviderPreferencesService,useValue: { preferences: signal({ provider: 'gemini' }) } }] });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: DECISION_WORKER, useValue: create },
+        {
+          provide: AiProviderPreferencesService,
+          useValue: { preferences: signal({ provider: 'gemini' }) },
+        },
+      ],
+    });
     service = TestBed.inject(CardDecisionService);
   });
   afterEach(() => {
     TestBed.resetTestingModule();
     if (savedPreferences === null) localStorage.removeItem('ygo-card-decision-preferences');
-    else localStorage.setItem('ygo-card-decision-preferences',savedPreferences);
+    else localStorage.setItem('ygo-card-decision-preferences', savedPreferences);
   });
   it('does not load a model until the user opts in', () => {
-    service.rank$('draw cards', pool).subscribe(result => expect(result).toEqual([]));
+    service.rank$('draw cards', pool).subscribe((result) => expect(result).toEqual([]));
     expect(create).not.toHaveBeenCalled();
   });
   it('ignores late messages and terminates abandoned computations', () => {
@@ -65,13 +79,13 @@ describe('CardDecisionService', () => {
   it('falls back on browser errors, creation errors and disabling during a request', () => {
     service.setPreferences(true, 'draw');
     let received: DecisionScore[] | undefined;
-    service.rank$('draw', pool).subscribe(result => received = result);
+    service.rank$('draw', pool).subscribe((result) => (received = result));
     worker.onerror?.();
     expect(received).toEqual([]);
     create.and.throwError('unsupported browser');
-    service.rank$('draw', pool).subscribe(result => expect(result).toEqual([]));
+    service.rank$('draw', pool).subscribe((result) => expect(result).toEqual([]));
     create.and.returnValue(worker);
-    service.rank$('draw', pool).subscribe(result => received = result);
+    service.rank$('draw', pool).subscribe((result) => (received = result));
     service.setPreferences(false, 'draw');
     expect(received).toEqual([]);
     expect(service.status()).toBe('idle');

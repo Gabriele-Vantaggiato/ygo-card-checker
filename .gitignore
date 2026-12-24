@@ -61,3 +61,6 @@ NUL
 
 # Card image-embedding index builder cache (images, per-card embeddings, HF model files)
 /tools/card-index/.cache/
+
+# Local development service logs
+*.log

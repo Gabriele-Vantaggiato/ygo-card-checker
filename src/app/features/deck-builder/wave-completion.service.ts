@@ -42,7 +42,10 @@ export class WaveCompletionService {
   private readonly contexts = new WeakMap<object, Pick<WaveContext, 'staples' | 'stats'>>();
 
   /** The planner's context for a format, or null when the format has no pool or model data (use the classic completion). */
-  context$(format: YgoFormat, targets: { main: number; extra: number; side: number }): Observable<WaveContext | null> {
+  context$(
+    format: YgoFormat,
+    targets: { main: number; extra: number; side: number },
+  ): Observable<WaveContext | null> {
     return combineLatest([
       this.roulette.loadPool$(format.id),
       this.roulette.loadCardMeta$(),
@@ -84,7 +87,9 @@ export class WaveCompletionService {
             name: card.name,
             type: card.type,
             imageUrlSmall: card.card_images[0]?.image_url_small ?? null,
-            stats: level ? `${/Link/i.test(card.type) ? 'Link' : /XYZ/i.test(card.type) ? 'Rank' : 'Lv'} ${level}` : null,
+            stats: level
+              ? `${/Link/i.test(card.type) ? 'Link' : /XYZ/i.test(card.type) ? 'Rank' : 'Lv'} ${level}`
+              : null,
             desc: card.desc ?? '',
           });
         }
@@ -107,13 +112,27 @@ export class WaveCompletionService {
     for (const id of optionIds) {
       const c = info.get(id);
       if (!c) return of(null);
-      facts.push({ id, name: c.name, desc: c.desc, archetype: null, setcodes: [], type: c.type, isExtraDeck: false, banTcg: null });
+      facts.push({
+        id,
+        name: c.name,
+        desc: c.desc,
+        archetype: null,
+        setcodes: [],
+        type: c.type,
+        isExtraDeck: false,
+        banTcg: null,
+      });
     }
-    return this.ai.rankWithEffects$(facts, deckSummary, context, this.i18n.lang() === 'it' ? 'it' : 'en').pipe(
-      map((suggestions) => {
-        if (suggestions.length === 0) return null;
-        return { order: suggestions.map((s) => s.cardId), reasons: new Map(suggestions.map((s) => [s.cardId, s.reason])) };
-      }),
-    );
+    return this.ai
+      .rankWithEffects$(facts, deckSummary, context, this.i18n.lang() === 'it' ? 'it' : 'en')
+      .pipe(
+        map((suggestions) => {
+          if (suggestions.length === 0) return null;
+          return {
+            order: suggestions.map((s) => s.cardId),
+            reasons: new Map(suggestions.map((s) => [s.cardId, s.reason])),
+          };
+        }),
+      );
   }
 }

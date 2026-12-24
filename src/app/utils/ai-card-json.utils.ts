@@ -22,7 +22,8 @@ export function parseAiCardJson(text: string): AiCardRead {
   if (!obj) {
     return { ...EMPTY };
   }
-  const rawName = typeof obj['name'] === 'string' ? obj['name'].trim().slice(0, MAX_NAME).trim() : '';
+  const rawName =
+    typeof obj['name'] === 'string' ? obj['name'].trim().slice(0, MAX_NAME).trim() : '';
   const rawCode = typeof obj['setCode'] === 'string' ? obj['setCode'] : '';
   const parsed = rawCode ? parseSetCode(rawCode) : null;
   const rawLang = typeof obj['language'] === 'string' ? obj['language'].trim().toUpperCase() : '';
@@ -42,7 +43,9 @@ function extractObject(text: string): Record<string, unknown> | null {
   }
   try {
     const value: unknown = JSON.parse(stripped.slice(start, end + 1));
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }

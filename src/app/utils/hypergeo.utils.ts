@@ -24,7 +24,7 @@ export function hypergeometricPmf(N: number, K: number, n: number, k: number): n
   if (denom === 0) {
     return 0;
   }
-  return combinations(K, k) * combinations(N - K, n - k) / denom;
+  return (combinations(K, k) * combinations(N - K, n - k)) / denom;
 }
 
 /** P(X >= 1) = 1 - P(X = 0). */

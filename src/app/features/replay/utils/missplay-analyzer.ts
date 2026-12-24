@@ -69,11 +69,7 @@ export function analyzeMissplays(replay: ParsedReplay): MissplayFinding[] {
     });
   }
 
-  if (
-    replay.turnCount >= 3 &&
-    stats.summons + stats.spSummons === 0 &&
-    stats.chains === 0
-  ) {
+  if (replay.turnCount >= 3 && stats.summons + stats.spSummons === 0 && stats.chains === 0) {
     findings.push({
       kind: 'no_interaction',
       severity: 'critical',

@@ -29,15 +29,9 @@ describe('DeckTextService', () => {
 #side
 1 Droll & Lock Bird`);
 
-    expect(sections.main).toEqual([
-      { quantity: 2, name: 'Effect Veiler', section: 'main' },
-    ]);
-    expect(sections.extra).toEqual([
-      { quantity: 1, name: 'Stardust Dragon', section: 'extra' },
-    ]);
-    expect(sections.side).toEqual([
-      { quantity: 1, name: 'Droll & Lock Bird', section: 'side' },
-    ]);
+    expect(sections.main).toEqual([{ quantity: 2, name: 'Effect Veiler', section: 'main' }]);
+    expect(sections.extra).toEqual([{ quantity: 1, name: 'Stardust Dragon', section: 'extra' }]);
+    expect(sections.side).toEqual([{ quantity: 1, name: 'Droll & Lock Bird', section: 'side' }]);
     expect(countTextDeckLines(sections)).toEqual({ main: 2, extra: 1, side: 1 });
   });
 
@@ -60,9 +54,7 @@ describe('DeckTextService', () => {
       },
     ];
 
-    expect(formatDeckText({ cards })).toBe(
-      '#main\n2 Summoner Monk\n\n#extra\n1 Stardust Dragon',
-    );
+    expect(formatDeckText({ cards })).toBe('#main\n2 Summoner Monk\n\n#extra\n1 Stardust Dragon');
   });
 
   it('moves extra deck monsters to extra when imported in main block', () => {

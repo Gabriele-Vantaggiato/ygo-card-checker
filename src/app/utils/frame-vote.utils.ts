@@ -42,7 +42,14 @@ export class FrameVoter {
   private readonly minScore: number;
   private frames: (readonly FrameHit[])[] = [];
 
-  constructor(options: { windowSize?: number; minFrames?: number; minMargin?: number; minScore?: number } = {}) {
+  constructor(
+    options: {
+      windowSize?: number;
+      minFrames?: number;
+      minMargin?: number;
+      minScore?: number;
+    } = {},
+  ) {
     this.windowSize = options.windowSize ?? 5;
     this.minFrames = options.minFrames ?? 3;
     this.minMargin = options.minMargin ?? 0.05;
@@ -52,7 +59,8 @@ export class FrameVoter {
   push(hits: readonly FrameHit[]): VoteResult {
     // copied: the caller may reuse or mutate its array after the push
     this.frames.push(hits.map((h) => ({ id: h.id, score: h.score })));
-    if (this.frames.length > this.windowSize) this.frames.splice(0, this.frames.length - this.windowSize);
+    if (this.frames.length > this.windowSize)
+      this.frames.splice(0, this.frames.length - this.windowSize);
 
     const acc = new Map<number, VotedCandidate>();
     for (const frame of this.frames) {

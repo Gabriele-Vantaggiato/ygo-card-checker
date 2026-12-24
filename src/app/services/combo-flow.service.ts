@@ -22,7 +22,9 @@ export class ComboFlowService {
   getAvailableFlows(deckQuantities: ReadonlyMap<number, number>): Observable<ComboFlow[]> {
     const deckCardIds = new Set(deckQuantities.keys());
     return combineLatest([this.flows$, this.comboEngineService.detectEngines(deckQuantities)]).pipe(
-      map(([index, detectedEngines]) => getAvailableFlows(deckCardIds, index?.flows ?? [], detectedEngines)),
+      map(([index, detectedEngines]) =>
+        getAvailableFlows(deckCardIds, index?.flows ?? [], detectedEngines),
+      ),
     );
   }
 }

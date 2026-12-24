@@ -43,9 +43,7 @@ export class FormatStore {
     this.formatConfig.loadFormats$().subscribe((formats) => {
       this.formatsResource.set(formats);
       const current = this.formatId();
-      const resolved = formats.some((f) => f.id === current)
-        ? current
-        : (formats[0]?.id ?? '');
+      const resolved = formats.some((f) => f.id === current) ? current : (formats[0]?.id ?? '');
       if (resolved && resolved !== current) {
         this.setFormatId(resolved, false);
       }

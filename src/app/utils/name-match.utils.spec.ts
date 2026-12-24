@@ -1,4 +1,11 @@
-import { bestNameMatch, buildNameQueries, canonicalizeName, cleanOcrName, normalizeName, similarity } from './name-match.utils';
+import {
+  bestNameMatch,
+  buildNameQueries,
+  canonicalizeName,
+  cleanOcrName,
+  normalizeName,
+  similarity,
+} from './name-match.utils';
 
 describe('name-match utils', () => {
   it('cleanOcrName picks the line with the most letters', () => {
@@ -38,7 +45,9 @@ describe('name-match utils', () => {
   });
 
   it('canonicalizeName keeps a different name separate', () => {
-    expect(canonicalizeName('blue eyes white dragon', ['dark magicjan'])).toBe('blue eyes white dragon');
+    expect(canonicalizeName('blue eyes white dragon', ['dark magicjan'])).toBe(
+      'blue eyes white dragon',
+    );
   });
 
   it('canonicalizeName handles empty input', () => {
@@ -47,7 +56,12 @@ describe('name-match utils', () => {
   });
 
   it('buildNameQueries returns the full text then the longest distinct words', () => {
-    expect(buildNameQueries('Dark Magician of Chaos')).toEqual(['Dark Magician of Chaos', 'Magician', 'Chaos', 'Dark']);
+    expect(buildNameQueries('Dark Magician of Chaos')).toEqual([
+      'Dark Magician of Chaos',
+      'Magician',
+      'Chaos',
+      'Dark',
+    ]);
   });
 
   it('buildNameQueries dedupes, ignores short words and handles empty', () => {

@@ -22,7 +22,8 @@ export const ENGINE_SEEDS: EngineSeed[] = [
   {
     key: 'artifact',
     name: 'Artifact',
-    description: 'Artifact Sanctum-driven Fairy engine, splashable into most decks for a free negate/removal loop.',
+    description:
+      'Artifact Sanctum-driven Fairy engine, splashable into most decks for a free negate/removal loop.',
     minCardsThreshold: 2,
     cards: [
       { name: 'Artifact Sanctum', role: 'core', minCopies: 1 },
@@ -36,7 +37,8 @@ export const ENGINE_SEEDS: EngineSeed[] = [
   {
     key: 'floowandereeze',
     name: 'Floowandereeze',
-    description: 'Floowandereeze bird-tuner package: tempo-negate hand traps splashable for GY/Extra Deck disruption.',
+    description:
+      'Floowandereeze bird-tuner package: tempo-negate hand traps splashable for GY/Extra Deck disruption.',
     minCardsThreshold: 2,
     cards: [
       { name: 'Floowandereeze & Empen', role: 'core', minCopies: 1 },

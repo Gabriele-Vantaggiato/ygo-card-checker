@@ -1,6 +1,22 @@
-import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDragPreview, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragPlaceholder,
+  CdkDragPreview,
+  CdkDropList,
+  CdkDropListGroup,
+} from '@angular/cdk/drag-drop';
 import { NgClass } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChildren } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChildren,
+} from '@angular/core';
 import { DecklistCard } from '../../models/decklist.model';
 import { CardPreviewDirective } from '../../shared/ui/card-preview/card-preview.directive';
 import { CardPreviewService } from '../../shared/ui/card-preview/card-preview.service';
@@ -253,8 +269,13 @@ export class DeckSectionGridComponent {
   private readonly cardPreview = inject(CardPreviewService);
 
   jumpTo(key: DeckSectionKey): void {
-    const section = this.anchors().find(item => item.nativeElement.dataset['section'] === key)?.nativeElement;
-    section?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    const section = this.anchors().find(
+      (item) => item.nativeElement.dataset['section'] === key,
+    )?.nativeElement;
+    section?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
     section?.focus({ preventScroll: true });
   }
   readonly cardRemove = output<DeckCardRemoveEvent>();

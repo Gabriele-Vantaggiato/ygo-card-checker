@@ -1,10 +1,21 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { CARD_CONDITIONS, CARD_LANGUAGES, CardCondition, CardLanguage, ScanQueueEntry } from '../../../models/collection.model';
+import {
+  CARD_CONDITIONS,
+  CARD_LANGUAGES,
+  CardCondition,
+  CardLanguage,
+  ScanQueueEntry,
+} from '../../../models/collection.model';
 import { displaySetCode } from '../../../utils/collection.utils';
 
 export interface EntryPatch {
   tempId: string;
-  patch: Partial<Pick<ScanQueueEntry, 'setCode' | 'rarity' | 'language' | 'condition' | 'firstEdition' | 'quantity' | 'notes'>>;
+  patch: Partial<
+    Pick<
+      ScanQueueEntry,
+      'setCode' | 'rarity' | 'language' | 'condition' | 'firstEdition' | 'quantity' | 'notes'
+    >
+  >;
 }
 
 /** Editable rows of the scan queue. Pure presentation: all changes are emitted. */
@@ -25,7 +36,9 @@ export interface EntryPatch {
             />
             <div class="min-w-0 flex-1">
               <p class="truncate font-medium">{{ entry.cardName }}</p>
-              <p class="truncate text-xs text-base-content/60">{{ displaySet(entry.setCode) }} · {{ entry.rarity }}</p>
+              <p class="truncate text-xs text-base-content/60">
+                {{ displaySet(entry.setCode) }} · {{ entry.rarity }}
+              </p>
               @if (entry.needsReview) {
                 <span class="badge badge-warning badge-sm mt-1">Da verificare</span>
               }
@@ -40,7 +53,9 @@ export interface EntryPatch {
               >
                 −
               </button>
-              <span class="w-6 text-center tabular-nums" aria-live="polite">{{ entry.quantity }}</span>
+              <span class="w-6 text-center tabular-nums" aria-live="polite">{{
+                entry.quantity
+              }}</span>
               <button
                 type="button"
                 class="btn btn-ghost btn-square min-h-11 min-w-11"
@@ -55,10 +70,21 @@ export interface EntryPatch {
           <div class="flex items-center justify-between gap-2 pl-[3.5rem]">
             <span class="text-sm text-base-content/60">{{ priceLabel(entry) }}</span>
             <div class="flex items-center">
-              <button type="button" class="btn btn-ghost btn-sm min-h-11" [attr.aria-expanded]="openId() === entry.tempId" (click)="toggle(entry.tempId)">
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm min-h-11"
+                [attr.aria-expanded]="openId() === entry.tempId"
+                (click)="toggle(entry.tempId)"
+              >
                 {{ openId() === entry.tempId ? 'Chiudi' : 'Dettagli' }}
               </button>
-              <button type="button" class="btn btn-ghost btn-sm min-h-11 text-error" (click)="remove.emit(entry.tempId)">Rimuovi</button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm min-h-11 text-error"
+                (click)="remove.emit(entry.tempId)"
+              >
+                Rimuovi
+              </button>
             </div>
           </div>
 
@@ -71,7 +97,14 @@ export interface EntryPatch {
                   aria-label="Stampa"
                 >
                   @for (p of entry.printings; track $index) {
-                    <option [value]="p.set_code + '|' + p.set_rarity" [selected]="p.set_code + '|' + p.set_rarity === entry.setCode + '|' + entry.rarity">{{ p.set_code }} · {{ p.set_rarity }}</option>
+                    <option
+                      [value]="p.set_code + '|' + p.set_rarity"
+                      [selected]="
+                        p.set_code + '|' + p.set_rarity === entry.setCode + '|' + entry.rarity
+                      "
+                    >
+                      {{ p.set_code }} · {{ p.set_rarity }}
+                    </option>
                   }
                 </select>
               }
@@ -98,7 +131,12 @@ export interface EntryPatch {
                   type="checkbox"
                   class="checkbox"
                   [checked]="entry.firstEdition"
-                  (change)="patch.emit({ tempId: entry.tempId, patch: { firstEdition: checkedValue($event) } })"
+                  (change)="
+                    patch.emit({
+                      tempId: entry.tempId,
+                      patch: { firstEdition: checkedValue($event) },
+                    })
+                  "
                 />
                 <span class="text-sm">1st Edition</span>
               </label>

@@ -2,10 +2,7 @@ import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 import { SearchHistoryEntry } from '../../models/search-history.model';
 import { I18nService } from '../../services/i18n.service';
-import {
-  verdictBadgeClass,
-  verdictLabelKey,
-} from '../../utils/legality-display.utils';
+import { verdictBadgeClass, verdictLabelKey } from '../../utils/legality-display.utils';
 
 import { CardPreviewDirective } from '../../shared/ui/card-preview/card-preview.directive';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
@@ -48,9 +45,9 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
         @if (entries().length === 0) {
           <div class="checker-history-empty">
             <p class="font-medium text-base-content/70">{{ 'history.empty' | translate }}</p>
-            <p class="text-xs text-base-content/45 leading-relaxed">{{
-              'history.emptyHint' | translate
-            }}</p>
+            <p class="text-xs text-base-content/45 leading-relaxed">
+              {{ 'history.emptyHint' | translate }}
+            </p>
           </div>
         } @else {
           <ul class="checker-history-list" [style.max-height]="listMaxHeight()">
@@ -67,12 +64,7 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
                     (click)="onSelectEntry(entry)"
                   >
                     @if (entry.imageUrlSmall; as src) {
-                      <img
-                        [src]="src"
-                        [alt]=""
-                        class="checker-history-art"
-                        loading="lazy"
-                      />
+                      <img [src]="src" [alt]="" class="checker-history-art" loading="lazy" />
                     } @else {
                       <span class="checker-history-art checker-history-art-fallback"></span>
                     }
@@ -177,9 +169,7 @@ export class SearchHistoryComponent {
 
   hasLegality(entry: SearchHistoryEntry): boolean {
     return (
-      entry.formatId === this.formatId() &&
-      entry.verdict !== null &&
-      entry.banlistStatus !== null
+      entry.formatId === this.formatId() && entry.verdict !== null && entry.banlistStatus !== null
     );
   }
 

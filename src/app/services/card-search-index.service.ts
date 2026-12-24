@@ -1,7 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, shareReplay } from 'rxjs';
-import { AdvancedCardSearchFilters, normalizeAdvancedSearchFilters } from '../models/card-search-filters.model';
+import {
+  AdvancedCardSearchFilters,
+  normalizeAdvancedSearchFilters,
+} from '../models/card-search-filters.model';
 
 export interface SearchIndexEntry {
   id: number;
@@ -33,7 +36,11 @@ export class CardSearchIndexService {
     return this.index$;
   }
 
-  filterIndex(entries: readonly SearchIndexEntry[], query: string, filters: AdvancedCardSearchFilters): number[] {
+  filterIndex(
+    entries: readonly SearchIndexEntry[],
+    query: string,
+    filters: AdvancedCardSearchFilters,
+  ): number[] {
     const trimmedQuery = canonicalizeEffectText(query.trim());
 
     const matches = entries.filter((entry) => {
@@ -45,9 +52,7 @@ export class CardSearchIndexService {
       return matchesAdvancedFilters(entry, filters);
     });
 
-    return matches
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((entry) => entry.id);
+    return matches.sort((a, b) => a.name.localeCompare(b.name)).map((entry) => entry.id);
   }
 
   sortIdsWithin(entries: readonly SearchIndexEntry[], ids: ReadonlySet<number>): number[] {
@@ -67,7 +72,11 @@ function canonicalizeEffectText(text: string): string {
   return text.toLowerCase().replace(/\bgy\b/g, 'graveyard');
 }
 
-function inRange(value: number | null | undefined, min: number | undefined, max: number | undefined): boolean {
+function inRange(
+  value: number | null | undefined,
+  min: number | undefined,
+  max: number | undefined,
+): boolean {
   if (min === undefined && max === undefined) return true;
   if (value === null || value === undefined) return false;
   if (min !== undefined && value < min) return false;
@@ -86,7 +95,10 @@ interface FilterableCard {
   tags?: string[];
 }
 
-export function matchesAdvancedFilters(card: FilterableCard, filters: AdvancedCardSearchFilters): boolean {
+export function matchesAdvancedFilters(
+  card: FilterableCard,
+  filters: AdvancedCardSearchFilters,
+): boolean {
   const normalized = normalizeAdvancedSearchFilters(filters);
   if (normalized.type && card.type !== normalized.type) return false;
   if (normalized.race && card.race !== normalized.race) return false;

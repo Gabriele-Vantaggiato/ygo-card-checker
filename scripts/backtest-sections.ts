@@ -32,11 +32,31 @@ const overlap = (a: Map<number, number>, b: Map<number, number>): number => {
   return sum;
 };
 
-interface Tally { recall: number; stapleShare: number; threeOf: number; distinct: number; clone: number; reach: number; reachDen: number; n: number }
-const emptyTally = (): Tally => ({ recall: 0, stapleShare: 0, threeOf: 0, distinct: 0, clone: 0, reach: 0, reachDen: 0, n: 0 });
+interface Tally {
+  recall: number;
+  stapleShare: number;
+  threeOf: number;
+  distinct: number;
+  clone: number;
+  reach: number;
+  reachDen: number;
+  n: number;
+}
+const emptyTally = (): Tally => ({
+  recall: 0,
+  stapleShare: 0,
+  threeOf: 0,
+  distinct: 0,
+  clone: 0,
+  reach: 0,
+  reachDen: 0,
+  n: 0,
+});
 
 for (const formatId of FORMATS) {
-  const pool: RouletteDeck[] = JSON.parse(readFileSync(join(DIR, `${formatId}.json`), 'utf8')).decks;
+  const pool: RouletteDeck[] = JSON.parse(
+    readFileSync(join(DIR, `${formatId}.json`), 'utf8'),
+  ).decks;
   const results: Record<string, Record<'extra' | 'side', Tally>> = {
     real: { extra: emptyTally(), side: emptyTally() },
     legacy: { extra: emptyTally(), side: emptyTally() },
@@ -50,22 +70,30 @@ for (const formatId of FORMATS) {
     for (const id of target.main) partial.set(`main:${id}`, (partial.get(`main:${id}`) ?? 0) + 1);
     const monsters = buildMonsterPool(counts(target.main), meta);
 
-    for (const [mode, opts] of [['legacy', { meta }], ['structured', { meta, staples }]] as const) {
+    for (const [mode, opts] of [
+      ['legacy', { meta }],
+      ['structured', { meta, staples }],
+    ] as const) {
       const result = completeFromPool(partial, others, { main: 0, extra: 15, side: 15 }, opts);
       for (const section of ['extra', 'side'] as const) {
         const realCards = target[section];
         const proposed: number[] = [];
-        for (const add of result?.adds ?? []) if (add.section === section) for (let i = 0; i < add.quantity; i++) proposed.push(add.cardId);
+        for (const add of result?.adds ?? [])
+          if (add.section === section)
+            for (let i = 0; i < add.quantity; i++) proposed.push(add.cardId);
         const t = results[mode][section];
         t.n++;
-        t.recall += realCards.length ? overlap(counts(realCards), counts(proposed)) / realCards.length : 0;
+        t.recall += realCards.length
+          ? overlap(counts(realCards), counts(proposed)) / realCards.length
+          : 0;
         t.stapleShare += stapleShareOf(proposed, staples[section]);
         const c = counts(proposed);
         t.distinct += c.size;
         t.threeOf += c.size ? [...c.values()].filter((q) => q >= 3).length / c.size : 0;
         // clone-ness: overlap with the single closest other deck's section (1 = a pure copy of one deck)
         let best = 0;
-        for (const d of others) best = Math.max(best, overlap(counts(proposed), counts(d[section])));
+        for (const d of others)
+          best = Math.max(best, overlap(counts(proposed), counts(d[section])));
         t.clone += proposed.length ? best / proposed.length : 0;
         if (section === 'extra') {
           for (const id of proposed) {
@@ -85,15 +113,17 @@ for (const formatId of FORMATS) {
     }
   }
 
-  console.log(`\n== ${formatId} (${pool.length} decks, leave-one-out)        recall  staples  3x-share  distinct  clone  reach`);
+  console.log(
+    `\n== ${formatId} (${pool.length} decks, leave-one-out)        recall  staples  3x-share  distinct  clone  reach`,
+  );
   for (const section of ['extra', 'side'] as const) {
     for (const mode of ['real', 'legacy', 'structured'] as const) {
       const t = results[mode][section];
       const f = (x: number, d = 2) => (x / Math.max(t.n, 1)).toFixed(d);
       console.log(
         `${section.padEnd(6)} ${mode.padEnd(11)} ` +
-          `${mode === 'real' ? '  -   ' : (t.recall / Math.max(t.n, 1) * 100).toFixed(1).padStart(5) + '%'}  ` +
-          `${(t.stapleShare / Math.max(t.n, 1) * 100).toFixed(0).padStart(5)}%  ${(t.threeOf / Math.max(t.n, 1) * 100).toFixed(0).padStart(6)}%  ` +
+          `${mode === 'real' ? '  -   ' : ((t.recall / Math.max(t.n, 1)) * 100).toFixed(1).padStart(5) + '%'}  ` +
+          `${((t.stapleShare / Math.max(t.n, 1)) * 100).toFixed(0).padStart(5)}%  ${((t.threeOf / Math.max(t.n, 1)) * 100).toFixed(0).padStart(6)}%  ` +
           `${f(t.distinct, 1).padStart(7)}  ${mode === 'real' ? '  -  ' : f(t.clone).padStart(5)}  ` +
           `${section === 'extra' && t.reachDen ? ((t.reach / t.reachDen) * 100).toFixed(1) + '%' : ''}`,
       );

@@ -24,7 +24,9 @@ const FORMAT_LEGALITY_URL = 'assets/data/card-knowledge/format-legality.json';
 export class CardKnowledgeIndexService {
   private readonly http = inject(HttpClient);
 
-  readonly segoc$ = this.load<Record<string, SegocProfile>>('assets/data/effect-scripts/segoc-profiles.json');
+  readonly segoc$ = this.load<Record<string, SegocProfile>>(
+    'assets/data/effect-scripts/segoc-profiles.json',
+  );
   private engineIndex: CardKnowledgeIndex | null = null;
   private engine: AssistanceEngine | null = null;
   engineFor(index: CardKnowledgeIndex): AssistanceEngine {

@@ -1,4 +1,9 @@
-import { PresenceCooldown, UnconfidentClock, formatTopHits, shouldOfferCandidates } from './scan-recognition.utils';
+import {
+  PresenceCooldown,
+  UnconfidentClock,
+  formatTopHits,
+  shouldOfferCandidates,
+} from './scan-recognition.utils';
 
 describe('shouldOfferCandidates', () => {
   it('waits for the threshold', () => {
@@ -92,7 +97,12 @@ describe('PresenceCooldown', () => {
 
 describe('formatTopHits', () => {
   it('formats id:score pairs', () => {
-    expect(formatTopHits([{ id: 1, score: 0.91234 }, { id: 22, score: 0.5 }])).toBe('1:0.912 22:0.500');
+    expect(
+      formatTopHits([
+        { id: 1, score: 0.91234 },
+        { id: 22, score: 0.5 },
+      ]),
+    ).toBe('1:0.912 22:0.500');
   });
 
   it('keeps at most n hits', () => {

@@ -29,7 +29,12 @@ const MAX_TILT = 14;
       (touchcancel)="onTouchEnd()"
     >
       <figure class="m-0 aspect-[59/86] w-full">
-        <img [src]="src()" [alt]="alt()" class="h-full w-full rounded-xl object-cover" loading="lazy" />
+        <img
+          [src]="src()"
+          [alt]="alt()"
+          class="h-full w-full rounded-xl object-cover"
+          loading="lazy"
+        />
       </figure>
       @if (hoverMode()) {
         @for (zone of hoverZones; track zone) {
@@ -152,7 +157,11 @@ export class CardTilt3dComponent {
     const rect = element.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
-    const x = clamp(((touch.clientY - centerY) / (rect.height / 2)) * -MAX_TILT, -MAX_TILT, MAX_TILT);
+    const x = clamp(
+      ((touch.clientY - centerY) / (rect.height / 2)) * -MAX_TILT,
+      -MAX_TILT,
+      MAX_TILT,
+    );
     const y = clamp(((touch.clientX - centerX) / (rect.width / 2)) * MAX_TILT, -MAX_TILT, MAX_TILT);
     this.scheduleTilt(x, y);
   }

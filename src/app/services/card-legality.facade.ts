@@ -23,7 +23,10 @@ export class CardLegalityFacade {
     );
   }
 
-  evaluateMany$(cards: readonly YgoCard[], format: YgoFormat): Observable<Map<number, LegalityResult>> {
+  evaluateMany$(
+    cards: readonly YgoCard[],
+    format: YgoFormat,
+  ): Observable<Map<number, LegalityResult>> {
     if (cards.length === 0) {
       return of(new Map());
     }

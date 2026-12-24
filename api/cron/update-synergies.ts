@@ -111,7 +111,13 @@ export default async function handler(req: Request): Promise<Response> {
     const updatedAt = new Date().toISOString();
     const rows: SynergyRow[] = Array.from(pairCounts.entries()).map(([key, deckCount]) => {
       const [cardA, cardB] = key.split('_').map(Number);
-      return { card_a: cardA, card_b: cardB, deck_count: deckCount, source: 'user_decks', updated_at: updatedAt };
+      return {
+        card_a: cardA,
+        card_b: cardB,
+        deck_count: deckCount,
+        source: 'user_decks',
+        updated_at: updatedAt,
+      };
     });
 
     for (let i = 0; i < rows.length; i += CARD_SYNERGY_BATCH_SIZE) {

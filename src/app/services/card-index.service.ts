@@ -13,7 +13,9 @@ export class CardIndexService {
 
   load(): Promise<void> {
     if (this.state() === 'ready') return Promise.resolve();
-    return (this.loading ??= this.doLoad().finally(() => { this.loading = null; }));
+    return (this.loading ??= this.doLoad().finally(() => {
+      this.loading = null;
+    }));
   }
 
   private async doLoad(): Promise<void> {
@@ -58,7 +60,10 @@ export class CardIndexService {
     }
     const out = new Uint8Array(received);
     let off = 0;
-    for (const c of chunks) { out.set(c, off); off += c.length; }
+    for (const c of chunks) {
+      out.set(c, off);
+      off += c.length;
+    }
     return out.buffer;
   }
 

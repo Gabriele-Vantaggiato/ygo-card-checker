@@ -62,7 +62,10 @@ interface DeckReturnContext {
         </div>
       </header>
 
-      <div class="page-usage-note"><strong>{{ 'ux.searchGuide' | translate }}</strong><p>{{ 'ux.searchGuideHint' | translate }}</p></div>
+      <div class="page-usage-note">
+        <strong>{{ 'ux.searchGuide' | translate }}</strong>
+        <p>{{ 'ux.searchGuideHint' | translate }}</p>
+      </div>
       @if (deckReturn(); as ctx) {
         <div
           class="checker-deck-return"
@@ -156,11 +159,7 @@ interface DeckReturnContext {
             </div>
           </aside>
 
-          <section
-            #detailPane
-            id="checker-detail"
-            class="checker-detail fade-in-panel"
-          >
+          <section #detailPane id="checker-detail" class="checker-detail fade-in-panel">
             <app-card-detail-tabs
               [card]="store.selectedCard()"
               [result]="store.legalityResult()"
@@ -198,7 +197,10 @@ export class CheckerPage {
 
   constructor() {
     this.route.queryParamMap
-      .pipe(filter((params) => params.has('q')), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        filter((params) => params.has('q')),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((params) => {
         const filters = readAdvancedSearchParams(params);
         this.store.filtersOpen.set(Object.keys(filters).length > 0);

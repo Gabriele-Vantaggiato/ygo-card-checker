@@ -233,9 +233,7 @@ export function parseTributeSpecialSummon(desc: string): TributeSpecialSummonPay
 }
 
 export function parseSpecialSummonHandOrDeck(desc: string): SpecialSummonFromDeckPayoff | null {
-  const match = desc.match(
-    /Special Summon (?:\d+\s+)?(.+?)\s+from your (?:hand or )?Deck/i,
-  );
+  const match = desc.match(/Special Summon (?:\d+\s+)?(.+?)\s+from your (?:hand or )?Deck/i);
   if (!match || /Level \d+/i.test(match[1])) {
     return null;
   }
@@ -356,10 +354,7 @@ export function cardMatchesNames(input: {
   });
 }
 
-export function seriesNamesForCard(input: {
-  name: string;
-  archetype: string | null;
-}): string[] {
+export function seriesNamesForCard(input: { name: string; archetype: string | null }): string[] {
   const names = new Set<string>();
   if (input.archetype) {
     names.add(input.archetype);

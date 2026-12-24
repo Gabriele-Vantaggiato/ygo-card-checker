@@ -41,7 +41,12 @@ describe('analyzeMissplays', () => {
     const findings = analyzeMissplays(
       baseReplay({
         events: [
-          { kind: 'missed_effect', controller: 0, code: 53678698, rawType: 'YGOProMsgMissedEffect' },
+          {
+            kind: 'missed_effect',
+            controller: 0,
+            code: 53678698,
+            rawType: 'YGOProMsgMissedEffect',
+          },
         ],
       }),
     );

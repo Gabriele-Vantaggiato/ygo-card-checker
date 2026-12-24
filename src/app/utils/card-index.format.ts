@@ -66,7 +66,9 @@ function validateShape(index: CardIndex): void {
   ];
   for (const [name, got, want] of checks) {
     if (got !== want) {
-      throw new Error(`card-index: ${name} has ${got} entries, expected ${want} (count=${count}, dim=${dim})`);
+      throw new Error(
+        `card-index: ${name} has ${got} entries, expected ${want} (count=${count}, dim=${dim})`,
+      );
     }
   }
 }
@@ -130,7 +132,9 @@ export function decodeIndex(buf: ArrayBuffer): CardIndex {
   }
   let meta: CardIndexMeta;
   try {
-    meta = JSON.parse(new TextDecoder().decode(bytes.subarray(PREFIX_BYTES, PREFIX_BYTES + headerLen)));
+    meta = JSON.parse(
+      new TextDecoder().decode(bytes.subarray(PREFIX_BYTES, PREFIX_BYTES + headerLen)),
+    );
   } catch (e) {
     throw new Error(`card-index: invalid header JSON (${(e as Error).message})`);
   }
@@ -142,7 +146,9 @@ export function decodeIndex(buf: ArrayBuffer): CardIndex {
   let off = PREFIX_BYTES + headerLen;
   const expected = off + count * 12 + count * dim * 2;
   if (buf.byteLength < expected) {
-    throw new Error(`card-index: truncated payload (${buf.byteLength} bytes, expected ${expected})`);
+    throw new Error(
+      `card-index: truncated payload (${buf.byteLength} bytes, expected ${expected})`,
+    );
   }
   if (buf.byteLength > expected) {
     throw new Error(`card-index: trailing bytes (${buf.byteLength} bytes, expected ${expected})`);
@@ -171,7 +177,9 @@ export function searchIndex(
 ): CardIndexHit[] {
   const { dim, count } = index.meta;
   if (queryFull.length !== dim || (queryArt && queryArt.length !== dim)) {
-    throw new Error(`card-index: query dim ${queryFull.length}/${queryArt?.length} != index dim ${dim}`);
+    throw new Error(
+      `card-index: query dim ${queryFull.length}/${queryArt?.length} != index dim ${dim}`,
+    );
   }
   if (k <= 0 || count === 0) return [];
   const { ids, full, art, fullScale, artScale } = index;

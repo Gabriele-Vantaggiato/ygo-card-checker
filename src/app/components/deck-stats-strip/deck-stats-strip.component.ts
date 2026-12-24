@@ -28,7 +28,7 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
       @for (stat of stats(); track stat.key) {
         <div class="flex items-center gap-2">
           <span class="duel-section-chip bg-base-200/80 text-base-content/80">
-            {{ (stat.labelKey) | translate }}
+            {{ stat.labelKey | translate }}
             <span class="text-primary">{{ stat.count }}</span>
             @if (stat.max !== null) {
               <span class="text-base-content/40">/{{ stat.max }}</span>
@@ -57,9 +57,7 @@ export class DeckStatsStripComponent {
 
   protected readonly i18n = inject(I18nService);
 
-  readonly totalCards = computed(() =>
-    this.cards().reduce((sum, card) => sum + card.quantity, 0),
-  );
+  readonly totalCards = computed(() => this.cards().reduce((sum, card) => sum + card.quantity, 0));
 
   readonly stats = computed((): DeckSectionStat[] => {
     const sections = splitDeckSections(this.cards());

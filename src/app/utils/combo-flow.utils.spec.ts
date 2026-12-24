@@ -39,7 +39,9 @@ describe('getAvailableFlows', () => {
   });
 
   it('surfaces a key-card-gated flow only when every key card is present', () => {
-    expect(getAvailableFlows(new Set([100, 101]), [keyCardGatedFlow], [])).toEqual([keyCardGatedFlow]);
+    expect(getAvailableFlows(new Set([100, 101]), [keyCardGatedFlow], [])).toEqual([
+      keyCardGatedFlow,
+    ]);
     expect(getAvailableFlows(new Set([100]), [keyCardGatedFlow], [])).toEqual([]);
   });
 });

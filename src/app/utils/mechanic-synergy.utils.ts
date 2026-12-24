@@ -21,7 +21,14 @@ const ENRICHMENT_TRIGGER_TAGS = new Set([
 ]);
 
 /** Cross-archetype only for explicit GY enablers → generic draw spells. */
-const CROSS_ARCHETYPE_TRIGGERS = new Set(['mills', 'sends_to_gy', 'hand_to_gy', 'self_to_gy', 'discards', 'ss_from_gy']);
+const CROSS_ARCHETYPE_TRIGGERS = new Set([
+  'mills',
+  'sends_to_gy',
+  'hand_to_gy',
+  'self_to_gy',
+  'discards',
+  'ss_from_gy',
+]);
 
 const CROSS_ARCHETYPE_DRAW_RESPONSES = new Set(['draw']);
 
@@ -38,11 +45,7 @@ const CROSS_ARCHETYPE_GY_RESPONSES = new Set([
 ]);
 
 /** Search payoffs stay within the same archetype/series roster. */
-const ARCHETYPE_SCOPED_TRIGGERS = new Set([
-  'searches_monster',
-  'searches_spell',
-  'searches_trap',
-]);
+const ARCHETYPE_SCOPED_TRIGGERS = new Set(['searches_monster', 'searches_spell', 'searches_trap']);
 
 export const MECHANIC_SYNERGY_BASE_SCORE = 0.82;
 export const CROSS_ARCHETYPE_BOOST = 0.2;
@@ -96,9 +99,7 @@ function isCrossArchetype(
   if (!candidate.archetype) {
     return true;
   }
-  return !sourceSeries.some(
-    (token) => token.toLowerCase() === candidate.archetype!.toLowerCase(),
-  );
+  return !sourceSeries.some((token) => token.toLowerCase() === candidate.archetype!.toLowerCase());
 }
 
 function scoreMechanicCandidate(
@@ -153,8 +154,7 @@ function isAllowedMechanicCandidate(
   // Generic draw staples (Allure, etc.) without an archetype.
   if (CROSS_ARCHETYPE_TRIGGERS.has(trigger) && CROSS_ARCHETYPE_DRAW_RESPONSES.has(response)) {
     return (
-      !candidate.archetype &&
-      (candidate.type === 'Spell Card' || candidate.type === 'Trap Card')
+      !candidate.archetype && (candidate.type === 'Spell Card' || candidate.type === 'Trap Card')
     );
   }
   return false;

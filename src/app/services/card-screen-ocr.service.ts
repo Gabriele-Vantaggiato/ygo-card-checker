@@ -1,10 +1,7 @@
 import { Injectable } from '@angular/core';
 import { from, Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import {
-  mdproIdentityKey,
-  parseMdproOcrText,
-} from '../utils/mdpro-ocr-parse';
+import { mdproIdentityKey, parseMdproOcrText } from '../utils/mdpro-ocr-parse';
 
 export interface OcrSuccess {
   ok: true;
@@ -134,7 +131,7 @@ export class CardScreenOcrService {
     await worker.setParameters({
       tessedit_pageseg_mode: tesseract.PSM.SPARSE_TEXT,
       tessedit_char_whitelist:
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-\"'&.[]/ ",
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-"\'&.[]/ ',
     });
     return worker;
   }

@@ -20,7 +20,13 @@ export interface OptimizeOptions {
   samples?: number;
 }
 
-const DEFAULTS = { lambda: 2, maxSwaps: 30, candidatePool: 24, minProbability: 0.12, samples: 300 } as const;
+const DEFAULTS = {
+  lambda: 2,
+  maxSwaps: 30,
+  candidatePool: 24,
+  minProbability: 0.12,
+  samples: 300,
+} as const;
 
 interface Candidate {
   cardId: number;
@@ -55,7 +61,11 @@ export function optimizeMainFill(
   const have = new Map<number, number>();
   for (const id of userMain) have.set(id, (have.get(id) ?? 0) + 1);
   for (const slot of [...slots].sort((a, b) => a.copy - b.copy)) {
-    const entry = candidates.get(slot.cardId) ?? { cardId: slot.cardId, probabilities: [], have: have.get(slot.cardId) ?? 0 };
+    const entry = candidates.get(slot.cardId) ?? {
+      cardId: slot.cardId,
+      probabilities: [],
+      have: have.get(slot.cardId) ?? 0,
+    };
     entry.probabilities.push(slot.probability);
     candidates.set(slot.cardId, entry);
   }
@@ -118,7 +128,12 @@ export function optimizeMainFill(
   const result: MainSlot[] = [];
   for (const [id, n] of planned) {
     const probs = candidates.get(id)?.probabilities ?? [];
-    for (let k = 0; k < n; k++) result.push({ cardId: id, copy: (candidates.get(id)?.have ?? 0) + k + 1, probability: probs[k] ?? 0 });
+    for (let k = 0; k < n; k++)
+      result.push({
+        cardId: id,
+        copy: (candidates.get(id)?.have ?? 0) + k + 1,
+        probability: probs[k] ?? 0,
+      });
   }
   return result;
 }

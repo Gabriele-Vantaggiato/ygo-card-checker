@@ -1,7 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { CardBookmarksStore, DEFAULT_BOOKMARK_LIST_ID } from './card-bookmarks.store';
 
-const card = (id: number) => ({ id, name: `card${id}`, type: 'Effect Monster', imageUrlSmall: null });
+const card = (id: number) => ({
+  id,
+  name: `card${id}`,
+  type: 'Effect Monster',
+  imageUrlSmall: null,
+});
 
 describe('CardBookmarksStore', () => {
   let store: CardBookmarksStore;

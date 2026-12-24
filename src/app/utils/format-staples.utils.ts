@@ -17,7 +17,9 @@ export interface StapleEntry {
   archetypes: number;
 }
 
-export type FormatStaples = Readonly<Record<StapleSection | 'main', ReadonlyMap<number, StapleEntry>>>;
+export type FormatStaples = Readonly<
+  Record<StapleSection | 'main', ReadonlyMap<number, StapleEntry>>
+>;
 
 export interface StapleOptions {
   /** Minimum share of decks playing the card in the section. */
@@ -34,7 +36,10 @@ function sectionOf(deck: RouletteDeck, section: StapleSection | 'main'): readonl
   return section === 'extra' ? deck.extra : section === 'main' ? deck.main : deck.side;
 }
 
-export function buildFormatStaples(pool: readonly RouletteDeck[], options: StapleOptions = {}): FormatStaples {
+export function buildFormatStaples(
+  pool: readonly RouletteDeck[],
+  options: StapleOptions = {},
+): FormatStaples {
   const { minShare, minArchetypes, top } = { ...DEFAULTS, ...options };
   const decks = pool.length;
   const result = {} as Record<StapleSection | 'main', Map<number, StapleEntry>>;
@@ -59,7 +64,12 @@ export function buildFormatStaples(pool: readonly RouletteDeck[], options: Stapl
       const distinct = archetypes.get(cardId)?.size ?? 0;
       if (share < minShare || distinct < minArchetypes) continue;
       const atLeast = (k: number) => qtys.filter((q) => q >= k).length / Math.max(decks, 1);
-      entries.push({ cardId, share, copyShare: [atLeast(1), atLeast(2), atLeast(3)], archetypes: distinct });
+      entries.push({
+        cardId,
+        share,
+        copyShare: [atLeast(1), atLeast(2), atLeast(3)],
+        archetypes: distinct,
+      });
     }
     entries.sort((a, b) => b.share - a.share || a.cardId - b.cardId);
     result[section] = new Map(entries.slice(0, top).map((entry) => [entry.cardId, entry]));
@@ -68,7 +78,10 @@ export function buildFormatStaples(pool: readonly RouletteDeck[], options: Stapl
 }
 
 /** Share of a deck's section copies that are format staples, 0..1 (0 for an empty section). */
-export function stapleShareOf(cards: readonly number[], staples: ReadonlyMap<number, StapleEntry>): number {
+export function stapleShareOf(
+  cards: readonly number[],
+  staples: ReadonlyMap<number, StapleEntry>,
+): number {
   if (cards.length === 0) return 0;
   return cards.filter((id) => staples.has(id)).length / cards.length;
 }
@@ -78,7 +91,9 @@ export interface CardUsage {
   share: number;
   copyShare: readonly [number, number, number];
 }
-export type FormatCardStats = Readonly<Record<'main' | 'extra' | 'side', ReadonlyMap<number, CardUsage>>>;
+export type FormatCardStats = Readonly<
+  Record<'main' | 'extra' | 'side', ReadonlyMap<number, CardUsage>>
+>;
 
 /** Per-card usage and copy distribution of every section, from the pool's decks. */
 export function buildFormatCardStats(pool: readonly RouletteDeck[]): FormatCardStats {

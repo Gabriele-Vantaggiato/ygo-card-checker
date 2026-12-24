@@ -13,7 +13,10 @@ function countBy(ids) {
 }
 
 function tidyName(name = '') {
-  return name.replace(/\s+/g, ' ').replace(/\s*[-–—]\s*(edison|goat|hat|tengu)( format)?\s*$/i, '').trim();
+  return name
+    .replace(/\s+/g, ' ')
+    .replace(/\s*[-–—]\s*(edison|goat|hat|tengu)( format)?\s*$/i, '')
+    .trim();
 }
 
 /** Format Library names look like "Warrior — Event name"; keep the deck type part. */
@@ -48,7 +51,8 @@ function keyCardNames(deck, catalog) {
 export function enrichDeck(deck, catalog) {
   return {
     ...deck,
-    archetype: archetypeFromName(deck) ?? archetypeFromCards(deck, catalog) ?? tidyName(deck.name) ?? null,
+    archetype:
+      archetypeFromName(deck) ?? archetypeFromCards(deck, catalog) ?? tidyName(deck.name) ?? null,
     keyCards: keyCardNames(deck, catalog),
   };
 }

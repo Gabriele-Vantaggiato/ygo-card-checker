@@ -48,7 +48,10 @@ const PACK_SIZE = 3;
 const DEFAULTS = { minDecks: 5, minShare: 0.5, candidates: 8 } as const;
 
 /** Archetypes of the pool with the cards that characterise them. Archetypes that cannot open a pack are left out. */
-export function buildArchetypeSeeds(pool: readonly RouletteDeck[], options: SeedOptions = {}): ArchetypeSeed[] {
+export function buildArchetypeSeeds(
+  pool: readonly RouletteDeck[],
+  options: SeedOptions = {},
+): ArchetypeSeed[] {
   const { minDecks, minShare, candidates } = { ...DEFAULTS, ...options };
   const tournament = pool.filter((d) => d.source === 'tournament' && d.main.length > 0);
   if (tournament.length === 0) return [];
@@ -68,7 +71,8 @@ export function buildArchetypeSeeds(pool: readonly RouletteDeck[], options: Seed
   for (const [archetype, decks] of byArchetype) {
     if (decks.length < minDecks) continue;
     const played = new Map<number, number>();
-    for (const deck of decks) for (const id of new Set(deck.main)) played.set(id, (played.get(id) ?? 0) + 1);
+    for (const deck of decks)
+      for (const id of new Set(deck.main)) played.set(id, (played.get(id) ?? 0) + 1);
 
     const cards: SeedCard[] = [];
     for (const [cardId, count] of played) {
@@ -81,20 +85,30 @@ export function buildArchetypeSeeds(pool: readonly RouletteDeck[], options: Seed
     cards.sort((a, b) => b.lift * b.share - a.lift * a.share || a.cardId - b.cardId);
     if (cards.length < PACK_SIZE) continue;
 
-    const best = [...decks].sort((a, b) => (a.placement ?? 99) - (b.placement ?? 99) || (b.eventDate ?? '').localeCompare(a.eventDate ?? ''))[0];
+    const best = [...decks].sort(
+      (a, b) =>
+        (a.placement ?? 99) - (b.placement ?? 99) ||
+        (b.eventDate ?? '').localeCompare(a.eventDate ?? ''),
+    )[0];
     seeds.push({
       archetype,
       deckCount: decks.length,
       metaShare: decks.length / tournament.length,
       cards: cards.slice(0, candidates),
-      bestDeck: best ? { name: best.name, url: best.url ?? null, placement: best.placement ?? null } : null,
+      bestDeck: best
+        ? { name: best.name, url: best.url ?? null, placement: best.placement ?? null }
+        : null,
     });
   }
   return seeds.sort((a, b) => b.deckCount - a.deckCount || a.archetype.localeCompare(b.archetype));
 }
 
 /** Weighted draw without replacement; weights must be positive. */
-function weightedPick<T>(items: readonly T[], weight: (item: T) => number, random: () => number): number {
+function weightedPick<T>(
+  items: readonly T[],
+  weight: (item: T) => number,
+  random: () => number,
+): number {
   const total = items.reduce((sum, item) => sum + weight(item), 0);
   let roll = random() * total;
   for (let i = 0; i < items.length; i++) {
@@ -105,7 +119,11 @@ function weightedPick<T>(items: readonly T[], weight: (item: T) => number, rando
 }
 
 /** Three distinct cards of one archetype, at least one of them a monster, favouring the most characteristic ones. */
-function openPack(seed: ArchetypeSeed, meta: ReadonlyMap<number, CardMeta>, random: () => number): number[] {
+function openPack(
+  seed: ArchetypeSeed,
+  meta: ReadonlyMap<number, CardMeta>,
+  random: () => number,
+): number[] {
   const pool = [...seed.cards];
   const picked: SeedCard[] = [];
   while (picked.length < PACK_SIZE && pool.length > 0) {
@@ -138,7 +156,10 @@ export function drawStarterPacks(
   const packs: StarterPack[] = [];
   const pool = [...available];
   while (packs.length < count && pool.length > 0) {
-    const seed = pool.splice(weightedPick(pool, (s) => Math.sqrt(s.deckCount), random), 1)[0];
+    const seed = pool.splice(
+      weightedPick(pool, (s) => Math.sqrt(s.deckCount), random),
+      1,
+    )[0];
     packs.push({
       archetype: seed.archetype,
       cardIds: openPack(seed, meta, random),

@@ -26,7 +26,10 @@ const hands: ComboEngine = {
 
 describe('detectEngines', () => {
   it('detects an engine whose card count meets the threshold', () => {
-    const deck = new Map([[1, 1], [2, 1]]);
+    const deck = new Map([
+      [1, 1],
+      [2, 1],
+    ]);
     const detected = detectEngines(deck, [artifact]);
     expect(detected.length).toBe(1);
     expect(detected[0].engine.key).toBe('artifact');
@@ -39,7 +42,10 @@ describe('detectEngines', () => {
   });
 
   it('respects minCopies per engine card', () => {
-    const deckWithOneCopy = new Map([[1, 1], [2, 1]]);
+    const deckWithOneCopy = new Map([
+      [1, 1],
+      [2, 1],
+    ]);
     const engineRequiringTwoCopies: ComboEngine = {
       ...artifact,
       cards: artifact.cards.map((card) => ({ ...card, minCopies: 2 })),
@@ -48,7 +54,12 @@ describe('detectEngines', () => {
   });
 
   it('detects multiple hybrid engines in the same deck simultaneously', () => {
-    const deck = new Map([[1, 1], [2, 1], [10, 1], [11, 1]]);
+    const deck = new Map([
+      [1, 1],
+      [2, 1],
+      [10, 1],
+      [11, 1],
+    ]);
     const detected = detectEngines(deck, [artifact, hands]);
     expect(detected.map((d) => d.engine.key).sort()).toEqual(['artifact', 'hands']);
   });

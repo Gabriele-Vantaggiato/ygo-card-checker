@@ -44,7 +44,10 @@ import { OpponentCardsPanelComponent } from './opponent-cards-panel.component';
 import { WaveCompletionDialogComponent } from './wave-completion-dialog.component';
 import { CardBookmarksPanelComponent } from '../card-bookmarks-panel/card-bookmarks-panel.component';
 import { DecklistSearchSidebarComponent } from '../decklist-search-sidebar/decklist-search-sidebar.component';
-import { DeckAnalysis, DeckAnalysisSuggestion } from '../../features/deck-builder/deck-analysis.model';
+import {
+  DeckAnalysis,
+  DeckAnalysisSuggestion,
+} from '../../features/deck-builder/deck-analysis.model';
 import { DeckBuilderAdd, DeckBuilderPlan } from '../../features/deck-builder/deck-builder.model';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { DecklistEditorHeaderComponent } from './decklist-editor-header.component';
@@ -55,8 +58,15 @@ import {
 } from './deck-card-inspect-panel.component';
 import { CompleteDeckDialogComponent } from './complete-deck-dialog.component';
 import { YdkeExportDialogComponent, YdkeImportDialogComponent } from './ydke-dialogs.component';
-import { TextDeckExportDialogComponent, TextDeckImportDialogComponent } from './text-deck-dialogs.component';
-import { DEFAULT_TARGET_MAIN, MIN_TARGET_MAIN, MAX_TARGET_MAIN } from '../../utils/deck-role-tier.utils';
+import {
+  TextDeckExportDialogComponent,
+  TextDeckImportDialogComponent,
+} from './text-deck-dialogs.component';
+import {
+  DEFAULT_TARGET_MAIN,
+  MIN_TARGET_MAIN,
+  MAX_TARGET_MAIN,
+} from '../../utils/deck-role-tier.utils';
 import {
   DeckCardInspectViewModel,
   DeckSectionViewModel,
@@ -112,37 +122,41 @@ import {
         />
 
         <div class="px-1 lg:px-0">
-          <div role="tablist" class="workspace-tabs lg:hidden" [attr.aria-label]="'decklist.editor.workspace' | translate">
-          <button
-            type="button"
-            role="tab"
-            class="workspace-tab"
-            [class.tab-active]="mobileWorkspaceTab() === 'deck'"
-            [attr.aria-selected]="mobileWorkspaceTab() === 'deck'"
-            (click)="mobileWorkspaceTab.set('deck')"
+          <div
+            role="tablist"
+            class="workspace-tabs lg:hidden"
+            [attr.aria-label]="'decklist.editor.workspace' | translate"
           >
-            {{ 'decklist.editor.tab.deck' | translate }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="workspace-tab"
-            [class.tab-active]="mobileWorkspaceTab() === 'search'"
-            [attr.aria-selected]="mobileWorkspaceTab() === 'search'"
-            (click)="mobileWorkspaceTab.set('search')"
-          >
-            {{ 'decklist.editor.tab.search' | translate }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="workspace-tab"
-            [class.tab-active]="mobileWorkspaceTab() === 'assist'"
-            [attr.aria-selected]="mobileWorkspaceTab() === 'assist'"
-            (click)="mobileWorkspaceTab.set('assist')"
-          >
-            {{ 'decklist.editor.tab.assist' | translate }}
-          </button>
+            <button
+              type="button"
+              role="tab"
+              class="workspace-tab"
+              [class.tab-active]="mobileWorkspaceTab() === 'deck'"
+              [attr.aria-selected]="mobileWorkspaceTab() === 'deck'"
+              (click)="mobileWorkspaceTab.set('deck')"
+            >
+              {{ 'decklist.editor.tab.deck' | translate }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="workspace-tab"
+              [class.tab-active]="mobileWorkspaceTab() === 'search'"
+              [attr.aria-selected]="mobileWorkspaceTab() === 'search'"
+              (click)="mobileWorkspaceTab.set('search')"
+            >
+              {{ 'decklist.editor.tab.search' | translate }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="workspace-tab"
+              [class.tab-active]="mobileWorkspaceTab() === 'assist'"
+              [attr.aria-selected]="mobileWorkspaceTab() === 'assist'"
+              (click)="mobileWorkspaceTab.set('assist')"
+            >
+              {{ 'decklist.editor.tab.assist' | translate }}
+            </button>
           </div>
         </div>
 
@@ -170,7 +184,8 @@ import {
             <app-card-bookmarks-panel class="block min-w-0" (cardAdd)="addCardById($event)" />
 
             @if (inspectViewModel(); as inspectVm) {
-              <app-deck-card-inspect-panel class="hidden lg:block"
+              <app-deck-card-inspect-panel
+                class="hidden lg:block"
                 [view]="inspectVm"
                 (increment)="incrementInspect()"
                 (decrement)="decrementInspect()"
@@ -312,7 +327,10 @@ export class DecklistEditorComponent {
   onShortcut(event: KeyboardEvent): void {
     if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
     const target = event.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select, [contenteditable="true"], dialog, [role="dialog"]')) return;
+    if (
+      target?.closest('input, textarea, select, [contenteditable="true"], dialog, [role="dialog"]')
+    )
+      return;
     event.preventDefault();
     this.focusSearch();
   }
@@ -444,7 +462,9 @@ export class DecklistEditorComponent {
   private readonly descCache = new Map<number, string>();
   private completeDeckPlanSub: Subscription | null = null;
 
-  readonly entryAction = input<'import' | 'export' | 'import-ydke' | 'export-ydke' | 'analysis' | null>(null);
+  readonly entryAction = input<
+    'import' | 'export' | 'import-ydke' | 'export-ydke' | 'analysis' | null
+  >(null);
   readonly entryActionOpened = output<void>();
   private readonly assistPanel = viewChild<ElementRef<HTMLElement>>('assistPanel');
 
@@ -452,18 +472,21 @@ export class DecklistEditorComponent {
     effect(() => {
       const action = this.entryAction();
       if (!action) return;
-      afterNextRender(() => {
-        if (this.entryAction() !== action) return;
-        if (action === 'import') this.openImportTextDialog();
-        if (action === 'export') this.openTextExportDialog(this.deck());
-        if (action === 'import-ydke') this.openImportYdkeDialog();
-        if (action === 'export-ydke') this.openYdkeDialog(this.deck());
-        if (action === 'analysis') {
-          this.mobileWorkspaceTab.set('assist');
-          this.assistPanel()?.nativeElement.scrollIntoView({ block: 'start' });
-        }
-        this.entryActionOpened.emit();
-      }, { injector: this.renderInjector });
+      afterNextRender(
+        () => {
+          if (this.entryAction() !== action) return;
+          if (action === 'import') this.openImportTextDialog();
+          if (action === 'export') this.openTextExportDialog(this.deck());
+          if (action === 'import-ydke') this.openImportYdkeDialog();
+          if (action === 'export-ydke') this.openYdkeDialog(this.deck());
+          if (action === 'analysis') {
+            this.mobileWorkspaceTab.set('assist');
+            this.assistPanel()?.nativeElement.scrollIntoView({ block: 'start' });
+          }
+          this.entryActionOpened.emit();
+        },
+        { injector: this.renderInjector },
+      );
     });
 
     this.formatStore.formatId$
@@ -579,7 +602,7 @@ export class DecklistEditorComponent {
     }
     const banlistStatus =
       inspect?.kind === 'deck'
-        ? inspect.card.banlistStatus ?? null
+        ? (inspect.card.banlistStatus ?? null)
         : (this.searchLegalityMap().get(id)?.banlistStatus ?? null);
     this.decklistStore.decrementCard(id, banlistStatus);
   }
@@ -636,7 +659,9 @@ export class DecklistEditorComponent {
     const format = this.formatStore.selectedFormat();
     const formatName = format ? format.name[this.i18n.lang()] : '';
     if (legality?.banlistStatus === 'Forbidden') {
-      this.toast.error(this.i18n.t('decklist.reject.forbidden', { name: card.name, format: formatName }));
+      this.toast.error(
+        this.i18n.t('decklist.reject.forbidden', { name: card.name, format: formatName }),
+      );
       return;
     }
     const previousQuantity = this.decklistStore.quantityInActive(card.id);
@@ -651,7 +676,10 @@ export class DecklistEditorComponent {
     if (this.decklistStore.quantityInActive(card.id) > previousQuantity) {
       this.toast.success(this.i18n.translate('ux.cardAdded', { name: card.name }), 1800);
       if (legality?.verdict === 'not-legal') {
-        this.toast.info(this.i18n.t('decklist.reject.notLegalAdded', { name: card.name, format: formatName }), 5000);
+        this.toast.info(
+          this.i18n.t('decklist.reject.notLegalAdded', { name: card.name, format: formatName }),
+          5000,
+        );
       }
       return;
     }
@@ -896,7 +924,9 @@ export class DecklistEditorComponent {
           if (!card) {
             return of(null);
           }
-          return this.cardLegality.evaluate$(card, format).pipe(map((result) => ({ card, result })));
+          return this.cardLegality
+            .evaluate$(card, format)
+            .pipe(map((result) => ({ card, result })));
         }),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -1047,10 +1077,7 @@ export class DecklistEditorComponent {
     return null;
   }
 
-  private canAddInspectTarget(
-    inspect: InspectTarget,
-    legality: LegalityResult | null,
-  ): boolean {
+  private canAddInspectTarget(inspect: InspectTarget, legality: LegalityResult | null): boolean {
     const cardId = inspect.card.id;
     if (inspect.kind === 'deck' && inspect.card.banlistStatus === 'Forbidden') {
       return false;
@@ -1060,7 +1087,7 @@ export class DecklistEditorComponent {
     }
     const banlistStatus =
       inspect.kind === 'deck'
-        ? inspect.card.banlistStatus ?? null
+        ? (inspect.card.banlistStatus ?? null)
         : (legality?.banlistStatus ?? null);
     return this.decklistStore.canAddToDeck(this.deck().id, cardId, banlistStatus);
   }

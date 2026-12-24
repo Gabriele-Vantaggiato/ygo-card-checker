@@ -4,10 +4,7 @@ import { LegalityResult, YgoCard } from '../../models/ygo-card.model';
 import { AddToDecklistPayload, maxCopiesForStatus } from '../../models/decklist.model';
 import { AddToDecklistButtonComponent } from '../add-to-decklist-btn/add-to-decklist-btn.component';
 import { I18nService } from '../../services/i18n.service';
-import {
-  playabilityChipLabelKey,
-  verdictBadgeClass,
-} from '../../utils/legality-display.utils';
+import { playabilityChipLabelKey, verdictBadgeClass } from '../../utils/legality-display.utils';
 
 import { CardPreviewDirective } from '../../shared/ui/card-preview/card-preview.directive';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
@@ -15,8 +12,7 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-card-search-result-row',
   standalone: true,
-  imports: [CardPreviewDirective, AddToDecklistButtonComponent, NgClass,
-    TranslatePipe],
+  imports: [CardPreviewDirective, AddToDecklistButtonComponent, NgClass, TranslatePipe],
   template: `
     <div
       class="flex items-stretch gap-1 rounded-lg transition-colors w-full"
@@ -111,9 +107,7 @@ export class CardSearchResultRowComponent {
   protected readonly verdictBadgeClass = verdictBadgeClass;
   protected readonly playabilityChipLabelKey = playabilityChipLabelKey;
 
-  readonly maxAllowedCopies = computed(() =>
-    maxCopiesForStatus(this.legality()?.banlistStatus),
-  );
+  readonly maxAllowedCopies = computed(() => maxCopiesForStatus(this.legality()?.banlistStatus));
 
   readonly remainingCopies = computed(() =>
     Math.max(0, this.maxAllowedCopies() - this.qtyInDeck()),

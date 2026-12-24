@@ -21,9 +21,15 @@ describe('CardSearchFacade', () => {
   };
 
   beforeEach(() => {
-    indexService = jasmine.createSpyObj('CardSearchIndexService', ['loadIndex$', 'filterIndex', 'sortIdsWithin']);
+    indexService = jasmine.createSpyObj('CardSearchIndexService', [
+      'loadIndex$',
+      'filterIndex',
+      'sortIdsWithin',
+    ]);
     ygoApi = jasmine.createSpyObj('YgoApiService', ['getCardsByIds$', 'searchCards$']);
-    knowledgeIndex = { formatLegality$: of(null) } as unknown as jasmine.SpyObj<Pick<CardKnowledgeIndexService, 'formatLegality$'>> & {
+    knowledgeIndex = { formatLegality$: of(null) } as unknown as jasmine.SpyObj<
+      Pick<CardKnowledgeIndexService, 'formatLegality$'>
+    > & {
       formatLegality$: unknown;
     };
 
@@ -58,7 +64,11 @@ describe('CardSearchFacade', () => {
       facade.browseFormat$('hat', 'en', 20, 0).subscribe((page) => (result = page));
 
       expect(indexService.sortIdsWithin).toHaveBeenCalledWith(entries, new Set([10, 30]));
-      expect(result).toEqual({ cards: [card(10, 'A'), card(30, 'C')], totalRows: 2, hasMore: false });
+      expect(result).toEqual({
+        cards: [card(10, 'A'), card(30, 'C')],
+        totalRows: 2,
+        hasMore: false,
+      });
     });
 
     it('yields an empty page when the format legality index failed to load', () => {
@@ -102,7 +112,9 @@ describe('CardSearchFacade', () => {
       indexService.loadIndex$.and.returnValue(of(entries));
       indexService.filterIndex.and.returnValue([2]); // effect-text match found only in the local index
       indexService.sortIdsWithin.and.returnValue([1, 2]); // merged set, sorted
-      ygoApi.getCardsByIds$.and.returnValue(of([card(1, 'Ash Blossom & Joyous Spring'), card(2, 'Effect Veiler')]));
+      ygoApi.getCardsByIds$.and.returnValue(
+        of([card(1, 'Ash Blossom & Joyous Spring'), card(2, 'Effect Veiler')]),
+      );
 
       let result: { cards: YgoCard[]; totalRows: number; hasMore: boolean } | undefined;
       facade.searchCombined$('cenere', {}, 'it', 20, 0).subscribe((page) => (result = page));
@@ -115,13 +127,17 @@ describe('CardSearchFacade', () => {
 
     it('drops live name matches that do not satisfy the active advanced filters', () => {
       const entries: SearchIndexEntry[] = [];
-      ygoApi.searchCards$.and.returnValue(of([{ ...card(1, 'Blue-Eyes White Dragon'), type: 'Normal Monster' }]));
+      ygoApi.searchCards$.and.returnValue(
+        of([{ ...card(1, 'Blue-Eyes White Dragon'), type: 'Normal Monster' }]),
+      );
       indexService.loadIndex$.and.returnValue(of(entries));
       indexService.filterIndex.and.returnValue([]);
       indexService.sortIdsWithin.and.returnValue([]);
 
       let result: { cards: YgoCard[]; totalRows: number; hasMore: boolean } | undefined;
-      facade.searchCombined$('blue-eyes', { type: 'Spell Card' }, 'en', 20, 0).subscribe((page) => (result = page));
+      facade
+        .searchCombined$('blue-eyes', { type: 'Spell Card' }, 'en', 20, 0)
+        .subscribe((page) => (result = page));
 
       expect(indexService.sortIdsWithin).toHaveBeenCalledWith(entries, new Set());
       expect(result).toEqual({ cards: [], totalRows: 0, hasMore: false });
@@ -149,7 +165,9 @@ describe('CardSearchFacade', () => {
       ygoApi.getCardsByIds$.and.returnValue(of([card(2, 'Effect Veiler')]));
 
       let result: { cards: YgoCard[] } | undefined;
-      facade.searchCombined$('', { type: 'Effect Monster' }, 'en', 20, 0).subscribe((page) => (result = page));
+      facade
+        .searchCombined$('', { type: 'Effect Monster' }, 'en', 20, 0)
+        .subscribe((page) => (result = page));
 
       expect(ygoApi.searchCards$).not.toHaveBeenCalled();
       expect(result?.cards.map((c) => c.id)).toEqual([2]);
@@ -166,7 +184,9 @@ describe('CardSearchFacade', () => {
       );
 
       let result: { cards: YgoCard[]; totalRows: number; hasMore: boolean } | undefined;
-      facade.searchByName$('blue-eyes', { type: 'Normal Monster' }, 'it', 20, 0).subscribe((page) => (result = page));
+      facade
+        .searchByName$('blue-eyes', { type: 'Normal Monster' }, 'it', 20, 0)
+        .subscribe((page) => (result = page));
 
       expect(ygoApi.searchCards$).toHaveBeenCalledWith('blue-eyes', 'it');
       expect(indexService.loadIndex$).not.toHaveBeenCalled();
@@ -175,7 +195,9 @@ describe('CardSearchFacade', () => {
     });
 
     it('sorts results by name and paginates without touching the local index', () => {
-      ygoApi.searchCards$.and.returnValue(of([card(2, 'Bravo'), card(1, 'Alpha'), card(3, 'Charlie')]));
+      ygoApi.searchCards$.and.returnValue(
+        of([card(2, 'Bravo'), card(1, 'Alpha'), card(3, 'Charlie')]),
+      );
 
       let result: { cards: YgoCard[]; totalRows: number; hasMore: boolean } | undefined;
       facade.searchByName$('a', {}, 'en', 2, 0).subscribe((page) => (result = page));

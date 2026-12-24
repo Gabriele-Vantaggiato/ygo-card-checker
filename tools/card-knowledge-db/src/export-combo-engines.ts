@@ -44,7 +44,9 @@ interface EnginesExport {
 async function main(): Promise<void> {
   const db = openDatabase();
 
-  const engineRows = db.prepare('SELECT id, key, name, description, min_cards_threshold FROM combo_engines').all() as EngineRow[];
+  const engineRows = db
+    .prepare('SELECT id, key, name, description, min_cards_threshold FROM combo_engines')
+    .all() as EngineRow[];
   const cardRows = db
     .prepare(
       `SELECT ec.engine_id AS engine_id, ec.card_id AS card_id, c.name AS card_name, ec.role AS role, ec.min_copies AS min_copies
@@ -56,7 +58,12 @@ async function main(): Promise<void> {
   const cardsByEngine = new Map<number, ExportedEngineCard[]>();
   for (const row of cardRows) {
     const bucket = cardsByEngine.get(row.engine_id) ?? [];
-    bucket.push({ cardId: row.card_id, name: row.card_name, role: row.role, minCopies: row.min_copies });
+    bucket.push({
+      cardId: row.card_id,
+      name: row.card_name,
+      role: row.role,
+      minCopies: row.min_copies,
+    });
     cardsByEngine.set(row.engine_id, bucket);
   }
 

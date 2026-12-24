@@ -33,7 +33,9 @@ function migrateCardTagsSource(db: DatabaseSync): void {
       `INSERT INTO card_tags (card_id, tag, confidence, source, created_at)
        VALUES (-1, '__category_source_probe__', 1.0, 'category', '1970-01-01T00:00:00.000Z')`,
     ).run();
-    db.prepare(`DELETE FROM card_tags WHERE card_id = -1 AND tag = '__category_source_probe__'`).run();
+    db.prepare(
+      `DELETE FROM card_tags WHERE card_id = -1 AND tag = '__category_source_probe__'`,
+    ).run();
   } catch {
     db.exec(`
       CREATE TABLE card_tags_migrated (
@@ -55,7 +57,9 @@ function migrateCardTagsSource(db: DatabaseSync): void {
 
 function migrateDatabase(db: DatabaseSync): void {
   const columns = new Set(
-    (db.prepare('PRAGMA table_info(cards)').all() as Array<{ name: string }>).map((row) => row.name),
+    (db.prepare('PRAGMA table_info(cards)').all() as Array<{ name: string }>).map(
+      (row) => row.name,
+    ),
   );
   for (const statement of CARD_COLUMN_MIGRATIONS) {
     const column = statement.match(/ADD COLUMN (\w+)/)?.[1];
@@ -78,7 +82,9 @@ function migrateDatabase(db: DatabaseSync): void {
       FOREIGN KEY (card_id) REFERENCES cards(id)
     )
   `);
-  db.exec('CREATE INDEX IF NOT EXISTS idx_cfl_format_verdict ON card_format_legality(format_id, verdict)');
+  db.exec(
+    'CREATE INDEX IF NOT EXISTS idx_cfl_format_verdict ON card_format_legality(format_id, verdict)',
+  );
   migrateCardTagsSource(db);
 }
 
@@ -177,7 +183,11 @@ export function replaceCategoryTags(
   }
 }
 
-export function replaceCardEffects(db: DatabaseSync, cardId: number, effects: StructuredEffect[]): void {
+export function replaceCardEffects(
+  db: DatabaseSync,
+  cardId: number,
+  effects: StructuredEffect[],
+): void {
   db.prepare(`DELETE FROM card_effects WHERE card_id = ? AND source = 'rule'`).run(cardId);
   const insert = db.prepare(
     `INSERT INTO card_effects (card_id, effect_kind, payload_json, source, created_at)
@@ -235,8 +245,9 @@ export function countFormatLegality(db: DatabaseSync): number {
 }
 
 export function countFormatTags(db: DatabaseSync): number {
-  return (db.prepare(`SELECT COUNT(*) AS c FROM card_tags WHERE source = 'format'`).get() as { c: number })
-    .c;
+  return (
+    db.prepare(`SELECT COUNT(*) AS c FROM card_tags WHERE source = 'format'`).get() as { c: number }
+  ).c;
 }
 
 export function insertRelation(
@@ -270,9 +281,7 @@ export function runInTransaction(db: DatabaseSync, fn: () => void): void {
   }
 }
 
-export function listCardsForTagging(
-  db: DatabaseSync,
-): Array<{
+export function listCardsForTagging(db: DatabaseSync): Array<{
   id: number;
   name: string;
   archetype: string | null;
@@ -290,7 +299,9 @@ export function listCardsForTagging(
     desc_it: string | null;
   }>;
 
-  const mentionRows = db.prepare('SELECT card_id, mention FROM card_mentions WHERE source = ?').all('rule') as Array<{
+  const mentionRows = db
+    .prepare('SELECT card_id, mention FROM card_mentions WHERE source = ?')
+    .all('rule') as Array<{
     card_id: number;
     mention: string;
   }>;
@@ -400,8 +411,15 @@ export function upsertComboEngine(
        description = excluded.description,
        min_cards_threshold = excluded.min_cards_threshold,
        updated_at = excluded.updated_at`,
-  ).run(input.key, input.name, input.description, input.minCardsThreshold, new Date().toISOString());
-  return (db.prepare('SELECT id FROM combo_engines WHERE key = ?').get(input.key) as { id: number }).id;
+  ).run(
+    input.key,
+    input.name,
+    input.description,
+    input.minCardsThreshold,
+    new Date().toISOString(),
+  );
+  return (db.prepare('SELECT id FROM combo_engines WHERE key = ?').get(input.key) as { id: number })
+    .id;
 }
 
 export function insertComboEngineCard(
@@ -437,8 +455,15 @@ export function upsertComboFlow(
        engine_id = excluded.engine_id,
        steps_json = excluded.steps_json,
        updated_at = excluded.updated_at`,
-  ).run(input.key, input.title, input.engineId, JSON.stringify(input.steps), new Date().toISOString());
-  return (db.prepare('SELECT id FROM combo_flows WHERE key = ?').get(input.key) as { id: number }).id;
+  ).run(
+    input.key,
+    input.title,
+    input.engineId,
+    JSON.stringify(input.steps),
+    new Date().toISOString(),
+  );
+  return (db.prepare('SELECT id FROM combo_flows WHERE key = ?').get(input.key) as { id: number })
+    .id;
 }
 
 export function insertComboFlowKeyCard(db: DatabaseSync, flowId: number, cardId: number): void {

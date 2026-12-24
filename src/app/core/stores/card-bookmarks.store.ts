@@ -23,7 +23,10 @@ interface BookmarkStorage {
 }
 
 function emptyStorage(defaultName: string): BookmarkStorage {
-  return { lists: [{ id: DEFAULT_BOOKMARK_LIST_ID, name: defaultName, cards: [] }], activeListId: DEFAULT_BOOKMARK_LIST_ID };
+  return {
+    lists: [{ id: DEFAULT_BOOKMARK_LIST_ID, name: defaultName, cards: [] }],
+    activeListId: DEFAULT_BOOKMARK_LIST_ID,
+  };
 }
 
 /** Named lists of bookmarked cards, kept in this browser (like the saved decks). */
@@ -34,10 +37,14 @@ export class CardBookmarksStore {
   readonly lists = computed(() => this.state().lists);
   readonly activeListId = computed(() => this.state().activeListId);
   readonly activeList = computed(
-    () => this.state().lists.find((list) => list.id === this.state().activeListId) ?? this.state().lists[0],
+    () =>
+      this.state().lists.find((list) => list.id === this.state().activeListId) ??
+      this.state().lists[0],
   );
   /** Every bookmarked card id across all lists. */
-  readonly bookmarkedIds = computed(() => new Set(this.state().lists.flatMap((list) => list.cards.map((c) => c.id))));
+  readonly bookmarkedIds = computed(
+    () => new Set(this.state().lists.flatMap((list) => list.cards.map((c) => c.id))),
+  );
 
   isBookmarked(cardId: number, listId?: string): boolean {
     const lists = listId ? this.state().lists.filter((l) => l.id === listId) : this.state().lists;
@@ -55,7 +62,13 @@ export class CardBookmarksStore {
           return { ...list, cards: list.cards.filter((c) => c.id !== card.id) };
         }
         added = true;
-        return { ...list, cards: [{ id: card.id, name: card.name, type: card.type, imageUrlSmall: card.imageUrlSmall }, ...list.cards] };
+        return {
+          ...list,
+          cards: [
+            { id: card.id, name: card.name, type: card.type, imageUrlSmall: card.imageUrlSmall },
+            ...list.cards,
+          ],
+        };
       }),
     }));
     return added;
@@ -64,7 +77,9 @@ export class CardBookmarksStore {
   remove(cardId: number, listId: string = this.state().activeListId): void {
     this.update((s) => ({
       ...s,
-      lists: s.lists.map((list) => (list.id === listId ? { ...list, cards: list.cards.filter((c) => c.id !== cardId) } : list)),
+      lists: s.lists.map((list) =>
+        list.id === listId ? { ...list, cards: list.cards.filter((c) => c.id !== cardId) } : list,
+      ),
     }));
   }
 
@@ -85,7 +100,10 @@ export class CardBookmarksStore {
   renameList(listId: string, name: string): void {
     const clean = name.trim().slice(0, MAX_LIST_NAME);
     if (!clean) return;
-    this.update((s) => ({ ...s, lists: s.lists.map((list) => (list.id === listId ? { ...list, name: clean } : list)) }));
+    this.update((s) => ({
+      ...s,
+      lists: s.lists.map((list) => (list.id === listId ? { ...list, name: clean } : list)),
+    }));
   }
 
   /** The default list can be emptied but never deleted. */
@@ -93,7 +111,10 @@ export class CardBookmarksStore {
     if (listId === DEFAULT_BOOKMARK_LIST_ID) return;
     this.update((s) => {
       const lists = s.lists.filter((list) => list.id !== listId);
-      return { lists, activeListId: s.activeListId === listId ? DEFAULT_BOOKMARK_LIST_ID : s.activeListId };
+      return {
+        lists,
+        activeListId: s.activeListId === listId ? DEFAULT_BOOKMARK_LIST_ID : s.activeListId,
+      };
     });
   }
 
@@ -112,9 +133,13 @@ export class CardBookmarksStore {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw) as Partial<BookmarkStorage>;
-      const lists = Array.isArray(parsed.lists) ? parsed.lists.filter((l) => l && typeof l.id === 'string' && Array.isArray(l.cards)) : [];
+      const lists = Array.isArray(parsed.lists)
+        ? parsed.lists.filter((l) => l && typeof l.id === 'string' && Array.isArray(l.cards))
+        : [];
       if (!lists.some((l) => l.id === DEFAULT_BOOKMARK_LIST_ID)) lists.unshift(fallback.lists[0]);
-      const activeListId = lists.some((l) => l.id === parsed.activeListId) ? (parsed.activeListId as string) : DEFAULT_BOOKMARK_LIST_ID;
+      const activeListId = lists.some((l) => l.id === parsed.activeListId)
+        ? (parsed.activeListId as string)
+        : DEFAULT_BOOKMARK_LIST_ID;
       return { lists, activeListId };
     } catch {
       return fallback;

@@ -19,18 +19,27 @@ export async function codexChatGptConnected(run = codex) {
 
 export function startCodexLogin() {
   return spawn(process.env.INTENT_CODEX_BIN || 'codex', ['login'], {
-    ...codexOptions(), stdio: 'ignore', timeout: 120000,
+    ...codexOptions(),
+    stdio: 'ignore',
+    timeout: 120000,
   });
 }
 
 function codex(args, input = '') {
   return new Promise((resolve, reject) => {
-    const child = execFile(process.env.INTENT_CODEX_BIN || 'codex', args, {
-      ...codexOptions(), timeout: 45000, maxBuffer: 256000,
-    }, (error, stdout, stderr) => {
-      if (error) reject(error);
-      else resolve(args[0] === 'login' ? stdout + '\n' + stderr : stdout);
-    });
+    const child = execFile(
+      process.env.INTENT_CODEX_BIN || 'codex',
+      args,
+      {
+        ...codexOptions(),
+        timeout: 45000,
+        maxBuffer: 256000,
+      },
+      (error, stdout, stderr) => {
+        if (error) reject(error);
+        else resolve(args[0] === 'login' ? stdout + '\n' + stderr : stdout);
+      },
+    );
     child.stdin.on('error', () => {});
     child.stdin.end(input);
   });
@@ -38,22 +47,58 @@ function codex(args, input = '') {
 
 export async function runCodexJson(outputSchema, prompt, run = codex) {
   let auth;
-  try { auth = await codexChatGptConnected(run); }
-  catch { throw Error('Codex CLI non disponibile o accesso ChatGPT non attivo. Verifica con codex login status.'); }
+  try {
+    auth = await codexChatGptConnected(run);
+  } catch {
+    throw Error(
+      'Codex CLI non disponibile o accesso ChatGPT non attivo. Verifica con codex login status.',
+    );
+  }
   if (!auth) throw Error('È richiesto l’accesso a Codex con ChatGPT.');
   try {
-    const output = await run([
-      '-a', 'never', '--disable', 'shell_tool', '-c', 'mcp_servers={}', '-c', 'web_search="disabled"',
-      '-c', 'model_provider="openai"', 'exec', '--ignore-user-config', '--skip-git-repo-check', '--ephemeral',
-      '--sandbox', 'read-only', '--output-schema', outputSchema, '-',
-    ], prompt);
+    const output = await run(
+      [
+        '-a',
+        'never',
+        '--disable',
+        'shell_tool',
+        '-c',
+        'mcp_servers={}',
+        '-c',
+        'web_search="disabled"',
+        '-c',
+        'model_provider="openai"',
+        'exec',
+        '--ignore-user-config',
+        '--skip-git-repo-check',
+        '--ephemeral',
+        '--sandbox',
+        'read-only',
+        '--output-schema',
+        outputSchema,
+        '-',
+      ],
+      prompt,
+    );
     return JSON.parse(output);
-  } catch { throw Error('Codex non ha restituito un piano valido. Verifica l’accesso e riprova.'); }
+  } catch {
+    throw Error('Codex non ha restituito un piano valido. Verifica l’accesso e riprova.');
+  }
 }
 
 export async function interpretWorkspace(intent, run) {
-  const result = await runCodexJson(schema, 'Classify this YGOCC layout request. dashboard = illustrated cards, probabilities or suggestions; table = alphabetical list with summary; compact = one column ordered by quantity; unsupported = other. Return only the view field. Do not call any tools. Request: ' + JSON.stringify(intent), run);
-  const prompts = new Map([['dashboard', dashboardPrompt], ['table', examplePrompt], ['compact', editPrompt]]);
-  if (!prompts.has(result?.view)) throw Error('La richiesta non corrisponde a una vista disponibile nel playground.');
+  const result = await runCodexJson(
+    schema,
+    'Classify this YGOCC layout request. dashboard = illustrated cards, probabilities or suggestions; table = alphabetical list with summary; compact = one column ordered by quantity; unsupported = other. Return only the view field. Do not call any tools. Request: ' +
+      JSON.stringify(intent),
+    run,
+  );
+  const prompts = new Map([
+    ['dashboard', dashboardPrompt],
+    ['table', examplePrompt],
+    ['compact', editPrompt],
+  ]);
+  if (!prompts.has(result?.view))
+    throw Error('La richiesta non corrisponde a una vista disponibile nel playground.');
   return prompts.get(result.view);
 }

@@ -283,10 +283,7 @@ function findTributeFodder(
 ): ComboPartnerExport[] {
   return cards
     .filter(
-      (card) =>
-        card.id !== sourceId &&
-        isMonster(card.type) &&
-        meetsAtk(card.atk, payoff.minAtk),
+      (card) => card.id !== sourceId && isMonster(card.type) && meetsAtk(card.atk, payoff.minAtk),
     )
     .map((card) => ({
       id: card.id,
@@ -484,7 +481,9 @@ function buildLines(
     }
     const enabledCard = cards.find((c) => c.id === card.id);
     const payoff = enabledCard
-      ? toParsedEffects(effectsByCard.get(card.id) ?? []).payoffs.find((p) => p.kind === 'special_summon_deck')
+      ? toParsedEffects(effectsByCard.get(card.id) ?? []).payoffs.find(
+          (p) => p.kind === 'special_summon_deck',
+        )
       : undefined;
     const summonTarget =
       payoff?.kind === 'special_summon_deck'
@@ -586,31 +585,63 @@ function buildEntryForCard(
 ): ComboEntry | null {
   const parsed = toParsedEffects(effectsByCard.get(source.id) ?? []);
   const requirement = parsed.requirements[0];
-  const deckPayoff = parsed.payoffs.find((p): p is SpecialSummonFromDeckPayoff => p.kind === 'special_summon_deck');
-  const selfPayoff = parsed.payoffs.find((p): p is SelfSummonHandTributePayoff => p.kind === 'self_summon_hand_tribute_atk');
+  const deckPayoff = parsed.payoffs.find(
+    (p): p is SpecialSummonFromDeckPayoff => p.kind === 'special_summon_deck',
+  );
+  const selfPayoff = parsed.payoffs.find(
+    (p): p is SelfSummonHandTributePayoff => p.kind === 'self_summon_hand_tribute_atk',
+  );
   const tributePayoff = parsed.payoffs.find(
     (p): p is TributeSpecialSummonPayoff => p.kind === 'tribute_special_summon',
   );
   const addPayoff = parsed.payoffs.find((p): p is AddFromDeckPayoff => p.kind === 'add_from_deck');
-  const gyPayoff = parsed.payoffs.find((p): p is SpecialSummonFromGyPayoff => p.kind === 'special_summon_gy');
+  const gyPayoff = parsed.payoffs.find(
+    (p): p is SpecialSummonFromGyPayoff => p.kind === 'special_summon_gy',
+  );
 
-  const controlEnablers = requirement ? findEnablersForControl(tagsByCard, cards, requirement, source.id) : [];
+  const controlEnablers = requirement
+    ? findEnablersForControl(tagsByCard, cards, requirement, source.id)
+    : [];
   const tributeFodder = selfPayoff ? findTributeFodder(cards, selfPayoff, source.id) : [];
-  const tributeNamedFodder = tributePayoff ? findTributeFodderByNames(cards, tributePayoff, source.id) : [];
-  const hasStructuredPayoff = !!(deckPayoff || selfPayoff || tributePayoff || addPayoff || gyPayoff || requirement);
+  const tributeNamedFodder = tributePayoff
+    ? findTributeFodderByNames(cards, tributePayoff, source.id)
+    : [];
+  const hasStructuredPayoff = !!(
+    deckPayoff ||
+    selfPayoff ||
+    tributePayoff ||
+    addPayoff ||
+    gyPayoff ||
+    requirement
+  );
   const summonSupport =
     hasStructuredPayoff && isMonster(source.type)
       ? findSummonSupport(tagsByCard, cards, source)
       : [];
   const deckTargets = deckPayoff ? findDeckTargets(cards, deckPayoff, source.id) : [];
-  const namedTargets = tributePayoff ? findSummonTargetsByNames(cards, tributePayoff.summonNames, source.id) : [];
+  const namedTargets = tributePayoff
+    ? findSummonTargetsByNames(cards, tributePayoff.summonNames, source.id)
+    : [];
   const addTargets = addPayoff ? findNamedTargets(cards, addPayoff.names, source.id, 1.42) : [];
   const gyTargets = gyPayoff ? findNamedTargets(cards, gyPayoff.names, source.id, 1.3) : [];
   const enabledCards =
     isMonster(source.type) && source.level ? findEnabledCards(cardsWithRequirements, source) : [];
 
-  const enablers = mergePartners(MAX_ENABLERS, controlEnablers, tributeFodder, tributeNamedFodder, summonSupport);
-  const targets = mergePartners(MAX_TARGETS, deckTargets, namedTargets, addTargets, gyTargets, enabledCards);
+  const enablers = mergePartners(
+    MAX_ENABLERS,
+    controlEnablers,
+    tributeFodder,
+    tributeNamedFodder,
+    summonSupport,
+  );
+  const targets = mergePartners(
+    MAX_TARGETS,
+    deckTargets,
+    namedTargets,
+    addTargets,
+    gyTargets,
+    enabledCards,
+  );
 
   if (enablers.length === 0 && targets.length === 0) {
     return null;
@@ -657,7 +688,13 @@ async function main(): Promise<void> {
       continue;
     }
 
-    const entry = buildEntryForCard(tagsByCard, effectsByCard, cards, source, cardsWithRequirements);
+    const entry = buildEntryForCard(
+      tagsByCard,
+      effectsByCard,
+      cards,
+      source,
+      cardsWithRequirements,
+    );
     if (!entry) {
       continue;
     }

@@ -2,7 +2,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { openDatabase, REPO_ROOT } from './database';
 
-const EXPORT_PATH = join(REPO_ROOT, 'src', 'assets', 'data', 'card-knowledge', 'format-legality.json');
+const EXPORT_PATH = join(
+  REPO_ROOT,
+  'src',
+  'assets',
+  'data',
+  'card-knowledge',
+  'format-legality.json',
+);
 
 interface FormatLegalityRow {
   card_id: number;
@@ -33,7 +40,9 @@ async function main(): Promise<void> {
   const formats = [
     ...new Set(
       (
-        db.prepare('SELECT DISTINCT format_id FROM card_format_legality ORDER BY format_id').all() as Array<{
+        db
+          .prepare('SELECT DISTINCT format_id FROM card_format_legality ORDER BY format_id')
+          .all() as Array<{
           format_id: string;
         }>
       ).map((row) => row.format_id),
@@ -68,7 +77,9 @@ async function main(): Promise<void> {
   writeFileSync(EXPORT_PATH, JSON.stringify(payload), 'utf8');
 
   const sizeKb = (Buffer.byteLength(JSON.stringify(payload)) / 1024).toFixed(1);
-  console.log(`Exported format legality for ${Object.keys(playable).length} cards → ${EXPORT_PATH}`);
+  console.log(
+    `Exported format legality for ${Object.keys(playable).length} cards → ${EXPORT_PATH}`,
+  );
   console.log(`Approx size: ${sizeKb} KB`);
 }
 

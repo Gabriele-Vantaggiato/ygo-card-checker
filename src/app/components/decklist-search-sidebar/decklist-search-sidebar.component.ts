@@ -14,7 +14,10 @@ import { Observable, Subject, Subscription, of, timer } from 'rxjs';
 import { distinctUntilChanged, switchMap, tap, takeUntil, skip } from 'rxjs/operators';
 import { DecklistCard } from '../../models/decklist.model';
 import { LegalityResult, YgoCard } from '../../models/ygo-card.model';
-import { AdvancedCardSearchFilters, hasActiveAdvancedFilters } from '../../models/card-search-filters.model';
+import {
+  AdvancedCardSearchFilters,
+  hasActiveAdvancedFilters,
+} from '../../models/card-search-filters.model';
 import { CardSearchFacade } from '../../services/card-search.facade';
 import { I18nService } from '../../services/i18n.service';
 import { FormatStore } from '../../core/stores/format.store';
@@ -36,11 +39,20 @@ const LIVE_TYPE_DEBOUNCE_MS = 280;
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-decklist-search-sidebar',
   standalone: true,
-  imports: [CardSearchResultRowComponent, TranslatePipe, DuelPanelComponent, LoadingSkeletonComponent, CardSearchFiltersPanelComponent, SearchToolbarComponent],
+  imports: [
+    CardSearchResultRowComponent,
+    TranslatePipe,
+    DuelPanelComponent,
+    LoadingSkeletonComponent,
+    CardSearchFiltersPanelComponent,
+    SearchToolbarComponent,
+  ],
   template: `
     <app-duel-panel panelClass="flex flex-col overflow-hidden min-w-0 w-full">
       <div class="duel-panel-header shrink-0">
-        <label class="block mb-2 text-sm font-semibold normal-case tracking-normal">{{ 'ux.addCards' | translate }}</label>
+        <label class="block mb-2 text-sm font-semibold normal-case tracking-normal">{{
+          'ux.addCards' | translate
+        }}</label>
         <app-search-toolbar
           [query]="searchQuery()"
           [loading]="searchLoading()"
@@ -62,10 +74,14 @@ const LIVE_TYPE_DEBOUNCE_MS = 280;
             {{ searchResultsLabel() }}
           </p>
         }
-        <p class="mt-2 text-xs font-normal normal-case tracking-normal text-base-content/60">{{ 'ux.searchAddHint' | translate }}</p>
+        <p class="mt-2 text-xs font-normal normal-case tracking-normal text-base-content/60">
+          {{ 'ux.searchAddHint' | translate }}
+        </p>
       </div>
 
-      <div class="overflow-y-auto overscroll-y-contain p-2 min-h-[14rem] max-h-[min(62vh,30rem)] lg:max-h-[min(28vh,14rem)]">
+      <div
+        class="overflow-y-auto overscroll-y-contain p-2 min-h-[14rem] max-h-[min(62vh,30rem)] lg:max-h-[min(28vh,14rem)]"
+      >
         @if (searchLoading() || legalityLoading()) {
           <app-loading-skeleton [rows]="4" rowClass="h-10 w-full" />
         } @else {
@@ -103,7 +119,9 @@ const LIVE_TYPE_DEBOUNCE_MS = 280;
             </div>
           } @empty {
             @if (!searchLoading()) {
-              <p class="text-xs text-base-content/60 px-2 py-4">{{ 'search.noResults' | translate }}</p>
+              <p class="text-xs text-base-content/60 px-2 py-4">
+                {{ 'search.noResults' | translate }}
+              </p>
             }
           }
         }
@@ -174,7 +192,9 @@ export class DecklistSearchSidebarComponent {
     const deckCards = this.deckCards();
     return this.sortedSearchResults().map((card) => {
       const legality = legalityMap.get(card.id) ?? null;
-      const qtyInDeck = deckCards.filter((c) => c.id === card.id).reduce((total, c) => total + c.quantity, 0);
+      const qtyInDeck = deckCards
+        .filter((c) => c.id === card.id)
+        .reduce((total, c) => total + c.quantity, 0);
       const isForbidden = legality?.banlistStatus === 'Forbidden';
       const status = legality?.banlistStatus ?? 'Unlimited';
       const canAdd = !isForbidden && qtyInDeck < maxCopiesForStatus(status);
@@ -196,7 +216,8 @@ export class DecklistSearchSidebarComponent {
           this.searchLoading.set(true);
         }),
         switchMap((mode) => {
-          const delay$: Observable<unknown> = mode === 'live' ? timer(LIVE_TYPE_DEBOUNCE_MS) : of(null);
+          const delay$: Observable<unknown> =
+            mode === 'live' ? timer(LIVE_TYPE_DEBOUNCE_MS) : of(null);
           return delay$.pipe(switchMap(() => this.currentSearch$(0, mode)));
         }),
         tap(() => this.searchLoading.set(false)),
@@ -214,7 +235,9 @@ export class DecklistSearchSidebarComponent {
         }
       });
 
-    this.i18n.lang$.pipe(skip(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.trigger$.next('submit'));
+    this.i18n.lang$
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.trigger$.next('submit'));
 
     this.destroyRef.onDestroy(() => this.searchLegalitySub?.unsubscribe());
 
@@ -257,9 +280,21 @@ export class DecklistSearchSidebarComponent {
       return this.cardSearch.browseFormat$(formatId, this.i18n.lang(), this.searchLimit, offset);
     }
     if (mode === 'live') {
-      return this.cardSearch.searchByName$(query, filters, this.i18n.lang(), this.searchLimit, offset);
+      return this.cardSearch.searchByName$(
+        query,
+        filters,
+        this.i18n.lang(),
+        this.searchLimit,
+        offset,
+      );
     }
-    return this.cardSearch.searchCombined$(query, filters, this.i18n.lang(), this.searchLimit, offset);
+    return this.cardSearch.searchCombined$(
+      query,
+      filters,
+      this.i18n.lang(),
+      this.searchLimit,
+      offset,
+    );
   }
 
   onSearchInput(value: string): void {

@@ -29,7 +29,9 @@ describe('CompletionMemoryService', () => {
   it('raises cards that were taken or chosen and lowers rejected or passed-over ones', () => {
     memory.record(decision({ accepted: [1], rejected: [2], chosen: 3, passedOver: [4] }));
     expect(memory.preference(1, 'hat', 'Mermail')).toBeGreaterThan(0);
-    expect(memory.preference(3, 'hat', 'Mermail')).toBeGreaterThan(memory.preference(1, 'hat', 'Mermail'));
+    expect(memory.preference(3, 'hat', 'Mermail')).toBeGreaterThan(
+      memory.preference(1, 'hat', 'Mermail'),
+    );
     expect(memory.preference(2, 'hat', 'Mermail')).toBeLessThan(0);
     expect(memory.preference(4, 'hat', 'Mermail')).toBeLessThan(0);
   });
@@ -37,7 +39,9 @@ describe('CompletionMemoryService', () => {
   it('is scoped to the format and weighs the same archetype more', () => {
     memory.record(decision({ accepted: [1] }));
     expect(memory.preference(1, 'edison', 'Mermail')).toBe(0);
-    expect(memory.preference(1, 'hat', 'Mermail')).toBeGreaterThan(memory.preference(1, 'hat', 'Geargia'));
+    expect(memory.preference(1, 'hat', 'Mermail')).toBeGreaterThan(
+      memory.preference(1, 'hat', 'Geargia'),
+    );
     expect(memory.preference(1, 'hat', 'Geargia')).toBeGreaterThan(0);
   });
 
@@ -72,7 +76,12 @@ describe('CompletionMemoryService', () => {
   it('validates stored decisions', () => {
     expect(isDecision({ ...decision(), at: new Date().toISOString() })).toBeTrue();
     expect(isDecision({ ...decision(), at: 'nope' })).toBeFalse();
-    expect(isDecision({ ...decision({ accepted: ['x' as unknown as number] }), at: new Date().toISOString() })).toBeFalse();
+    expect(
+      isDecision({
+        ...decision({ accepted: ['x' as unknown as number] }),
+        at: new Date().toISOString(),
+      }),
+    ).toBeFalse();
     expect(isDecision(null)).toBeFalse();
   });
 });

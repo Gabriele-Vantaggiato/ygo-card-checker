@@ -9,13 +9,28 @@ import { DeckBuilderAiService, buildEffectPrompt } from './deck-builder-ai.servi
 import { GateCardFacts } from './deck-builder-gate.util';
 
 const facts = (id: number, name: string, desc?: string): GateCardFacts => ({
-  id, name, desc, archetype: null, setcodes: [], type: 'Spell Card', isExtraDeck: false, banTcg: null,
+  id,
+  name,
+  desc,
+  archetype: null,
+  setcodes: [],
+  type: 'Spell Card',
+  isExtraDeck: false,
+  banTcg: null,
 });
-const options = [facts(11, 'Mirror A', 'Pay 800 LP: Ritual Summon a monster from your hand.'), facts(12, 'Mirror B', 'Send 1 monster from your GY to the bottom of the Deck; Ritual Summon.')];
+const options = [
+  facts(11, 'Mirror A', 'Pay 800 LP: Ritual Summon a monster from your hand.'),
+  facts(12, 'Mirror B', 'Send 1 monster from your GY to the bottom of the Deck; Ritual Summon.'),
+];
 
 describe('buildEffectPrompt', () => {
   it('carries every option with its effect text, the situation and the deck', () => {
-    const prompt = buildEffectPrompt(options, '3x Zielgigas, 3x Shadow', 'Pick a Ritual Spell.', 'en');
+    const prompt = buildEffectPrompt(
+      options,
+      '3x Zielgigas, 3x Shadow',
+      'Pick a Ritual Spell.',
+      'en',
+    );
     expect(prompt).toContain('id 11: Mirror A');
     expect(prompt).toContain('Pay 800 LP');
     expect(prompt).toContain('id 12: Mirror B');
@@ -47,16 +62,34 @@ describe('DeckBuilderAiService.rankWithEffects$', () => {
     gemini?: string | Error;
   }) => {
     const gemini = jasmine.createSpyObj<GeminiCoachService>('GeminiCoachService', ['ask$']);
-    gemini.ask$.and.returnValue(opts.gemini instanceof Error ? throwError(() => opts.gemini) : of((opts.gemini as string) ?? ''));
+    gemini.ask$.and.returnValue(
+      opts.gemini instanceof Error
+        ? throwError(() => opts.gemini)
+        : of((opts.gemini as string) ?? ''),
+    );
     const openRouter = jasmine.createSpyObj<OpenRouterService>('OpenRouterService', ['ask$']);
     openRouter.ask$.and.returnValue(of(opts.openRouter ?? ''));
-    const rank = jasmine.createSpy('rank$').and.returnValue(of([{ cardId: 12, score: 0.9 }, { cardId: 11, score: 0.4 }]));
+    const rank = jasmine.createSpy('rank$').and.returnValue(
+      of([
+        { cardId: 12, score: 0.9 },
+        { cardId: 11, score: 0.4 },
+      ]),
+    );
     TestBed.configureTestingModule({
       providers: [
         { provide: GeminiCoachService, useValue: gemini },
         { provide: OpenRouterService, useValue: openRouter },
-        { provide: AiProviderPreferencesService, useValue: { preferences: () => ({ provider: opts.provider ?? 'gemini' }) } },
-        { provide: CardDecisionService, useValue: { preferences: signal({ enabled: opts.localEnabled ?? false, prompt: '' }), rank$: rank } },
+        {
+          provide: AiProviderPreferencesService,
+          useValue: { preferences: () => ({ provider: opts.provider ?? 'gemini' }) },
+        },
+        {
+          provide: CardDecisionService,
+          useValue: {
+            preferences: signal({ enabled: opts.localEnabled ?? false, prompt: '' }),
+            rank$: rank,
+          },
+        },
       ],
     });
     return { service: TestBed.inject(DeckBuilderAiService), gemini, openRouter, rank };
@@ -70,14 +103,28 @@ describe('DeckBuilderAiService.rankWithEffects$', () => {
   });
 
   it('uses the free model answer and drops ids that are not among the options', async () => {
-    const { service, gemini } = setup({ provider: 'openrouter', openRouter: JSON.stringify([{ id: 12, reason: 'no LP cost' }, { id: 999, reason: 'invented' }, { id: 11, reason: 'costs LP' }]) });
+    const { service, gemini } = setup({
+      provider: 'openrouter',
+      openRouter: JSON.stringify([
+        { id: 12, reason: 'no LP cost' },
+        { id: 999, reason: 'invented' },
+        { id: 11, reason: 'costs LP' },
+      ]),
+    });
     const out = await firstValueFrom(service.rankWithEffects$(options, 'd', 'c', 'en'));
-    expect(out).toEqual([{ cardId: 12, reason: 'no LP cost' }, { cardId: 11, reason: 'costs LP' }]);
+    expect(out).toEqual([
+      { cardId: 12, reason: 'no LP cost' },
+      { cardId: 11, reason: 'costs LP' },
+    ]);
     expect(gemini.ask$).not.toHaveBeenCalled();
   });
 
   it('falls back to Gemini when the free model gives nothing usable', async () => {
-    const { service, gemini } = setup({ provider: 'gemini', openRouter: 'garbage', gemini: JSON.stringify([{ id: 11, reason: 'fine' }]) });
+    const { service, gemini } = setup({
+      provider: 'gemini',
+      openRouter: 'garbage',
+      gemini: JSON.stringify([{ id: 11, reason: 'fine' }]),
+    });
     const out = await firstValueFrom(service.rankWithEffects$(options, 'd', 'c', 'en'));
     expect(out).toEqual([{ cardId: 11, reason: 'fine' }]);
     expect(gemini.ask$).toHaveBeenCalledTimes(1);

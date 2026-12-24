@@ -11,7 +11,13 @@ import { I18nService } from '../../../services/i18n.service';
 import { YgoCard } from '../../../models/ygo-card.model';
 import { YgoFormat } from '../../../models/ygo-format.model';
 
-const card: YgoCard = { id: 1, name: 'Card', type: 'Effect Monster', desc: 'Effect', card_images: [] };
+const card: YgoCard = {
+  id: 1,
+  name: 'Card',
+  type: 'Effect Monster',
+  desc: 'Effect',
+  card_images: [],
+};
 const hatFormat = { id: 'hat', name: 'HAT' } as unknown as YgoFormat;
 const tcgFormat = { id: 'tcg', name: 'TCG' } as unknown as YgoFormat;
 
@@ -25,9 +31,15 @@ describe('CheckerStore search', () => {
     spyOn(Storage.prototype, 'getItem').and.returnValue(null);
     spyOn(Storage.prototype, 'setItem');
 
-    searchCombined$ = jasmine.createSpy('searchCombined$').and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
-    searchByName$ = jasmine.createSpy('searchByName$').and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
-    browseFormat$ = jasmine.createSpy('browseFormat$').and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
+    searchCombined$ = jasmine
+      .createSpy('searchCombined$')
+      .and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
+    searchByName$ = jasmine
+      .createSpy('searchByName$')
+      .and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
+    browseFormat$ = jasmine
+      .createSpy('browseFormat$')
+      .and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
     selectedFormat$ = new BehaviorSubject<YgoFormat | null>(null);
 
     TestBed.configureTestingModule({
@@ -44,17 +56,39 @@ describe('CheckerStore search', () => {
             selectedFormat: () => selectedFormat$.value,
           },
         },
-        { provide: YgoApiService, useValue: { searchCards$: jasmine.createSpy(), getCardById$: () => of(null) } },
-        { provide: CardLegalityFacade, useValue: { evaluateMany$: () => of(new Map()), evaluate$: () => of(null) } },
+        {
+          provide: YgoApiService,
+          useValue: { searchCards$: jasmine.createSpy(), getCardById$: () => of(null) },
+        },
+        {
+          provide: CardLegalityFacade,
+          useValue: { evaluateMany$: () => of(new Map()), evaluate$: () => of(null) },
+        },
         {
           provide: CardKnowledgeService,
           useValue: {
             findRelated$: () =>
-              of({ tags: [], displayTags: [], series: [], mentions: [], effects: [], suggestions: [], groups: [], available: false }),
+              of({
+                tags: [],
+                displayTags: [],
+                series: [],
+                mentions: [],
+                effects: [],
+                suggestions: [],
+                groups: [],
+                available: false,
+              }),
           },
         },
         { provide: CardSearchFacade, useValue: { searchCombined$, searchByName$, browseFormat$ } },
-        { provide: I18nService, useValue: { lang: signal('it'), lang$: new BehaviorSubject('it'), t: (key: string) => key } },
+        {
+          provide: I18nService,
+          useValue: {
+            lang: signal('it'),
+            lang$: new BehaviorSubject('it'),
+            t: (key: string) => key,
+          },
+        },
       ],
     });
     return TestBed.inject(CheckerStore);

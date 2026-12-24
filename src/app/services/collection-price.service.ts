@@ -23,7 +23,9 @@ export class CollectionPriceService {
   private readonly inFlight = new Set<number>();
 
   async ensure(passcodes: readonly number[]): Promise<void> {
-    const missing = [...new Set(passcodes)].filter((id) => id > 0 && !this.known(id) && !this.inFlight.has(id));
+    const missing = [...new Set(passcodes)].filter(
+      (id) => id > 0 && !this.known(id) && !this.inFlight.has(id),
+    );
     if (missing.length === 0) {
       return;
     }

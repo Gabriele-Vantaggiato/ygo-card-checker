@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  NgZone,
+  inject,
+  signal,
+} from '@angular/core';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 
 @Component({
@@ -8,7 +15,15 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
-      <button type="button" class="back-to-top btn btn-circle" [attr.aria-label]="'ux.backTop' | translate" [title]="'ux.backTop' | translate" (click)="scrollTop()">↑</button>
+      <button
+        type="button"
+        class="back-to-top btn btn-circle"
+        [attr.aria-label]="'ux.backTop' | translate"
+        [title]="'ux.backTop' | translate"
+        (click)="scrollTop()"
+      >
+        ↑
+      </button>
     }
   `,
 })
@@ -24,6 +39,9 @@ export class BackToTopComponent {
     inject(DestroyRef).onDestroy(() => window.removeEventListener('scroll', onScroll));
   }
   scrollTop(): void {
-    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    window.scrollTo({
+      top: 0,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
   }
 }

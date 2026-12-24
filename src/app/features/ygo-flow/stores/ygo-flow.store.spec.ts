@@ -82,7 +82,9 @@ describe('Flow workspace', () => {
     TestBed.flushEffects();
     tick(400);
     expect(saved).toHaveBeenCalled();
-    const doc = JSON.parse(saved.calls.allArgs().find(args => args[0] === 'ygo-flow-workspace-v2')![1]);
+    const doc = JSON.parse(
+      saved.calls.allArgs().find((args) => args[0] === 'ygo-flow-workspace-v2')![1],
+    );
     expect(doc.canvas.nodes.length).toBe(1);
     expect(doc.name).toBe('Il mio Flow');
   }));
@@ -139,8 +141,8 @@ describe('Flow workspace', () => {
     const id = store.documentId();
     store.resetCanvas();
     store.persistNow();
-    expect(store.library.documents().find(doc => doc.id === id)!.canvas.nodes).toEqual([]);
+    expect(store.library.documents().find((doc) => doc.id === id)!.canvas.nodes).toEqual([]);
     store.newDocument();
-    expect(store.library.documents().find(doc => doc.id === id)!.canvas.nodes).toEqual([]);
+    expect(store.library.documents().find((doc) => doc.id === id)!.canvas.nodes).toEqual([]);
   });
 });

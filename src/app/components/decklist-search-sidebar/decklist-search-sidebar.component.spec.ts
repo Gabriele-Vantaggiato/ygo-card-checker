@@ -8,7 +8,13 @@ import { FormatStore } from '../../core/stores/format.store';
 import { YgoCard } from '../../models/ygo-card.model';
 import { YgoFormat } from '../../models/ygo-format.model';
 
-const card: YgoCard = { id: 1, name: 'Card', type: 'Effect Monster', desc: 'Effect', card_images: [] };
+const card: YgoCard = {
+  id: 1,
+  name: 'Card',
+  type: 'Effect Monster',
+  desc: 'Effect',
+  card_images: [],
+};
 const hatFormat = { id: 'hat', name: 'HAT' } as unknown as YgoFormat;
 const tcgFormat = { id: 'tcg', name: 'TCG' } as unknown as YgoFormat;
 
@@ -19,16 +25,47 @@ describe('Decklist search sidebar', () => {
   let selectedFormat$: BehaviorSubject<YgoFormat | null>;
 
   function setup() {
-    searchCombined$ = jasmine.createSpy('searchCombined$').and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
-    searchByName$ = jasmine.createSpy('searchByName$').and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
-    browseFormat$ = jasmine.createSpy('browseFormat$').and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
+    searchCombined$ = jasmine
+      .createSpy('searchCombined$')
+      .and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
+    searchByName$ = jasmine
+      .createSpy('searchByName$')
+      .and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
+    browseFormat$ = jasmine
+      .createSpy('browseFormat$')
+      .and.returnValue(of({ cards: [], totalRows: 0, hasMore: false }));
     selectedFormat$ = new BehaviorSubject<YgoFormat | null>(null);
 
-    TestBed.configureTestingModule({ imports: [DecklistSearchSidebarComponent], providers: [
-      { provide: I18nService, useValue: { lang: signal('it'), lang$: new BehaviorSubject('it'), t: (key: string) => key } },
-      { provide: CardSearchFacade, useValue: { searchCombined$, searchByName$, browseFormat$, evaluateLegality$: () => of(new Map()) } },
-      { provide: FormatStore, useValue: { formatId$: of('hat'), selectedFormat$, selectedFormat: () => selectedFormat$.value } },
-    ] });
+    TestBed.configureTestingModule({
+      imports: [DecklistSearchSidebarComponent],
+      providers: [
+        {
+          provide: I18nService,
+          useValue: {
+            lang: signal('it'),
+            lang$: new BehaviorSubject('it'),
+            t: (key: string) => key,
+          },
+        },
+        {
+          provide: CardSearchFacade,
+          useValue: {
+            searchCombined$,
+            searchByName$,
+            browseFormat$,
+            evaluateLegality$: () => of(new Map()),
+          },
+        },
+        {
+          provide: FormatStore,
+          useValue: {
+            formatId$: of('hat'),
+            selectedFormat$,
+            selectedFormat: () => selectedFormat$.value,
+          },
+        },
+      ],
+    });
     TestBed.overrideComponent(DecklistSearchSidebarComponent, { set: { template: '' } });
     const fixture = TestBed.createComponent(DecklistSearchSidebarComponent);
     fixture.componentRef.setInput('deckCards', []);
@@ -149,8 +186,22 @@ describe('Decklist search sidebar', () => {
   it('counts copies across Main and Side before enabling quick add', () => {
     const fixture = setup();
     fixture.componentRef.setInput('deckCards', [
-      { id: 1, name: 'Card', type: 'Effect Monster', quantity: 2, section: 'main', imageUrlSmall: null },
-      { id: 1, name: 'Card', type: 'Effect Monster', quantity: 1, section: 'side', imageUrlSmall: null },
+      {
+        id: 1,
+        name: 'Card',
+        type: 'Effect Monster',
+        quantity: 2,
+        section: 'main',
+        imageUrlSmall: null,
+      },
+      {
+        id: 1,
+        name: 'Card',
+        type: 'Effect Monster',
+        quantity: 1,
+        section: 'side',
+        imageUrlSmall: null,
+      },
     ]);
     fixture.componentInstance.searchResults.set([card]);
     expect(fixture.componentInstance.enrichedSearchRows()[0].qtyInDeck).toBe(3);

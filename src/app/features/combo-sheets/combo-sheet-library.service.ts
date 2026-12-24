@@ -22,13 +22,14 @@ export class ComboSheetLibraryService {
   }
 
   save(sheet: ComboSheet): boolean {
-    if (!isComboSheet(sheet) || new Blob([JSON.stringify(sheet)]).size > MAX_SHEET_BYTES) return false;
-    this.sheets.update(all => [structuredClone(sheet), ...all.filter(s => s.id !== sheet.id)]);
+    if (!isComboSheet(sheet) || new Blob([JSON.stringify(sheet)]).size > MAX_SHEET_BYTES)
+      return false;
+    this.sheets.update((all) => [structuredClone(sheet), ...all.filter((s) => s.id !== sheet.id)]);
     return this.persist();
   }
 
   remove(id: string): void {
-    this.sheets.update(all => all.filter(s => s.id !== id));
+    this.sheets.update((all) => all.filter((s) => s.id !== id));
     this.persist();
   }
 

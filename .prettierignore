@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+src/assets/
+public/assets/
+data/
+tools/card-knowledge-db/mdpro-scripts/
+tools/card-index/.cache/
+tools/mdpro-coach/.venv/
+**/vendor/
+**/generated/

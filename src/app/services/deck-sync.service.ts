@@ -112,7 +112,9 @@ export class DeckSyncService {
           cards: deck.cards,
           updated_at: deck.updatedAt,
         }));
-        const { error: upsertError } = await supabase.from('decks').upsert(rows, { onConflict: 'id' });
+        const { error: upsertError } = await supabase
+          .from('decks')
+          .upsert(rows, { onConflict: 'id' });
         if (upsertError) {
           throw new Error(upsertError.message);
         }

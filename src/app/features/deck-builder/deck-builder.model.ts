@@ -44,7 +44,12 @@ export interface DeckBuilderCompetitiveStats {
   consistency: number;
   usage: number;
   /** Same measures averaged over the format's tournament decks, for comparison. */
-  reference: { brickRate: number; engineSynergy: number; consistency: number; usage: number } | null;
+  reference: {
+    brickRate: number;
+    engineSynergy: number;
+    consistency: number;
+    usage: number;
+  } | null;
 }
 
 export interface DeckBuilderPlan {

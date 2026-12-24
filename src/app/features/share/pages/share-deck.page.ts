@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -35,7 +42,9 @@ type ShareViewState = 'loading' | 'not-found' | 'found';
             }
             <div class="space-y-0.5 min-w-0">
               <h1 class="page-title">{{ d.name }}</h1>
-              <p class="page-subtitle">Shared deck · read-only{{ d.format ? ' · ' + d.format : '' }}</p>
+              <p class="page-subtitle">
+                Shared deck · read-only{{ d.format ? ' · ' + d.format : '' }}
+              </p>
             </div>
           </div>
         </header>
@@ -43,9 +52,10 @@ type ShareViewState = 'loading' | 'not-found' | 'found';
         <section class="space-y-2">
           <h2 class="section-title">YDKE</h2>
           <div class="flex items-center gap-2 min-w-0">
-            <code class="flex-1 min-w-0 truncate rounded-lg border border-base-300/60 px-3 py-2 text-xs">{{
-              ydkeUrl()
-            }}</code>
+            <code
+              class="flex-1 min-w-0 truncate rounded-lg border border-base-300/60 px-3 py-2 text-xs"
+              >{{ ydkeUrl() }}</code
+            >
             <button type="button" class="btn btn-sm shrink-0" (click)="copyYdke()">
               {{ copied() ? 'Copiato!' : 'Copia' }}
             </button>
@@ -57,9 +67,16 @@ type ShareViewState = 'loading' | 'not-found' | 'found';
             <h2 class="section-title">Main Deck</h2>
             <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               @for (card of mainCards(); track card.id) {
-                <li class="flex items-center gap-3 rounded-lg border border-base-300/60 p-2 min-w-0">
+                <li
+                  class="flex items-center gap-3 rounded-lg border border-base-300/60 p-2 min-w-0"
+                >
                   @if (card.imageUrlSmall) {
-                    <img [src]="card.imageUrlSmall" [alt]="card.name" class="w-12 rounded shrink-0" loading="lazy" />
+                    <img
+                      [src]="card.imageUrlSmall"
+                      [alt]="card.name"
+                      class="w-12 rounded shrink-0"
+                      loading="lazy"
+                    />
                   }
                   <div class="min-w-0">
                     <p class="text-sm font-medium truncate">{{ card.name }}</p>
@@ -76,9 +93,16 @@ type ShareViewState = 'loading' | 'not-found' | 'found';
             <h2 class="section-title">Extra Deck</h2>
             <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               @for (card of extraCards(); track card.id) {
-                <li class="flex items-center gap-3 rounded-lg border border-base-300/60 p-2 min-w-0">
+                <li
+                  class="flex items-center gap-3 rounded-lg border border-base-300/60 p-2 min-w-0"
+                >
                   @if (card.imageUrlSmall) {
-                    <img [src]="card.imageUrlSmall" [alt]="card.name" class="w-12 rounded shrink-0" loading="lazy" />
+                    <img
+                      [src]="card.imageUrlSmall"
+                      [alt]="card.name"
+                      class="w-12 rounded shrink-0"
+                      loading="lazy"
+                    />
                   }
                   <div class="min-w-0">
                     <p class="text-sm font-medium truncate">{{ card.name }}</p>
@@ -95,9 +119,16 @@ type ShareViewState = 'loading' | 'not-found' | 'found';
             <h2 class="section-title">Side Deck</h2>
             <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               @for (card of sideCards(); track card.id) {
-                <li class="flex items-center gap-3 rounded-lg border border-base-300/60 p-2 min-w-0">
+                <li
+                  class="flex items-center gap-3 rounded-lg border border-base-300/60 p-2 min-w-0"
+                >
                   @if (card.imageUrlSmall) {
-                    <img [src]="card.imageUrlSmall" [alt]="card.name" class="w-12 rounded shrink-0" loading="lazy" />
+                    <img
+                      [src]="card.imageUrlSmall"
+                      [alt]="card.name"
+                      class="w-12 rounded shrink-0"
+                      loading="lazy"
+                    />
                   }
                   <div class="min-w-0">
                     <p class="text-sm font-medium truncate">{{ card.name }}</p>
@@ -119,8 +150,12 @@ type ShareViewState = 'loading' | 'not-found' | 'found';
               @for (comment of comments(); track comment.id) {
                 <li class="rounded-lg border border-base-300/60 p-2">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-sm font-medium">{{ comment.authorUsername ?? 'Utente' }}</span>
-                    <span class="text-xs text-base-content/60">{{ formatDate(comment.createdAt) }}</span>
+                    <span class="text-sm font-medium">{{
+                      comment.authorUsername ?? 'Utente'
+                    }}</span>
+                    <span class="text-xs text-base-content/60">{{
+                      formatDate(comment.createdAt)
+                    }}</span>
                   </div>
                   <p class="text-sm mt-1 whitespace-pre-wrap break-words">{{ comment.body }}</p>
                 </li>

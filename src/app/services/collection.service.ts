@@ -1,6 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { supabase } from '../core/supabase-client';
-import { CardCondition, CardLanguage, CollectionDraft, CollectionItem } from '../models/collection.model';
+import {
+  CardCondition,
+  CardLanguage,
+  CollectionDraft,
+  CollectionItem,
+} from '../models/collection.model';
 import { applyItemPatch, collectionKey, CollectionItemPatch } from '../utils/collection.utils';
 import { AuthService } from './auth.service';
 import { CollectionCacheService } from './collection-cache.service';
@@ -94,7 +99,10 @@ export class CollectionService {
   private tail: Promise<unknown> = Promise.resolve();
 
   ownedQuantity(passcode: number): number {
-    return this.items().reduce((sum, item) => (item.passcode === passcode ? sum + item.quantity : sum), 0);
+    return this.items().reduce(
+      (sum, item) => (item.passcode === passcode ? sum + item.quantity : sum),
+      0,
+    );
   }
 
   load(): Promise<void> {
@@ -108,7 +116,11 @@ export class CollectionService {
       for (const draft of drafts) {
         const index = next.findIndex((item) => collectionKey(item) === collectionKey(draft));
         if (index >= 0) {
-          next[index] = { ...next[index], quantity: next[index].quantity + draft.quantity, updatedAt: now };
+          next[index] = {
+            ...next[index],
+            quantity: next[index].quantity + draft.quantity,
+            updatedAt: now,
+          };
           this.pending.add(next[index].id);
         } else {
           const created: CollectionItem = { ...draft, id: crypto.randomUUID(), updatedAt: now };
@@ -139,7 +151,10 @@ export class CollectionService {
     await this.write(async (userId) => {
       this.pending.delete(id);
       this.deleted.add(id);
-      await this.commit(userId, this.items().filter((item) => item.id !== id));
+      await this.commit(
+        userId,
+        this.items().filter((item) => item.id !== id),
+      );
     });
   }
 
@@ -300,7 +315,11 @@ export class CollectionService {
   private async flush(userId: string): Promise<void> {
     const deleteIds = [...this.deleted];
     if (deleteIds.length > 0) {
-      const { error } = await supabase.from(TABLE).delete().eq('user_id', userId).in('id', deleteIds);
+      const { error } = await supabase
+        .from(TABLE)
+        .delete()
+        .eq('user_id', userId)
+        .in('id', deleteIds);
       if (error) {
         throw error;
       }

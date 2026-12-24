@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
 import { Router } from '@angular/router';
@@ -28,10 +35,20 @@ type Stage = 'prompt' | 'preview' | 'created';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (open()) {
-      <dialog class="modal modal-open" open aria-modal="true" aria-labelledby="ai-deck-title" (keydown.escape)="close()">
+      <dialog
+        class="modal modal-open"
+        open
+        aria-modal="true"
+        aria-labelledby="ai-deck-title"
+        (keydown.escape)="close()"
+      >
         <div class="modal-box duel-modal max-w-xl" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
-          <h3 id="ai-deck-title" class="font-display font-semibold text-2xl">{{ 'decklist.aiGen.title' | translate }}</h3>
-          <p class="text-sm text-base-content/60 mt-1.5 leading-relaxed">{{ 'decklist.aiGen.hint' | translate }}</p>
+          <h3 id="ai-deck-title" class="font-display font-semibold text-2xl">
+            {{ 'decklist.aiGen.title' | translate }}
+          </h3>
+          <p class="text-sm text-base-content/60 mt-1.5 leading-relaxed">
+            {{ 'decklist.aiGen.hint' | translate }}
+          </p>
 
           <div class="mt-5 space-y-5">
             <app-gemini-key-panel />
@@ -39,7 +56,9 @@ type Stage = 'prompt' | 'preview' | 'created';
             @if (stage() === 'prompt') {
               <div class="space-y-2">
                 <label class="form-control">
-                  <span class="label-text text-sm font-medium">{{ 'decklist.aiGen.promptLabel' | translate }}</span>
+                  <span class="label-text text-sm font-medium">{{
+                    'decklist.aiGen.promptLabel' | translate
+                  }}</span>
                   <textarea
                     class="textarea textarea-bordered min-h-24 mt-1"
                     [placeholder]="'decklist.aiGen.promptPlaceholder' | translate"
@@ -53,14 +72,18 @@ type Stage = 'prompt' | 'preview' | 'created';
                 }
               </div>
               <div class="modal-action">
-                <button type="button" class="btn btn-ghost" (click)="close()">{{ 'decklist.dialog.cancel' | translate }}</button>
+                <button type="button" class="btn btn-ghost" (click)="close()">
+                  {{ 'decklist.dialog.cancel' | translate }}
+                </button>
                 <button
                   type="button"
                   class="btn btn-primary gap-2"
                   [disabled]="!prompt().trim() || !gemini.unlocked() || generating()"
                   (click)="generate()"
                 >
-                  @if (generating()) { <span class="loading loading-spinner loading-xs"></span> }
+                  @if (generating()) {
+                    <span class="loading loading-spinner loading-xs"></span>
+                  }
                   {{ 'decklist.aiGen.generate' | translate }}
                 </button>
               </div>
@@ -77,9 +100,19 @@ type Stage = 'prompt' | 'preview' | 'created';
 
                 <div class="space-y-2 pt-1 border-t border-base-300/50">
                   <div class="flex items-center justify-between gap-2 pt-4">
-                    <span class="text-sm font-medium">{{ 'decklist.aiGen.listLabel' | translate }}</span>
+                    <span class="text-sm font-medium">{{
+                      'decklist.aiGen.listLabel' | translate
+                    }}</span>
                     <span class="badge badge-ghost badge-sm font-normal tabular-nums">
-                      {{ 'decklist.aiGen.previewCount' | translate: { main: '' + previewCounts().main, extra: '' + previewCounts().extra, side: '' + previewCounts().side } }}
+                      {{
+                        'decklist.aiGen.previewCount'
+                          | translate
+                            : {
+                                main: '' + previewCounts().main,
+                                extra: '' + previewCounts().extra,
+                                side: '' + previewCounts().side,
+                              }
+                      }}
                     </span>
                   </div>
                   <textarea
@@ -87,12 +120,16 @@ type Stage = 'prompt' | 'preview' | 'created';
                     [ngModel]="resultText()"
                     (ngModelChange)="resultText.set($event)"
                   ></textarea>
-                  <p class="text-xs text-base-content/50">{{ 'decklist.aiGen.editableHint' | translate }}</p>
+                  <p class="text-xs text-base-content/50">
+                    {{ 'decklist.aiGen.editableHint' | translate }}
+                  </p>
                 </div>
 
                 <div class="space-y-2 pt-1 border-t border-base-300/50">
                   <label class="form-control pt-4">
-                    <span class="label-text text-sm font-medium">{{ 'decklist.aiGen.refineLabel' | translate }}</span>
+                    <span class="label-text text-sm font-medium">{{
+                      'decklist.aiGen.refineLabel' | translate
+                    }}</span>
                     <div class="flex flex-wrap gap-2 mt-1">
                       <input
                         type="text"
@@ -103,8 +140,15 @@ type Stage = 'prompt' | 'preview' | 'created';
                         [disabled]="generating()"
                         (keydown.enter)="refine()"
                       />
-                      <button type="button" class="btn btn-outline btn-sm" [disabled]="!refinePrompt().trim() || generating()" (click)="refine()">
-                        @if (generating()) { <span class="loading loading-spinner loading-xs"></span> }
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        [disabled]="!refinePrompt().trim() || generating()"
+                        (click)="refine()"
+                      >
+                        @if (generating()) {
+                          <span class="loading loading-spinner loading-xs"></span>
+                        }
                         {{ 'decklist.aiGen.refine' | translate }}
                       </button>
                     </div>
@@ -115,15 +159,30 @@ type Stage = 'prompt' | 'preview' | 'created';
                 </div>
 
                 <label class="form-control pt-1 border-t border-base-300/50">
-                  <span class="label-text text-sm font-medium pt-4">{{ 'decklist.create.placeholder' | translate }}</span>
-                  <input type="text" class="input input-bordered input-sm mt-1" [(ngModel)]="deckName" />
+                  <span class="label-text text-sm font-medium pt-4">{{
+                    'decklist.create.placeholder' | translate
+                  }}</span>
+                  <input
+                    type="text"
+                    class="input input-bordered input-sm mt-1"
+                    [(ngModel)]="deckName"
+                  />
                 </label>
               </div>
 
               <div class="modal-action">
-                <button type="button" class="btn btn-ghost" (click)="stage.set('prompt')">{{ 'decklist.aiGen.back' | translate }}</button>
-                <button type="button" class="btn btn-primary gap-2" [disabled]="importing()" (click)="confirmCreate()">
-                  @if (importing()) { <span class="loading loading-spinner loading-xs"></span> }
+                <button type="button" class="btn btn-ghost" (click)="stage.set('prompt')">
+                  {{ 'decklist.aiGen.back' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-primary gap-2"
+                  [disabled]="importing()"
+                  (click)="confirmCreate()"
+                >
+                  @if (importing()) {
+                    <span class="loading loading-spinner loading-xs"></span>
+                  }
                   {{ 'decklist.aiGen.create' | translate }}
                 </button>
               </div>
@@ -134,14 +193,20 @@ type Stage = 'prompt' | 'preview' | 'created';
                 <p class="text-sm font-medium">{{ 'decklist.aiGen.createdTitle' | translate }}</p>
                 @if (unresolved().length) {
                   <p class="text-xs text-warning">
-                    {{ 'decklist.aiGen.unresolved' | translate: { count: '' + unresolved().length } }}
+                    {{
+                      'decklist.aiGen.unresolved' | translate: { count: '' + unresolved().length }
+                    }}
                     {{ unresolved().join(', ') }}
                   </p>
                 }
               </div>
               <div class="modal-action flex-wrap">
-                <button type="button" class="btn btn-outline btn-sm" (click)="openFlowExample()">{{ 'decklist.aiGen.flowExample' | translate }}</button>
-                <button type="button" class="btn btn-primary btn-sm" (click)="openInEditor()">{{ 'decklist.aiGen.openEditor' | translate }}</button>
+                <button type="button" class="btn btn-outline btn-sm" (click)="openFlowExample()">
+                  {{ 'decklist.aiGen.flowExample' | translate }}
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" (click)="openInEditor()">
+                  {{ 'decklist.aiGen.openEditor' | translate }}
+                </button>
               </div>
             }
           </div>
@@ -293,6 +358,6 @@ export class AiDeckGenerateDialogComponent {
     if (!this.createdDeckId) return;
     const id = this.createdDeckId;
     this.close();
-    void this.router.navigate(['/flow'], { queryParams: { deckId: id, section: 'hands' } });
+    void this.router.navigate(['/protocollo'], { queryParams: { deckId: id, tab: 'arena' } });
   }
 }

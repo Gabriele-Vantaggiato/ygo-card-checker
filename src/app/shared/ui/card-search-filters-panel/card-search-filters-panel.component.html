@@ -10,7 +10,9 @@
   [attr.aria-label]="'search.advancedFilters.title' | translate"
 >
   <div class="flex items-center justify-between mb-4">
-    <h2 class="text-sm font-bold uppercase tracking-wide">{{ 'search.advancedFilters.title' | translate }}</h2>
+    <h2 class="text-sm font-bold uppercase tracking-wide">
+      {{ 'search.advancedFilters.title' | translate }}
+    </h2>
     <button
       type="button"
       data-testid="filters-close-button"
@@ -24,7 +26,9 @@
 
   <div class="flex flex-col gap-4">
     <section class="flex flex-col gap-2">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">{{ 'search.filters.title' | translate }}</h3>
+      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+        {{ 'search.filters.title' | translate }}
+      </h3>
       <div class="grid gap-2 sm:grid-cols-2">
         <label class="text-xs font-semibold normal-case tracking-normal"
           >{{ 'search.filters.type' | translate }}
@@ -80,7 +84,9 @@
     </section>
 
     <section class="flex flex-col gap-2">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">{{ 'search.advancedFilters.categorySection' | translate }}</h3>
+      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+        {{ 'search.advancedFilters.categorySection' | translate }}
+      </h3>
       <label class="text-xs font-semibold normal-case tracking-normal"
         >{{ 'search.advancedFilters.categoryTag' | translate }}
         <select
@@ -98,7 +104,9 @@
     </section>
 
     <section class="flex flex-col gap-2">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">{{ 'search.advancedFilters.statsSection' | translate }}</h3>
+      <h3 class="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">
+        {{ 'search.advancedFilters.statsSection' | translate }}
+      </h3>
       <div class="grid gap-2">
         <div class="text-xs font-semibold normal-case tracking-normal">
           {{ 'search.advancedFilters.level' | translate }}
@@ -181,7 +189,12 @@
     </section>
 
     <div class="flex justify-end gap-2 pt-2 border-t border-base-300">
-      <button type="button" class="btn btn-ghost btn-sm" [disabled]="!hasActive()" (click)="reset()">
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        [disabled]="!hasActive()"
+        (click)="reset()"
+      >
         {{ 'search.filters.reset' | translate }}
       </button>
       <button type="button" class="btn btn-primary btn-sm" (click)="close.emit()">

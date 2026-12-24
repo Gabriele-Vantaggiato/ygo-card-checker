@@ -29,7 +29,9 @@ export function deckAccentStyle(deckId: string): string {
 /** Cover card for deck tiles: first Extra Deck card, then Main — never Side. */
 export function deckCoverCard(deck: Decklist): DecklistCard | null {
   const { extra, main } = splitDeckSections(deck.cards);
-  return extra.find((card) => card.imageUrlSmall) ?? main.find((card) => card.imageUrlSmall) ?? null;
+  return (
+    extra.find((card) => card.imageUrlSmall) ?? main.find((card) => card.imageUrlSmall) ?? null
+  );
 }
 
 export function deckCoverImage(deck: Decklist): string | null {

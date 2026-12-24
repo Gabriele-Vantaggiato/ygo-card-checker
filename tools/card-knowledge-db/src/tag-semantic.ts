@@ -1,7 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { RuleBasedCardSemanticParser } from './semantic-parser';
 import { LlmCardSemanticParser, RATE_LIMIT_DELAY_MS } from './semantic-parser-llm';
-import { listCardsForTagging, openDatabase, runInTransaction, upsertSemanticProfile } from './database';
+import {
+  listCardsForTagging,
+  openDatabase,
+  runInTransaction,
+  upsertSemanticProfile,
+} from './database';
 
 type TaggableCard = ReturnType<typeof listCardsForTagging>[number];
 
@@ -34,9 +39,11 @@ function runRuleBased(db: DatabaseSync, cards: TaggableCard[]): void {
 async function runLlm(db: DatabaseSync, cards: TaggableCard[]): Promise<void> {
   // Skip cards already LLM-parsed so reruns don't re-pay for them.
   const alreadyDone = new Set(
-    (db.prepare(`SELECT card_id FROM card_semantic_profile WHERE source = ?`).all('llm') as Array<{
-      card_id: number;
-    }>).map((row) => row.card_id),
+    (
+      db.prepare(`SELECT card_id FROM card_semantic_profile WHERE source = ?`).all('llm') as Array<{
+        card_id: number;
+      }>
+    ).map((row) => row.card_id),
   );
   const pending = cards.filter((card) => !alreadyDone.has(card.id));
 
@@ -70,7 +77,9 @@ async function runLlm(db: DatabaseSync, cards: TaggableCard[]): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, RATE_LIMIT_DELAY_MS));
   }
 
-  console.log(`Done. ${successes} succeeded, ${failures} failed (${alreadyDone.size} skipped, already LLM-tagged).`);
+  console.log(
+    `Done. ${successes} succeeded, ${failures} failed (${alreadyDone.size} skipped, already LLM-tagged).`,
+  );
 }
 
 async function main(): Promise<void> {

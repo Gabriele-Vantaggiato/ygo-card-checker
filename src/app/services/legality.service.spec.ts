@@ -55,9 +55,7 @@ describe('LegalityService', () => {
   afterEach(() => httpMock.verify());
 
   it('evaluates Orbital 7 for Tengu with real banlist snapshot', async () => {
-    const resultPromise = firstValueFrom(
-      service.evaluateWithLocalBanlist$(orbital7, tenguFormat),
-    );
+    const resultPromise = firstValueFrom(service.evaluateWithLocalBanlist$(orbital7, tenguFormat));
     httpMock.expectOne('/assets/data/banlists/tengu-2011-09.json').flush(tenguBanlist);
     const result = await resultPromise;
     expect(result.verdict).toBe('not-legal');
@@ -65,9 +63,7 @@ describe('LegalityService', () => {
   });
 
   it('evaluates Orbital 7 for Edison with real banlist snapshot', async () => {
-    const resultPromise = firstValueFrom(
-      service.evaluateWithLocalBanlist$(orbital7, edisonFormat),
-    );
+    const resultPromise = firstValueFrom(service.evaluateWithLocalBanlist$(orbital7, edisonFormat));
     httpMock.expectOne('/assets/data/banlists/edison-2010-03.json').flush(edisonBanlist);
     const result = await resultPromise;
     expect(result.verdict).toBe('not-legal');
@@ -107,14 +103,24 @@ describe('LegalityService', () => {
     });
 
     it('rejects Xyz in Edison and Synchro in GOAT, but allows Xyz in Tengu', () => {
-      expect(service.evaluate(card('XYZ Monster'), format('edison'), 'Unlimited').verdict).toBe('not-legal');
-      expect(service.evaluate(card('Synchro Monster'), format('goat'), 'Unlimited').verdict).toBe('not-legal');
-      expect(service.evaluate(card('XYZ Monster'), format('tengu'), 'Unlimited').verdict).toBe('legal');
+      expect(service.evaluate(card('XYZ Monster'), format('edison'), 'Unlimited').verdict).toBe(
+        'not-legal',
+      );
+      expect(service.evaluate(card('Synchro Monster'), format('goat'), 'Unlimited').verdict).toBe(
+        'not-legal',
+      );
+      expect(service.evaluate(card('XYZ Monster'), format('tengu'), 'Unlimited').verdict).toBe(
+        'legal',
+      );
     });
 
     it('does not restrict modern TCG or ordinary cards', () => {
-      expect(service.evaluate(card('Pendulum Effect Monster'), format('tcg'), 'Unlimited').verdict).toBe('legal');
-      expect(service.evaluate(card('Effect Monster'), format('hat'), 'Unlimited').verdict).toBe('legal');
+      expect(
+        service.evaluate(card('Pendulum Effect Monster'), format('tcg'), 'Unlimited').verdict,
+      ).toBe('legal');
+      expect(service.evaluate(card('Effect Monster'), format('hat'), 'Unlimited').verdict).toBe(
+        'legal',
+      );
     });
   });
 });

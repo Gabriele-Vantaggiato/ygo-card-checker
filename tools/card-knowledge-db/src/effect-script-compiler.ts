@@ -122,7 +122,8 @@ function inferRoles(
     roles.add('trap');
   }
 
-  const hasSearch = tags.includes('searches_deck') || effects.some((e) => e.kind === 'add_from_deck');
+  const hasSearch =
+    tags.includes('searches_deck') || effects.some((e) => e.kind === 'add_from_deck');
   const hasDeckSs = effects.some((e) => e.kind === 'special_summon_deck');
   const hasGySs = effects.some((e) => e.kind === 'special_summon_gy');
   const hasSelfSummon = effects.some(

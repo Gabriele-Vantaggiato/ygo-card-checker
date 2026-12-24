@@ -104,7 +104,9 @@ async function main(): Promise<void> {
     for (let page = 0; page < maxPages; page++) {
       const offset = startOffset + page * PAGE_SIZE;
       process.stdout.write(
-        `\r  page ${page + 1}/${maxPages} (offset=${offset}), decks used so far: ${decksWithData}`.padEnd(90),
+        `\r  page ${page + 1}/${maxPages} (offset=${offset}), decks used so far: ${decksWithData}`.padEnd(
+          90,
+        ),
       );
       const rows = await fetchPage(category, offset);
       await sleep(REQUEST_DELAY_MS);

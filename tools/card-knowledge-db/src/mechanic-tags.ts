@@ -61,7 +61,12 @@ const TAG_RULES: TagRule[] = [
   },
   {
     tag: 'gy_interaction',
-    patterns: [/from (?:your |either )?GY/i, /dal(?:la)? Cimitero/i, /in (?:your |either )?the GY/i, /in (?:your |either )?GY/i],
+    patterns: [
+      /from (?:your |either )?GY/i,
+      /dal(?:la)? Cimitero/i,
+      /in (?:your |either )?the GY/i,
+      /in (?:your |either )?GY/i,
+    ],
   },
   {
     tag: 'gy_effect',
@@ -81,20 +86,33 @@ const TAG_RULES: TagRule[] = [
   { tag: 'searches_deck', patterns: [/add .* from your Deck/i, /aggiungi .* dal tuo Deck/i] },
   {
     tag: 'searches_monster',
-    patterns: [/add .* (?:Monster|monsters) .* from your Deck/i, /aggiungi .* mostr[oi] .* dal tuo Deck/i],
+    patterns: [
+      /add .* (?:Monster|monsters) .* from your Deck/i,
+      /aggiungi .* mostr[oi] .* dal tuo Deck/i,
+    ],
   },
   {
     tag: 'searches_spell',
-    patterns: [/add .* (?:Spell|Spells) .* from your Deck/i, /aggiungi .* magi[ae] .* dal tuo Deck/i],
+    patterns: [
+      /add .* (?:Spell|Spells) .* from your Deck/i,
+      /aggiungi .* magi[ae] .* dal tuo Deck/i,
+    ],
   },
   {
     tag: 'searches_trap',
-    patterns: [/add .* (?:Trap|Traps) .* from your Deck/i, /aggiungi .* trappol[ae] .* dal tuo Deck/i],
+    patterns: [
+      /add .* (?:Trap|Traps) .* from your Deck/i,
+      /aggiungi .* trappol[ae] .* dal tuo Deck/i,
+    ],
   },
   { tag: 'special_summons', patterns: [/Special Summon/i, /Evocazione Speciale/i] },
   {
     tag: 'ss_from_hand',
-    patterns: [/Special Summon .* from your hand/i, /Evocazione Speciale .* dalla tua mano/i, /\(from your hand\)/i],
+    patterns: [
+      /Special Summon .* from your hand/i,
+      /Evocazione Speciale .* dalla tua mano/i,
+      /\(from your hand\)/i,
+    ],
   },
   {
     tag: 'ss_from_gy',
@@ -109,7 +127,10 @@ const TAG_RULES: TagRule[] = [
   },
   {
     tag: 'ss_from_extra',
-    patterns: [/Special Summon .* from (?:your )?Extra Deck/i, /Evocazione Speciale .* dall'Extra Deck/i],
+    patterns: [
+      /Special Summon .* from (?:your )?Extra Deck/i,
+      /Evocazione Speciale .* dall'Extra Deck/i,
+    ],
   },
   { tag: 'banishes', patterns: [/banish/i, /bandisc/i] },
   { tag: 'negates', patterns: [/negate/i, /annulla/i] },
@@ -129,7 +150,11 @@ const TAG_RULES: TagRule[] = [
   { tag: 'once_per_turn', patterns: [/once per turn/i, /una volta per turno/i] },
   {
     tag: 'hard_opt',
-    patterns: [/You can only (?:activate|use) (?:1|one) /i, /Puoi attivare solo 1 /i, /Puoi usare solo 1 /i],
+    patterns: [
+      /You can only (?:activate|use) (?:1|one) /i,
+      /Puoi attivare solo 1 /i,
+      /Puoi usare solo 1 /i,
+    ],
   },
   { tag: 'mentions_photon', patterns: [/"Photon"/i, /'Photon'/i] },
   { tag: 'mentions_galaxy', patterns: [/"Galaxy"/i, /'Galaxy'/i, /"Galaxy-Eyes"/i] },
@@ -150,7 +175,11 @@ export const ENRICHMENT_TRIGGER_TAGS = [
 ] as const satisfies readonly MechanicTag[];
 
 /** Tags that benefit when another card has the paired trigger tag. */
-export const SYNERGY_PAIRS: Array<{ trigger: MechanicTag; response: MechanicTag; relation: string }> = [
+export const SYNERGY_PAIRS: Array<{
+  trigger: MechanicTag;
+  response: MechanicTag;
+  relation: string;
+}> = [
   { trigger: 'self_to_gy', response: 'revives_from_gy', relation: 'gy_synergy' },
   { trigger: 'self_to_gy', response: 'ss_from_gy', relation: 'gy_synergy' },
   { trigger: 'sends_to_gy', response: 'revives_from_gy', relation: 'gy_synergy' },
@@ -213,14 +242,18 @@ export function detectMechanicTags(desc: string): MechanicTag[] {
     return [];
   }
   const tags = new Set<MechanicTag>(
-    TAG_RULES.filter((rule) => rule.patterns.some((pattern) => pattern.test(text))).map((rule) => rule.tag),
+    TAG_RULES.filter((rule) => rule.patterns.some((pattern) => pattern.test(text))).map(
+      (rule) => rule.tag,
+    ),
   );
 
   // Split-clause SS from GY: "… in your GY; Special Summon that target" (other monster, not self).
   if (
     /\bGY\b/i.test(text) &&
     /Special Summon that target/i.test(text) &&
-    !/from your (?:hand|Deck|Extra Deck)/i.test(text.match(/Special Summon that target.*/i)?.[0] ?? '')
+    !/from your (?:hand|Deck|Extra Deck)/i.test(
+      text.match(/Special Summon that target.*/i)?.[0] ?? '',
+    )
   ) {
     tags.add('ss_from_gy');
     tags.add('special_summons');
@@ -275,7 +308,11 @@ export function detectCardTags(input: {
   if (/\bPhoton\b/i.test(name) || input.archetype === 'Photon') {
     tags.add('mentions_photon');
   }
-  if (/\bGalaxy(?:-Eyes)?\b/i.test(name) || input.archetype === 'Galaxy-Eyes' || input.archetype === 'Galaxy') {
+  if (
+    /\bGalaxy(?:-Eyes)?\b/i.test(name) ||
+    input.archetype === 'Galaxy-Eyes' ||
+    input.archetype === 'Galaxy'
+  ) {
     tags.add('mentions_galaxy');
   }
 

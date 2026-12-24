@@ -48,7 +48,7 @@ describe('FrameVoter', () => {
     v.push(frame(1.8));
     const r = v.push(frame(1.8));
     expect(r.framesUsed).toBe(3);
-    expect(r.candidates.some(c => c.id === 9)).toBeFalse();
+    expect(r.candidates.some((c) => c.id === 9)).toBeFalse();
   });
 
   it('reset clears history', () => {

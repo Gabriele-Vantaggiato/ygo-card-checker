@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { DeckAnalysis, DeckAnalysisSuggestion, DeckRoleCardRef } from '../../features/deck-builder/deck-analysis.model';
+import {
+  DeckAnalysis,
+  DeckAnalysisSuggestion,
+  DeckRoleCardRef,
+} from '../../features/deck-builder/deck-analysis.model';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.component';
 import { LoadingSkeletonComponent } from '../../shared/ui/loading-skeleton/loading-skeleton.component';
@@ -11,20 +15,28 @@ import { LoadingSkeletonComponent } from '../../shared/ui/loading-skeleton/loadi
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-duel-panel panelClass="overflow-hidden flex flex-col">
-      <div class="duel-panel-header flex flex-wrap items-center justify-between gap-2 normal-case tracking-normal">
+      <div
+        class="duel-panel-header flex flex-wrap items-center justify-between gap-2 normal-case tracking-normal"
+      >
         <span>{{ 'decklist.assist.title' | translate }}</span>
         @if (formatLabel(); as format) {
           <span class="badge badge-outline badge-primary badge-xs font-normal">{{ format }}</span>
         }
       </div>
 
-      <div class="p-2 sm:p-3 lg:min-h-0 lg:max-h-[min(60vh,34rem)] lg:overflow-y-auto lg:overscroll-y-contain">
+      <div
+        class="p-2 sm:p-3 lg:min-h-0 lg:max-h-[min(60vh,34rem)] lg:overflow-y-auto lg:overscroll-y-contain"
+      >
         @if (loading()) {
           <app-loading-skeleton [rows]="5" rowClass="h-14 w-full" />
         } @else if (analysis().status === 'empty_deck') {
-          <p class="text-sm text-base-content/60 text-center py-4">{{ 'decklist.assist.emptyDeck' | translate }}</p>
+          <p class="text-sm text-base-content/60 text-center py-4">
+            {{ 'decklist.assist.emptyDeck' | translate }}
+          </p>
         } @else if (!analysis().aiUsed) {
-          <p class="text-sm text-base-content/60 text-center py-4">{{ 'decklist.assist.needsGemini' | translate }}</p>
+          <p class="text-sm text-base-content/60 text-center py-4">
+            {{ 'decklist.assist.needsGemini' | translate }}
+          </p>
         } @else {
           <ul class="space-y-3">
             @for (role of analysis().roles; track role.id) {
@@ -65,7 +77,9 @@ import { LoadingSkeletonComponent } from '../../shared/ui/loading-skeleton/loadi
                           />
                           <div class="flex-1 min-w-0">
                             <p class="text-xs font-medium truncate">{{ suggestion.name }}</p>
-                            <p class="text-[10px] text-base-content/55 truncate">{{ suggestion.reason }}</p>
+                            <p class="text-[10px] text-base-content/55 truncate">
+                              {{ suggestion.reason }}
+                            </p>
                           </div>
                         </button>
                       </li>

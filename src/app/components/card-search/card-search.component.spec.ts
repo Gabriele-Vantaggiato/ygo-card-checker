@@ -39,7 +39,13 @@ describe('CardSearchComponent', () => {
 
   it('renders whatever suggestions the parent provides, even with an empty query (default browse list)', () => {
     const fixture = setup();
-    const card: YgoCard = { id: 1, name: 'Ash Blossom & Joyous Spring', type: 'Effect Monster', desc: '', card_images: [] };
+    const card: YgoCard = {
+      id: 1,
+      name: 'Ash Blossom & Joyous Spring',
+      type: 'Effect Monster',
+      desc: '',
+      card_images: [],
+    };
     fixture.componentRef.setInput('suggestions', [card]);
     fixture.detectChanges();
     const results = fixture.nativeElement.querySelector('.checker-search-results');
@@ -72,12 +78,20 @@ describe('CardSearchComponent', () => {
     const fixture = setup();
     fixture.componentRef.setInput('filterCount', 3);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="filters-toggle-button"]').textContent).toContain('3');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="filters-toggle-button"]').textContent,
+    ).toContain('3');
   });
 
   it('selects a card when its row is clicked', () => {
     const fixture = setup();
-    const card: YgoCard = { id: 1, name: 'Card', type: 'Normal Monster', desc: '', card_images: [] };
+    const card: YgoCard = {
+      id: 1,
+      name: 'Card',
+      type: 'Normal Monster',
+      desc: '',
+      card_images: [],
+    };
     const selected = jasmine.createSpy('selected');
     fixture.componentInstance.cardSelected.subscribe(selected);
 

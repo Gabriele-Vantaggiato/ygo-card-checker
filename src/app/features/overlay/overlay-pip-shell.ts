@@ -1,9 +1,6 @@
 import { LegalityResult, YgoCard } from '../../models/ygo-card.model';
 import { CardRelatedResult } from '../../models/card-knowledge.model';
-import {
-  quantityLabelKeyForResult,
-  verdictLabelKey,
-} from '../../utils/legality-display.utils';
+import { quantityLabelKeyForResult, verdictLabelKey } from '../../utils/legality-display.utils';
 
 export interface OverlayPipSnapshot {
   card: YgoCard | null;
@@ -140,13 +137,20 @@ export class OverlayPipShell {
     return this.collapsed;
   }
 
-  get document(): Document | null { return this.open ? this.win!.document : null; }
+  get document(): Document | null {
+    return this.open ? this.win!.document : null;
+  }
 
   mountPanel(panel: HTMLElement): void {
     this.panel = panel;
-    panel.style.cssText = 'display:block;overflow:auto;max-height:60%;min-height:160px;flex-shrink:0';
+    panel.style.cssText =
+      'display:block;overflow:auto;max-height:60%;min-height:160px;flex-shrink:0';
     this.win?.document.getElementById('pip-root')?.prepend(panel);
-    try { this.win?.resizeTo(470,800); } catch { /* Browser may restrict resize. */ }
+    try {
+      this.win?.resizeTo(470, 800);
+    } catch {
+      /* Browser may restrict resize. */
+    }
   }
 
   async openWindow(handlers: OverlayPipHandlers): Promise<boolean> {
@@ -270,9 +274,7 @@ export class OverlayPipShell {
 
   private renderCollapsed(root: HTMLElement, snap: OverlayPipSnapshot): void {
     const img =
-      snap.card?.card_images?.[0]?.image_url_small ??
-      snap.card?.card_images?.[0]?.image_url ??
-      '';
+      snap.card?.card_images?.[0]?.image_url_small ?? snap.card?.card_images?.[0]?.image_url ?? '';
     root.innerHTML = `
       <button type="button" class="rail" id="expand-btn" title="${escapeAttr(snap.t('overlay.pip.expand'))}">
         <span class="rail-arrow" aria-hidden="true">◀</span>
@@ -314,8 +316,7 @@ export class OverlayPipShell {
     }
 
     const card = snap.card;
-    const img =
-      card.card_images?.[0]?.image_url_small ?? card.card_images?.[0]?.image_url ?? '';
+    const img = card.card_images?.[0]?.image_url_small ?? card.card_images?.[0]?.image_url ?? '';
     const legality = snap.legality;
     const related = (snap.related.suggestions ?? []).slice(0, 4);
 

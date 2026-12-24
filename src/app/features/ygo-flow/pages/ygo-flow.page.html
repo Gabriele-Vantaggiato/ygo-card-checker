@@ -69,7 +69,13 @@
         [value]="store.context()?.deckId || ''"
         (change)="changeDeck($any($event.target).value)"
       >
-        <option value="" disabled>{{ store.hasDeck() ? (store.selectedDeckName() || t('Mazzo importato', 'Imported deck')) : t('Scegli un mazzo', 'Choose a deck') }}</option>
+        <option value="" disabled>
+          {{
+            store.hasDeck()
+              ? store.selectedDeckName() || t('Mazzo importato', 'Imported deck')
+              : t('Scegli un mazzo', 'Choose a deck')
+          }}
+        </option>
         @if (importedDeck(); as imported) {
           <option [value]="imported.deckId">{{ imported.deckName }} · snapshot</option>
         }
@@ -864,13 +870,27 @@
               </div>
             </div>
           }
-          <section class="card card-border bg-base-200 my-4" aria-labelledby="live-assistance-title">
+          <section
+            class="card card-border bg-base-200 my-4"
+            aria-labelledby="live-assistance-title"
+          >
             <div class="card-body">
-              <h3 class="card-title" id="live-assistance-title">{{ t('Assistenza sul campo', 'Board assistance') }}</h3>
+              <h3 class="card-title" id="live-assistance-title">
+                {{ t('Assistenza sul campo', 'Board assistance') }}
+              </h3>
               <p>{{ liveAssistance().coverage }}</p>
-              <p>{{ t('Si aggiorna spostando le carte. Verifica costi, timing e restrizioni prima di agire.', 'Updates as cards move. Check costs, timing and restrictions before acting.') }}</p>
+              <p>
+                {{
+                  t(
+                    'Si aggiorna spostando le carte. Verifica costi, timing e restrizioni prima di agire.',
+                    'Updates as cards move. Check costs, timing and restrictions before acting.'
+                  )
+                }}
+              </p>
               <ul class="list-disc pl-5 space-y-2">
-                @for (message of liveAssistance().messages; track message) { <li>{{ message }}</li> }
+                @for (message of liveAssistance().messages; track message) {
+                  <li>{{ message }}</li>
+                }
               </ul>
             </div>
           </section>
@@ -965,10 +985,14 @@
     @case ('insights') {
       <section class="card card-border bg-base-200 my-4" aria-labelledby="deck-assistance-title">
         <div class="card-body">
-          <h3 class="card-title" id="deck-assistance-title">{{ t('Preparazione del deck', 'Deck preparation') }}</h3>
+          <h3 class="card-title" id="deck-assistance-title">
+            {{ t('Preparazione del deck', 'Deck preparation') }}
+          </h3>
           <p>{{ deckAssistance().coverage }}</p>
           <ul class="list-disc pl-5 space-y-2">
-            @for (message of deckAssistance().messages; track message) { <li>{{ message }}</li> }
+            @for (message of deckAssistance().messages; track message) {
+              <li>{{ message }}</li>
+            }
           </ul>
         </div>
       </section>

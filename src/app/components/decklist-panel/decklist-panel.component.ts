@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs/operators';
@@ -19,14 +27,30 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-decklist-panel',
   standalone: true,
-  imports: [A11yModule, FormsModule, DecklistGridComponent, DecklistEditorComponent,
-    AiDeckGenerateDialogComponent, DeckRouletteDialogComponent, DeckCheckDialogComponent, TranslatePipe],
+  imports: [
+    A11yModule,
+    FormsModule,
+    DecklistGridComponent,
+    DecklistEditorComponent,
+    AiDeckGenerateDialogComponent,
+    DeckRouletteDialogComponent,
+    DeckCheckDialogComponent,
+    TranslatePipe,
+  ],
   template: `
     <section class="flex flex-col min-h-0 gap-4">
       @if (createOpen()) {
-        <dialog class="modal modal-open" open aria-modal="true" aria-labelledby="create-deck-title" (keydown.escape)="cancelCreateDeck()">
+        <dialog
+          class="modal modal-open"
+          open
+          aria-modal="true"
+          aria-labelledby="create-deck-title"
+          (keydown.escape)="cancelCreateDeck()"
+        >
           <div class="modal-box duel-modal" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
-            <h3 id="create-deck-title" class="font-display font-semibold text-2xl">{{ 'decklist.create.title' | translate }}</h3>
+            <h3 id="create-deck-title" class="font-display font-semibold text-2xl">
+              {{ 'decklist.create.title' | translate }}
+            </h3>
             <input
               cdkFocusInitial
               type="text"
@@ -61,9 +85,7 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
         </dialog>
       }
 
-      <app-ai-deck-generate-dialog
-        (deckReady)="onAiDeckReady($event)"
-      />
+      <app-ai-deck-generate-dialog (deckReady)="onAiDeckReady($event)" />
       <app-deck-roulette-dialog (deckReady)="onAiDeckReady($event)" />
       <app-deck-check-dialog (deckSelected)="openEditor($event)" />
 
@@ -98,8 +120,12 @@ export class DecklistPanelComponent {
   readonly view = signal<DecklistView>('grid');
   readonly createOpen = signal(false);
   readonly newDeckName = signal('');
-  private readonly gridAction = signal<{ kind: 'create' | 'check'; deckId: string | null } | null>(null);
-  readonly editorAction = signal<'import' | 'export' | 'import-ydke' | 'export-ydke' | 'analysis' | null>(null);
+  private readonly gridAction = signal<{ kind: 'create' | 'check'; deckId: string | null } | null>(
+    null,
+  );
+  readonly editorAction = signal<
+    'import' | 'export' | 'import-ydke' | 'export-ydke' | 'analysis' | null
+  >(null);
   readonly focusCardId = signal<number | null>(null);
 
   openAiGenerate(): void {
@@ -132,7 +158,15 @@ export class DecklistPanelComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(({ deckId, cardId, editor, tool }) => {
-        this.editorAction.set(tool === 'import' || tool === 'export' || tool === 'import-ydke' || tool === 'export-ydke' || tool === 'analysis' ? tool : null);
+        this.editorAction.set(
+          tool === 'import' ||
+            tool === 'export' ||
+            tool === 'import-ydke' ||
+            tool === 'export-ydke' ||
+            tool === 'analysis'
+            ? tool
+            : null,
+        );
         this.gridAction.set(tool === 'create' || tool === 'check' ? { kind: tool, deckId } : null);
         if (!deckId || editor !== '1' || !this.decklistStore.getDeckById(deckId)) {
           this.view.set('grid');
@@ -156,20 +190,33 @@ export class DecklistPanelComponent {
   resetTool(): void {
     this.gridAction.set(null);
     this.editorAction.set(null);
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { tool: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tool: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   openEditor(deckId: string): void {
     this.focusCardId.set(null);
     this.decklistStore.setActiveDecklist(deckId);
     this.view.set('editor');
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { deckId, editor: '1', cardId: null }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { deckId, editor: '1', cardId: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   closeEditor(): void {
     this.focusCardId.set(null);
     this.view.set('grid');
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { deckId: null, editor: null, cardId: null }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { deckId: null, editor: null, cardId: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   openCreateDeck(): void {

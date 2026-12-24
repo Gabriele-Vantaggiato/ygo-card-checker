@@ -53,7 +53,13 @@ interface PublicDeckRow {
 }
 
 function rowToProfile(row: ProfileRow): Profile {
-  return { id: row.id, username: row.username, friendCode: row.friend_code, avatarCardId: row.avatar_card_id, createdAt: row.created_at };
+  return {
+    id: row.id,
+    username: row.username,
+    friendCode: row.friend_code,
+    avatarCardId: row.avatar_card_id,
+    createdAt: row.created_at,
+  };
 }
 
 function rowToPublicDeck(row: PublicDeckRow): PublicDeck {
@@ -105,7 +111,10 @@ export class ProfileService {
     if (!trimmed) {
       throw new Error('Username non può essere vuoto.');
     }
-    const { error } = await supabase.from('profiles').update({ username: trimmed }).eq('id', userId);
+    const { error } = await supabase
+      .from('profiles')
+      .update({ username: trimmed })
+      .eq('id', userId);
     if (error) {
       throw new Error(error.message);
     }
@@ -116,7 +125,10 @@ export class ProfileService {
     if (!userId) {
       throw new Error('Not logged in');
     }
-    const { error } = await supabase.from('profiles').update({ avatar_card_id: cardId }).eq('id', userId);
+    const { error } = await supabase
+      .from('profiles')
+      .update({ avatar_card_id: cardId })
+      .eq('id', userId);
     if (error) {
       throw new Error(error.message);
     }
@@ -187,7 +199,11 @@ export class ProfileService {
       updated_at: new Date().toISOString(),
     };
 
-    const { data, error } = await supabase.from('public_decks').upsert(row, { onConflict: 'id' }).select().single();
+    const { data, error } = await supabase
+      .from('public_decks')
+      .upsert(row, { onConflict: 'id' })
+      .select()
+      .single();
     if (error) {
       throw new Error(error.message);
     }
@@ -199,7 +215,11 @@ export class ProfileService {
     if (!userId) {
       throw new Error('Not logged in');
     }
-    const { error } = await supabase.from('public_decks').delete().eq('id', publicDeckId).eq('owner_id', userId);
+    const { error } = await supabase
+      .from('public_decks')
+      .delete()
+      .eq('id', publicDeckId)
+      .eq('owner_id', userId);
     if (error) {
       throw new Error(error.message);
     }
@@ -214,14 +234,16 @@ export class ProfileService {
     if (error) {
       throw new Error(error.message);
     }
-    return (data as unknown as Array<{
-      id: number;
-      deck_id: string;
-      user_id: string;
-      body: string;
-      created_at: string;
-      profiles: { username: string } | null;
-    }>).map((row) => ({
+    return (
+      data as unknown as Array<{
+        id: number;
+        deck_id: string;
+        user_id: string;
+        body: string;
+        created_at: string;
+        profiles: { username: string } | null;
+      }>
+    ).map((row) => ({
       id: row.id,
       deckId: row.deck_id,
       userId: row.user_id,

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecklistStore } from '../../features/decklist/stores/decklist.store';
@@ -29,16 +37,30 @@ const LIST_LIMIT = 30;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (open()) {
-      <dialog class="modal modal-open" open aria-modal="true" aria-labelledby="roulette-title" (keydown.escape)="close()">
-        <div class="modal-box duel-modal w-full max-w-2xl overflow-x-hidden" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
-          <h3 id="roulette-title" class="font-display font-semibold text-2xl">{{ 'decklist.roulette.title' | translate }}</h3>
+      <dialog
+        class="modal modal-open"
+        open
+        aria-modal="true"
+        aria-labelledby="roulette-title"
+        (keydown.escape)="close()"
+      >
+        <div
+          class="modal-box duel-modal w-full max-w-2xl overflow-x-hidden"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+        >
+          <h3 id="roulette-title" class="font-display font-semibold text-2xl">
+            {{ 'decklist.roulette.title' | translate }}
+          </h3>
           <p class="text-sm text-base-content/60 mt-1.5 leading-relaxed">
             {{ 'decklist.roulette.hint' | translate: { format: formatName() } }}
           </p>
 
           <div class="mt-5 space-y-4 min-w-0">
             @if (loading()) {
-              <div class="flex justify-center py-8"><span class="loading loading-spinner"></span></div>
+              <div class="flex justify-center py-8">
+                <span class="loading loading-spinner"></span>
+              </div>
             } @else if (pool().length === 0) {
               <p class="text-sm text-warning">{{ 'decklist.roulette.empty' | translate }}</p>
             } @else {
@@ -52,7 +74,9 @@ const LIST_LIMIT = 30;
                   aria-autocomplete="list"
                   aria-controls="roulette-suggestions"
                   [attr.aria-expanded]="showSuggestions()"
-                  [attr.aria-activedescendant]="showSuggestions() && visible().length ? 'roulette-opt-' + activeIndex() : null"
+                  [attr.aria-activedescendant]="
+                    showSuggestions() && visible().length ? 'roulette-opt-' + activeIndex() : null
+                  "
                   [attr.aria-label]="'decklist.roulette.searchLabel' | translate"
                   [placeholder]="'decklist.roulette.searchPlaceholder' | translate"
                   [value]="query()"
@@ -70,16 +94,32 @@ const LIST_LIMIT = 30;
                   >
                     <option value="">{{ 'decklist.roulette.allArchetypes' | translate }}</option>
                     @for (a of archetypes(); track a.name) {
-                      <option [value]="a.name" [selected]="a.name === archetype()">{{ a.name }} ({{ a.count }})</option>
+                      <option [value]="a.name" [selected]="a.name === archetype()">
+                        {{ a.name }} ({{ a.count }})
+                      </option>
                     }
                   </select>
-                  <div class="flex flex-wrap gap-1" role="group" [attr.aria-label]="'decklist.roulette.sourceLabel' | translate">
-                    <button type="button" class="btn btn-sm" [class.btn-primary]="source() === null" (click)="setSource(null)">
+                  <div
+                    class="flex flex-wrap gap-1"
+                    role="group"
+                    [attr.aria-label]="'decklist.roulette.sourceLabel' | translate"
+                  >
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      [class.btn-primary]="source() === null"
+                      (click)="setSource(null)"
+                    >
                       {{ 'decklist.roulette.sourceAll' | translate }}
                     </button>
                     @for (s of sources(); track s) {
-                      <button type="button" class="btn btn-sm" [class.btn-primary]="source() === s" (click)="setSource(s)">
-                        {{ ('decklist.roulette.source.' + s) | translate }}
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        [class.btn-primary]="source() === s"
+                        (click)="setSource(s)"
+                      >
+                        {{ 'decklist.roulette.source.' + s | translate }}
                       </button>
                     }
                   </div>
@@ -90,21 +130,32 @@ const LIST_LIMIT = 30;
                       [value]="sortMode()"
                       (change)="setSort($any($event.target).value)"
                     >
-                      <option value="relevance">{{ 'decklist.roulette.sort.relevance' | translate }}</option>
-                      <option value="competitive">{{ 'decklist.roulette.sort.competitive' | translate }}</option>
+                      <option value="relevance">
+                        {{ 'decklist.roulette.sort.relevance' | translate }}
+                      </option>
+                      <option value="competitive">
+                        {{ 'decklist.roulette.sort.competitive' | translate }}
+                      </option>
                     </select>
                   }
                   @if (hasFilters()) {
-                    <button type="button" class="btn btn-ghost btn-sm" (click)="clearFilters()">{{ 'decklist.roulette.clear' | translate }}</button>
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="clearFilters()">
+                      {{ 'decklist.roulette.clear' | translate }}
+                    </button>
                   }
                 </div>
                 <p class="text-xs text-base-content/50" aria-live="polite">
-                  {{ 'decklist.roulette.matches' | translate: { count: '' + filtered().length, total: '' + pool().length } }}
+                  {{
+                    'decklist.roulette.matches'
+                      | translate: { count: '' + filtered().length, total: '' + pool().length }
+                  }}
                 </p>
               </div>
 
               @if (!showSuggestions()) {
-                <p class="text-xs text-base-content/50">{{ 'decklist.roulette.typeHint' | translate }}</p>
+                <p class="text-xs text-base-content/50">
+                  {{ 'decklist.roulette.typeHint' | translate }}
+                </p>
               } @else if (filtered().length === 0) {
                 <p class="text-sm text-warning">{{ 'decklist.roulette.noMatch' | translate }}</p>
               } @else {
@@ -115,7 +166,11 @@ const LIST_LIMIT = 30;
                   [attr.aria-label]="'decklist.roulette.listLabel' | translate"
                 >
                   @for (item of visible(); track item.id; let i = $index) {
-                    <li role="option" [id]="'roulette-opt-' + i" [attr.aria-selected]="item.id === deck()?.id">
+                    <li
+                      role="option"
+                      [id]="'roulette-opt-' + i"
+                      [attr.aria-selected]="item.id === deck()?.id"
+                    >
                       <button
                         type="button"
                         class="flex w-full min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-base-200"
@@ -126,60 +181,100 @@ const LIST_LIMIT = 30;
                       >
                         <span class="min-w-0 flex-1">
                           <span class="block truncate">{{ item.archetype || item.name }}</span>
-                          <span class="block truncate text-xs text-base-content/50">{{ eventOf(item) }}</span>
+                          <span class="block truncate text-xs text-base-content/50">{{
+                            eventOf(item)
+                          }}</span>
                         </span>
-                        <span class="badge badge-ghost badge-xs shrink-0">{{ ('decklist.roulette.source.' + item.source) | translate }}</span>
+                        <span class="badge badge-ghost badge-xs shrink-0">{{
+                          'decklist.roulette.source.' + item.source | translate
+                        }}</span>
                       </button>
                     </li>
                   }
                   @if (filtered().length > visible().length) {
                     <li class="px-2.5 py-1 text-xs text-base-content/50">
-                      {{ 'decklist.roulette.more' | translate: { count: '' + (filtered().length - visible().length) } }}
+                      {{
+                        'decklist.roulette.more'
+                          | translate: { count: '' + (filtered().length - visible().length) }
+                      }}
                     </li>
                   }
                 </ul>
               }
               @if (deck(); as d) {
-                <div class="flex gap-3 items-start rounded-lg border border-primary/40 bg-base-200/40 p-3 min-w-0">
+                <div
+                  class="flex gap-3 items-start rounded-lg border border-primary/40 bg-base-200/40 p-3 min-w-0"
+                >
                   @if (d.coverCardId) {
                     <img
                       class="w-12 sm:w-16 rounded shadow shrink-0"
-                      [src]="'https://images.ygoprodeck.com/images/cards_small/' + d.coverCardId + '.jpg'"
+                      [src]="
+                        'https://images.ygoprodeck.com/images/cards_small/' + d.coverCardId + '.jpg'
+                      "
                       alt=""
                       loading="lazy"
                     />
                   }
                   <div class="min-w-0 space-y-1.5">
-                    <p class="font-display text-lg font-semibold leading-tight break-words">{{ d.archetype || d.name }}</p>
+                    <p class="font-display text-lg font-semibold leading-tight break-words">
+                      {{ d.archetype || d.name }}
+                    </p>
                     <p class="text-xs text-base-content/50 break-words">{{ eventOf(d) }}</p>
                     <div class="flex flex-wrap gap-1.5">
-                                            <span class="badge badge-sm badge-outline">{{ ('decklist.roulette.source.' + d.source) | translate }}</span>
+                      <span class="badge badge-sm badge-outline">{{
+                        'decklist.roulette.source.' + d.source | translate
+                      }}</span>
                       <span class="badge badge-ghost badge-sm tabular-nums">
-                        {{ 'decklist.aiGen.previewCount' | translate: { main: '' + d.main.length, extra: '' + d.extra.length, side: '' + d.side.length } }}
+                        {{
+                          'decklist.aiGen.previewCount'
+                            | translate
+                              : {
+                                  main: '' + d.main.length,
+                                  extra: '' + d.extra.length,
+                                  side: '' + d.side.length,
+                                }
+                        }}
                       </span>
                     </div>
                     @if (scoreOf(d); as sc) {
                       <p class="text-xs text-base-content/70 tabular-nums">
-                        {{ 'decklist.roulette.score' | translate: { overall: '' + pct(sc.overall), brick: '' + pct(sc.brickRate), usage: '' + pct(sc.usage) } }}
+                        {{
+                          'decklist.roulette.score'
+                            | translate
+                              : {
+                                  overall: '' + pct(sc.overall),
+                                  brick: '' + pct(sc.brickRate),
+                                  usage: '' + pct(sc.usage),
+                                }
+                        }}
                       </p>
                     }
                     @if (d.placement && d.eventDate) {
                       <p class="text-xs text-base-content/50">
-                        {{ 'decklist.roulette.placement' | translate: { place: '' + d.placement, date: d.eventDate } }}
+                        {{
+                          'decklist.roulette.placement'
+                            | translate: { place: '' + d.placement, date: d.eventDate }
+                        }}
                       </p>
                     }
                     @if (d.keyCards?.length) {
-                      <p class="text-xs text-base-content/60 leading-relaxed line-clamp-2">{{ d.keyCards!.slice(0, 5).join(' · ') }}</p>
+                      <p class="text-xs text-base-content/60 leading-relaxed line-clamp-2">
+                        {{ d.keyCards!.slice(0, 5).join(' · ') }}
+                      </p>
                     }
                     @if (d.url) {
-                      <a class="link link-hover text-xs" [href]="d.url" target="_blank" rel="noopener noreferrer">
+                      <a
+                        class="link link-hover text-xs"
+                        [href]="d.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         {{ 'decklist.roulette.original' | translate }} ↗
                       </a>
                     }
                   </div>
                 </div>
               }
-
             }
             @if (errorKey(); as err) {
               <p class="text-xs text-error">{{ err | translate }}</p>
@@ -187,12 +282,26 @@ const LIST_LIMIT = 30;
           </div>
 
           <div class="modal-action mt-4 flex-wrap gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
-            <button type="button" class="btn btn-ghost" (click)="close()">{{ 'decklist.dialog.cancel' | translate }}</button>
-            <button type="button" class="btn btn-outline gap-2" [disabled]="loading() || importing() || filtered().length === 0" (click)="drawNext()">
+            <button type="button" class="btn btn-ghost" (click)="close()">
+              {{ 'decklist.dialog.cancel' | translate }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline gap-2"
+              [disabled]="loading() || importing() || filtered().length === 0"
+              (click)="drawNext()"
+            >
               <span aria-hidden="true">↻</span>{{ 'decklist.roulette.again' | translate }}
             </button>
-            <button type="button" class="btn btn-primary gap-2" [disabled]="!deck() || importing()" (click)="confirmCreate()">
-              @if (importing()) { <span class="loading loading-spinner loading-xs"></span> }
+            <button
+              type="button"
+              class="btn btn-primary gap-2"
+              [disabled]="!deck() || importing()"
+              (click)="confirmCreate()"
+            >
+              @if (importing()) {
+                <span class="loading loading-spinner loading-xs"></span>
+              }
               {{ 'decklist.roulette.create' | translate }}
             </button>
           </div>
@@ -245,10 +354,14 @@ export class DeckRouletteDialogComponent {
     });
     const scores = this.scores();
     if (this.sortMode() !== 'competitive' || scores.size === 0) return matches;
-    return [...matches].sort((a, b) => (scores.get(b.id)?.overall ?? 0) - (scores.get(a.id)?.overall ?? 0));
+    return [...matches].sort(
+      (a, b) => (scores.get(b.id)?.overall ?? 0) - (scores.get(a.id)?.overall ?? 0),
+    );
   });
   readonly visible = computed(() => this.filtered().slice(0, LIST_LIMIT));
-  readonly hasFilters = computed(() => !!this.query().trim() || !!this.archetype() || !!this.source());
+  readonly hasFilters = computed(
+    () => !!this.query().trim() || !!this.archetype() || !!this.source(),
+  );
   /** Suggestions appear as soon as the user types or narrows by archetype/source. */
   readonly showSuggestions = computed(() => this.hasFilters() || this.sortMode() === 'competitive');
 

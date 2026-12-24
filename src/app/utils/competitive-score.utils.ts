@@ -48,13 +48,25 @@ export interface CompetitiveScore {
 
 const RELATION = { gy: 1, engine: 2, search: 3, mention: 4, shared: 5 } as const;
 /** Links that tie two cards into one engine. */
-const ENGINE_RELATIONS = new Set<number>([RELATION.gy, RELATION.engine, RELATION.search, RELATION.mention, RELATION.shared]);
+const ENGINE_RELATIONS = new Set<number>([
+  RELATION.gy,
+  RELATION.engine,
+  RELATION.search,
+  RELATION.mention,
+  RELATION.shared,
+]);
 
 /**
  * `crossTurn` has weight 0 on purpose: with the data available (knowledge tags) it did not separate real
  * tournament decks from random ones (AUC 0.40-0.50), so it is reported but never optimised.
  */
-export const OVERALL_WEIGHTS = { brick: 0.35, usage: 0.25, inTurn: 0.25, crossTurn: 0, consistency: 0.15 } as const;
+export const OVERALL_WEIGHTS = {
+  brick: 0.35,
+  usage: 0.25,
+  inTurn: 0.25,
+  crossTurn: 0,
+  consistency: 0.15,
+} as const;
 
 /** What the optimiser should favour. `balanced` is the default weighting above. */
 export type CompetitiveFocus = 'balanced' | 'brick' | 'synergy' | 'consistency';
@@ -105,7 +117,10 @@ function countCopies(mainCopies: readonly number[]): Map<number, number> {
  * The deck's main engine: the largest group of cards tied together by engine-type links
  * (GY, engine, search, mention, shared mention). Returns the card ids and the share of copies they cover.
  */
-export function engineCore(counts: ReadonlyMap<number, number>, links: SynergyLinks): { core: Set<number>; share: number } {
+export function engineCore(
+  counts: ReadonlyMap<number, number>,
+  links: SynergyLinks,
+): { core: Set<number>; share: number } {
   const ids = [...counts.keys()];
   if (ids.length === 0) return { core: new Set(), share: 0 };
   const parent = new Map(ids.map((id) => [id, id]));
@@ -132,7 +147,10 @@ export function engineCore(counts: ReadonlyMap<number, number>, links: SynergyLi
     total += qty;
   }
   const [bestRoot, bestWeight] = [...weight.entries()].sort((a, b) => b[1] - a[1])[0];
-  return { core: new Set(ids.filter((id) => find(id) === bestRoot)), share: bestWeight / Math.max(total, 1) };
+  return {
+    core: new Set(ids.filter((id) => find(id) === bestRoot)),
+    share: bestWeight / Math.max(total, 1),
+  };
 }
 
 function isEnabler(card: CardMeta | undefined): boolean {
@@ -180,7 +198,10 @@ export function brickRate(
 }
 
 /** Share of main copies in the single most represented archetype. */
-export function archetypeShare(mainCopies: readonly number[], meta: ReadonlyMap<number, CardMeta>): number {
+export function archetypeShare(
+  mainCopies: readonly number[],
+  meta: ReadonlyMap<number, CardMeta>,
+): number {
   if (mainCopies.length === 0) return 0;
   const tally = new Map<number, number>();
   for (const id of mainCopies) {
@@ -200,7 +221,10 @@ export function consistencyScore(mainCopies: readonly number[]): number {
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
 
 /** Synergy of a main deck. Both parts are in 0..1. */
-export function synergyScore(mainCopies: readonly number[], ctx: Pick<CompetitiveContext, 'meta' | 'links'>): SynergyScore {
+export function synergyScore(
+  mainCopies: readonly number[],
+  ctx: Pick<CompetitiveContext, 'meta' | 'links'>,
+): SynergyScore {
   if (mainCopies.length === 0) return { inTurn: 0, crossTurn: 0 };
   const counts = countCopies(mainCopies);
   const { core, share } = engineCore(counts, ctx.links);
@@ -217,17 +241,24 @@ export function synergyScore(mainCopies: readonly number[], ctx: Pick<Competitiv
     // unrelated pile of cards does not build a game plan
     if (!core.has(id)) continue;
     if (hasFlag(card, FLAG.continuous)) continuous += qty;
-    if (hasFlag(card, FLAG.ssGy) || (hasFlag(card, FLAG.gyUse) && card?.kind === KIND.monster)) recursion += qty;
+    if (hasFlag(card, FLAG.ssGy) || (hasFlag(card, FLAG.gyUse) && card?.kind === KIND.monster))
+      recursion += qty;
   }
   const loop = Math.min(1, gyFill / 5) * Math.min(1, gyUse / 5);
   return {
-    inTurn: 0.45 * clamp01(share / COHERENCE_REFERENCE) + 0.4 * clamp01(archetypeShare(mainCopies, ctx.meta) / ARCHETYPE_REFERENCE) + 0.15 * loop,
+    inTurn:
+      0.45 * clamp01(share / COHERENCE_REFERENCE) +
+      0.4 * clamp01(archetypeShare(mainCopies, ctx.meta) / ARCHETYPE_REFERENCE) +
+      0.15 * loop,
     crossTurn: clamp01((continuous + 0.8 * recursion) / 8),
   };
 }
 
 /** Average per-copy usage of the main deck's cards in the format's tournament decks. */
-export function usageScore(mainCopies: readonly number[], usage: ReadonlyMap<number, number>): number {
+export function usageScore(
+  mainCopies: readonly number[],
+  usage: ReadonlyMap<number, number>,
+): number {
   if (mainCopies.length === 0) return 0;
   let sum = 0;
   for (const id of mainCopies) sum += usage.get(id) ?? 0;
@@ -242,14 +273,30 @@ export function overallScore(
   focus: CompetitiveFocus = 'balanced',
 ): number {
   const w = FOCUS_WEIGHTS[focus];
-  return w.brick * (1 - brick) + w.usage * usage + w.inTurn * synergy.inTurn + w.crossTurn * synergy.crossTurn + w.consistency * consistency;
+  return (
+    w.brick * (1 - brick) +
+    w.usage * usage +
+    w.inTurn * synergy.inTurn +
+    w.crossTurn * synergy.crossTurn +
+    w.consistency * consistency
+  );
 }
 
 /** Full competitive score of a main deck (list of card ids, one entry per copy). */
-export function scoreDeck(mainCopies: readonly number[], ctx: CompetitiveContext, options: BrickOptions = {}): CompetitiveScore {
+export function scoreDeck(
+  mainCopies: readonly number[],
+  ctx: CompetitiveContext,
+  options: BrickOptions = {},
+): CompetitiveScore {
   const brick = brickRate(mainCopies, ctx, options);
   const synergy = synergyScore(mainCopies, ctx);
   const consistency = consistencyScore(mainCopies);
   const usage = usageScore(mainCopies, ctx.usage);
-  return { brickRate: brick, synergy, consistency, usage, overall: overallScore(brick, synergy, consistency, usage, ctx.focus) };
+  return {
+    brickRate: brick,
+    synergy,
+    consistency,
+    usage,
+    overall: overallScore(brick, synergy, consistency, usage, ctx.focus),
+  };
 }

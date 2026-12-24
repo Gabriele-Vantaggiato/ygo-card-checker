@@ -21,7 +21,14 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-legality-result',
   standalone: true,
-  imports: [CardTilt3dComponent, AddToDecklistButtonComponent, TranslatePipe, VerdictBadgeComponent, EmptyStateComponent, DuelPanelComponent],
+  imports: [
+    CardTilt3dComponent,
+    AddToDecklistButtonComponent,
+    TranslatePipe,
+    VerdictBadgeComponent,
+    EmptyStateComponent,
+    DuelPanelComponent,
+  ],
   template: `
     @if (!card()) {
       <app-empty-state
@@ -50,7 +57,9 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
             class="grid w-full grid-cols-1 content-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8 lg:items-start"
           >
             @if (cardImageLarge(); as src) {
-              <div class="mx-auto h-fit w-full max-w-[220px] self-start sm:max-w-[260px] lg:mx-0 lg:max-w-[280px] card-art-frame">
+              <div
+                class="mx-auto h-fit w-full max-w-[220px] self-start sm:max-w-[260px] lg:mx-0 lg:max-w-[280px] card-art-frame"
+              >
                 @defer (on idle) {
                   <app-card-tilt-3d [src]="src" [alt]="card()!.name" />
                 } @placeholder {
@@ -66,9 +75,21 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
                   <p class="text-sm text-base-content/70">{{ card()!.type }}</p>
                 </div>
 
-                <div class="rounded-xl border border-base-300 bg-base-200/40 p-3 w-full sm:max-w-sm flex flex-col gap-2">
-                  <app-verdict-badge mode="verdict" [verdict]="res.verdict" size="lg" [fullWidth]="true" />
-                  <app-verdict-badge mode="quantity" [banlistStatus]="res.banlistStatus" size="sm" [fullWidth]="true" />
+                <div
+                  class="rounded-xl border border-base-300 bg-base-200/40 p-3 w-full sm:max-w-sm flex flex-col gap-2"
+                >
+                  <app-verdict-badge
+                    mode="verdict"
+                    [verdict]="res.verdict"
+                    size="lg"
+                    [fullWidth]="true"
+                  />
+                  <app-verdict-badge
+                    mode="quantity"
+                    [banlistStatus]="res.banlistStatus"
+                    size="sm"
+                    [fullWidth]="true"
+                  />
                 </div>
 
                 <app-add-to-decklist-btn
@@ -80,7 +101,9 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
 
               @if (card()!.desc) {
                 <section class="rounded-lg bg-base-200/50 p-4">
-                  <h3 class="font-semibold mb-2 text-sm uppercase tracking-wide text-base-content/80">
+                  <h3
+                    class="font-semibold mb-2 text-sm uppercase tracking-wide text-base-content/80"
+                  >
                     {{ 'result.effect' | translate }}
                   </h3>
                   <p class="text-base leading-relaxed whitespace-pre-line text-base-content/90">
@@ -90,9 +113,15 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
               }
 
               <details class="rounded-lg border border-base-300/80 bg-base-200/20 group">
-                <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-base-content/80 list-none flex items-center justify-between">
+                <summary
+                  class="cursor-pointer px-4 py-3 text-sm font-semibold text-base-content/80 list-none flex items-center justify-between"
+                >
                   <span>{{ 'result.detailsLegality' | translate }}</span>
-                  <span class="text-base-content/40 group-open:rotate-180 transition-transform" aria-hidden="true">▾</span>
+                  <span
+                    class="text-base-content/40 group-open:rotate-180 transition-transform"
+                    aria-hidden="true"
+                    >▾</span
+                  >
                 </summary>
                 <div class="px-4 pb-4 space-y-3 border-t border-base-300/60 pt-3">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -104,7 +133,7 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
                     }
                     <div>
                       <span class="font-medium">{{ 'result.banlistStatus' | translate }}:</span>
-                      {{ (banlistStatusLabelKey(res.banlistStatus)) | translate }}
+                      {{ banlistStatusLabelKey(res.banlistStatus) | translate }}
                     </div>
                     @if (format()?.banlistEffectiveDate) {
                       <div>
@@ -124,7 +153,7 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
                     <h4 class="font-medium mb-1 text-sm">{{ 'result.reasons' | translate }}</h4>
                     <ul class="list-disc list-inside text-sm space-y-1 text-base-content/80">
                       @for (reason of res.reasons; track $index) {
-                        <li>{{ (reason.key) | translate: reason.params }}</li>
+                        <li>{{ reason.key | translate: reason.params }}</li>
                       }
                     </ul>
                   </div>

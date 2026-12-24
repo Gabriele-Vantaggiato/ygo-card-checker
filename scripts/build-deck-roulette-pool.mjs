@@ -49,13 +49,22 @@ const FORMATS = {
   goat: { fl: 'goat', categories: ['GOAT Format'], banlist: 'goat' },
   edison: { fl: 'edison', categories: ['Edison Format'], banlist: { local: 'edison-2010-03' } },
   tengu: { fl: 'tengu', categories: ['Non-Meta Decks'], banlist: { local: 'tengu-2011-09' } },
-  hat: { fl: 'hat', categories: ['Non-Meta Decks', 'Meta Decks'], banlist: { local: 'hat-2014-04' } },
+  hat: {
+    fl: 'hat',
+    categories: ['Non-Meta Decks', 'Meta Decks'],
+    banlist: { local: 'hat-2014-04' },
+  },
   tcg: { fl: null, categories: ['Tournament Meta Decks', 'Meta Decks'], banlist: 'tcg' },
 };
 
-const playable = JSON.parse(readFileSync(join(DATA, 'card-knowledge/format-legality.json'), 'utf8')).playable;
+const playable = JSON.parse(
+  readFileSync(join(DATA, 'card-knowledge/format-legality.json'), 'utf8'),
+).playable;
 const catalog = new Map(
-  JSON.parse(readFileSync(join(DATA, 'deck-builder/catalog.json'), 'utf8')).map((c) => [String(c.id), c]),
+  JSON.parse(readFileSync(join(DATA, 'deck-builder/catalog.json'), 'utf8')).map((c) => [
+    String(c.id),
+    c,
+  ]),
 );
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -168,7 +177,10 @@ async function ygoprodeckCandidates(categories) {
       out.push({
         id: `ygoprodeck-${deck.deckNum}`,
         name: deck.deck_name,
-        source: deck.tournamentPlacement && deck.tournamentPlacement !== 'None' ? 'tournament' : 'community',
+        source:
+          deck.tournamentPlacement && deck.tournamentPlacement !== 'None'
+            ? 'tournament'
+            : 'community',
         coverCardId: Number(deck.cover_card) || null,
         url: `https://ygoprodeck.com/deck/${deck.pretty_url}`,
         main: JSON.parse(deck.main_deck).map(String),
@@ -247,7 +259,10 @@ for (const [formatId, cfg] of Object.entries(FORMATS)) {
   }
 
   const competitive = COMPETITIVE_FORMATS[formatId];
-  const raw = [...(await formatLibraryCandidates(cfg.fl, competitive)), ...(await ygoprodeckCandidates(cfg.categories))];
+  const raw = [
+    ...(await formatLibraryCandidates(cfg.fl, competitive)),
+    ...(await ygoprodeckCandidates(cfg.categories)),
+  ];
   const kept = [];
   const seenLists = new Set();
   const rejected = {};
@@ -275,6 +290,9 @@ for (const [formatId, cfg] of Object.entries(FORMATS)) {
     join(OUT_DIR, `${formatId}.json`),
     JSON.stringify({ version: 3, formatId, generatedAt: new Date().toISOString(), decks }),
   );
-  const bySource = decks.reduce((acc, d) => ({ ...acc, [d.id.split('-')[0]]: (acc[d.id.split('-')[0]] ?? 0) + 1 }), {});
+  const bySource = decks.reduce(
+    (acc, d) => ({ ...acc, [d.id.split('-')[0]]: (acc[d.id.split('-')[0]] ?? 0) + 1 }),
+    {},
+  );
   console.log(`${formatId}: ${raw.length} candidates -> ${decks.length} kept`, bySource, rejected);
 }

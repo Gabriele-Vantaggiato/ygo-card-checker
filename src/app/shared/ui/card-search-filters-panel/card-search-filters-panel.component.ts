@@ -1,17 +1,42 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  input,
+  output,
+} from '@angular/core';
 import {
   AdvancedCardSearchFilters,
   hasActiveAdvancedFilters,
   normalizeAdvancedSearchFilters,
 } from '../../../models/card-search-filters.model';
-import { SEARCH_TYPES, SEARCH_RACES, SEARCH_ATTRIBUTES, SEARCH_CATEGORY_TAGS } from '../../../models/card-search-options';
+import {
+  SEARCH_TYPES,
+  SEARCH_RACES,
+  SEARCH_ATTRIBUTES,
+  SEARCH_CATEGORY_TAGS,
+} from '../../../models/card-search-options';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 
 type StringFilterKey = 'type' | 'race' | 'attribute' | 'archetype' | 'categoryTag';
 type NumericFilterKey = 'levelMin' | 'levelMax' | 'atkMin' | 'atkMax' | 'defMin' | 'defMax';
 
-const STRING_KEYS: readonly StringFilterKey[] = ['type', 'race', 'attribute', 'archetype', 'categoryTag'];
-const NUMERIC_KEYS: readonly NumericFilterKey[] = ['levelMin', 'levelMax', 'atkMin', 'atkMax', 'defMin', 'defMax'];
+const STRING_KEYS: readonly StringFilterKey[] = [
+  'type',
+  'race',
+  'attribute',
+  'archetype',
+  'categoryTag',
+];
+const NUMERIC_KEYS: readonly NumericFilterKey[] = [
+  'levelMin',
+  'levelMax',
+  'atkMin',
+  'atkMax',
+  'defMin',
+  'defMax',
+];
 
 @Component({
   selector: 'app-card-search-filters-panel',

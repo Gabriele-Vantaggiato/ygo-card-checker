@@ -62,10 +62,19 @@ export interface CardMeta {
 /** `[roleMask, kind, level, tuner, flagMask?, archetypeIndex?]` as stored in cards.json. */
 export type CardMetaTuple = readonly [number, number, number, number, number?, number?];
 
-export function metaMapFromRecord(record: Readonly<Record<string, CardMetaTuple>>): Map<number, CardMeta> {
+export function metaMapFromRecord(
+  record: Readonly<Record<string, CardMetaTuple>>,
+): Map<number, CardMeta> {
   const map = new Map<number, CardMeta>();
   for (const [id, [roles, kind, level, tuner, flags, archetype]] of Object.entries(record)) {
-    map.set(Number(id), { roles, kind, level, tuner: tuner === 1, flags: flags ?? 0, archetype: archetype ?? 0 });
+    map.set(Number(id), {
+      roles,
+      kind,
+      level,
+      tuner: tuner === 1,
+      flags: flags ?? 0,
+      archetype: archetype ?? 0,
+    });
   }
   return map;
 }
@@ -87,7 +96,10 @@ export function countRoles(
   copies: Iterable<[number, number]>,
   meta: ReadonlyMap<number, CardMeta>,
 ): Record<CardRole, number> {
-  const counts = Object.fromEntries(CARD_ROLES.map((role) => [role, 0])) as Record<CardRole, number>;
+  const counts = Object.fromEntries(CARD_ROLES.map((role) => [role, 0])) as Record<
+    CardRole,
+    number
+  >;
   for (const [id, qty] of copies) {
     for (const role of rolesOf(meta.get(id))) counts[role] += qty;
   }

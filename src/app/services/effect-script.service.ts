@@ -27,7 +27,10 @@ export class EffectScriptService {
     if (!this.load$) {
       this.load$ = this.http.get<EffectScriptIndex>(SCRIPTS_URL).pipe(
         catchError(() => this.loadHatFallback$()),
-        tap((index) => { this.fullIndexLoaded = true; this.indexSignal.set(index); }),
+        tap((index) => {
+          this.fullIndexLoaded = true;
+          this.indexSignal.set(index);
+        }),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
     }
@@ -38,11 +41,15 @@ export class EffectScriptService {
   ensureStudyLoaded$(): Observable<EffectScriptIndex> {
     if (this.fullIndexLoaded) return of(this.indexSignal());
     if (!this.studyLoad$) {
-      this.studyLoad$ = this.http.get<EffectScriptIndex>('/assets/data/effect-scripts/study.json').pipe(
-        catchError(() => this.loadHatFallback$()),
-        tap(index => { if (!this.fullIndexLoaded) this.indexSignal.set(index); }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
+      this.studyLoad$ = this.http
+        .get<EffectScriptIndex>('/assets/data/effect-scripts/study.json')
+        .pipe(
+          catchError(() => this.loadHatFallback$()),
+          tap((index) => {
+            if (!this.fullIndexLoaded) this.indexSignal.set(index);
+          }),
+          shareReplay({ bufferSize: 1, refCount: false }),
+        );
     }
     return this.studyLoad$;
   }

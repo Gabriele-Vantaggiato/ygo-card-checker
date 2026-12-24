@@ -1,6 +1,12 @@
 import { CollectionDraft, CollectionItem } from '../models/collection.model';
 import { YgoCard } from '../models/ygo-card.model';
-import { applyItemPatch, collectionKey, collectionTotals, extractCardmarketEur, mergeDraft } from './collection.utils';
+import {
+  applyItemPatch,
+  collectionKey,
+  collectionTotals,
+  extractCardmarketEur,
+  mergeDraft,
+} from './collection.utils';
 
 const draft = (over: Partial<CollectionDraft> = {}): CollectionDraft => ({
   passcode: 1,
@@ -74,15 +80,30 @@ describe('collection utils', () => {
   });
 
   it('extractCardmarketEur parses the price and treats 0 / missing as null', () => {
-    const card = (price?: string) => ({ card_prices: price === undefined ? [] : [{ cardmarket_price: price }] }) as unknown as YgoCard;
+    const card = (price?: string) =>
+      ({
+        card_prices: price === undefined ? [] : [{ cardmarket_price: price }],
+      }) as unknown as YgoCard;
     expect(extractCardmarketEur(card('1.25'))).toBe(1.25);
     expect(extractCardmarketEur(card('0.00'))).toBeNull();
     expect(extractCardmarketEur(card())).toBeNull();
   });
 
   it('collectionTotals sums quantity, unique cards and priced value', () => {
-    const items = [item('a', { passcode: 1, quantity: 2 }), item('b', { passcode: 1, setCode: 'X-EN001', quantity: 1 }), item('c', { passcode: 2, quantity: 4 })];
-    const prices = new Map<number, number | null>([[1, 2.5], [2, null]]);
-    expect(collectionTotals(items, prices)).toEqual({ totalCards: 7, uniqueCards: 2, valueEur: 7.5, unpricedCards: 4 });
+    const items = [
+      item('a', { passcode: 1, quantity: 2 }),
+      item('b', { passcode: 1, setCode: 'X-EN001', quantity: 1 }),
+      item('c', { passcode: 2, quantity: 4 }),
+    ];
+    const prices = new Map<number, number | null>([
+      [1, 2.5],
+      [2, null],
+    ]);
+    expect(collectionTotals(items, prices)).toEqual({
+      totalCards: 7,
+      uniqueCards: 2,
+      valueEur: 7.5,
+      unpricedCards: 4,
+    });
   });
 });

@@ -16,7 +16,10 @@ import { LegalityResult, YgoCard } from '../../../models/ygo-card.model';
 import { SearchHistoryEntry } from '../../../models/search-history.model';
 import { YgoFormat } from '../../../models/ygo-format.model';
 import { CardRelatedResult } from '../../../models/card-knowledge.model';
-import { AdvancedCardSearchFilters, hasActiveAdvancedFilters } from '../../../models/card-search-filters.model';
+import {
+  AdvancedCardSearchFilters,
+  hasActiveAdvancedFilters,
+} from '../../../models/card-search-filters.model';
 import { I18nService } from '../../../services/i18n.service';
 import { CardKnowledgeService } from '../../../services/card-knowledge.service';
 import { CardLegalityFacade } from '../../../services/card-legality.facade';
@@ -117,9 +120,7 @@ export class CheckerStore {
   readonly relatedSuggestions = computed(() => this.relatedState().result.suggestions);
   readonly relatedGroups = computed(() => this.relatedState().result.groups);
 
-  readonly error = computed(
-    () => this.legalityState().error ?? this.searchState().error,
-  );
+  readonly error = computed(() => this.legalityState().error ?? this.searchState().error);
 
   readonly searchHistory = signal<SearchHistoryEntry[]>(this.loadSearchHistory());
 
@@ -211,9 +212,12 @@ export class CheckerStore {
           });
         }),
         switchMap((mode) => {
-          const delay$: Observable<unknown> = mode === 'live' ? timer(LIVE_TYPE_DEBOUNCE_MS) : of(null);
+          const delay$: Observable<unknown> =
+            mode === 'live' ? timer(LIVE_TYPE_DEBOUNCE_MS) : of(null);
           return delay$.pipe(
-            switchMap(() => this.searchSuggestions$(this.searchQuery().trim(), this.advancedFilters(), mode)),
+            switchMap(() =>
+              this.searchSuggestions$(this.searchQuery().trim(), this.advancedFilters(), mode),
+            ),
             defaultIfEmpty([] as YgoCard[]),
             map((suggestions) => ({ suggestions, error: null as string | null })),
           );
@@ -267,14 +271,22 @@ export class CheckerStore {
       .pipe(
         distinctUntilChanged((a, b) => a?.id === b?.id),
         filter((format) => !!format),
-        filter(() => this.searchQuery().trim().length === 0 && !hasActiveAdvancedFilters(this.advancedFilters())),
+        filter(
+          () =>
+            this.searchQuery().trim().length === 0 &&
+            !hasActiveAdvancedFilters(this.advancedFilters()),
+        ),
         tap(() => this.trigger$.next('submit')),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
   }
 
-  private searchSuggestions$(query: string, filters: AdvancedCardSearchFilters, mode: SearchTrigger) {
+  private searchSuggestions$(
+    query: string,
+    filters: AdvancedCardSearchFilters,
+    mode: SearchTrigger,
+  ) {
     if (!query && !hasActiveAdvancedFilters(filters)) {
       const formatId = this.selectedFormat()?.id;
       if (!formatId) {
@@ -378,9 +390,9 @@ export class CheckerStore {
         }),
         filter(([card, format]) => !!card && !!format),
         switchMap(([card, format]) =>
-          this.cardLegality.evaluate$(card!, format!).pipe(
-            map((result) => ({ card: card!, format: format!, result })),
-          ),
+          this.cardLegality
+            .evaluate$(card!, format!)
+            .pipe(map((result) => ({ card: card!, format: format!, result }))),
         ),
         tap({
           next: ({ card, format, result }) => {
@@ -412,14 +424,13 @@ export class CheckerStore {
           this.relatedState.set({ result: EMPTY_RELATED, loading: true });
         }),
         switchMap(([card, format]) =>
-          this.knowledgeService.findRelated$(card!, format!).pipe(
-            map((result) => ({ result, loading: false })),
-          ),
+          this.knowledgeService
+            .findRelated$(card!, format!)
+            .pipe(map((result) => ({ result, loading: false }))),
         ),
         tap({
           next: (state) => this.relatedState.set(state),
-          error: () =>
-            this.relatedState.set({ result: EMPTY_RELATED, loading: false }),
+          error: () => this.relatedState.set({ result: EMPTY_RELATED, loading: false }),
         }),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -466,10 +477,10 @@ export class CheckerStore {
 
   private upsertHistoryEntry(card: YgoCard, format: YgoFormat, result: LegalityResult): void {
     const entry = this.toHistoryEntry(card, format.id, result);
-    const next = [
-      entry,
-      ...this.searchHistory().filter((item) => item.id !== entry.id),
-    ].slice(0, MAX_HISTORY);
+    const next = [entry, ...this.searchHistory().filter((item) => item.id !== entry.id)].slice(
+      0,
+      MAX_HISTORY,
+    );
     this.searchHistory.set(next);
     this.persistSearchHistory(next);
   }
@@ -487,9 +498,9 @@ export class CheckerStore {
           return of({ ...entry, formatId: format.id, verdict: null, banlistStatus: null });
         }
 
-        return this.cardLegality.evaluate$(card, format).pipe(
-          map((result) => this.toHistoryEntry(card, format.id, result)),
-        );
+        return this.cardLegality
+          .evaluate$(card, format)
+          .pipe(map((result) => this.toHistoryEntry(card, format.id, result)));
       }),
     );
   }

@@ -9,8 +9,7 @@ export interface YdkeSections {
 
 const EXTRA_DECK_TYPE = /Fusion|Synchro|Synchron|Xyz|XYZ|Link/i;
 const YDKE_PREFIX = 'ydke://';
-const YDKE_EXTRACT_RE =
-  /ydke:\/\/[A-Za-z0-9+/=_-]*?![A-Za-z0-9+/=_-]*?![A-Za-z0-9+/=_-]*?!/gi;
+const YDKE_EXTRACT_RE = /ydke:\/\/[A-Za-z0-9+/=_-]*?![A-Za-z0-9+/=_-]*?![A-Za-z0-9+/=_-]*?!/gi;
 
 export function isExtraDeckType(type: string): boolean {
   return EXTRA_DECK_TYPE.test(type);
@@ -114,7 +113,10 @@ function sanitizeYdkeClipboard(input: string): string {
     }
   }
 
-  return text.replace(/\s+/g, '').replace(/^[\s"'[<(]+/, '').replace(/[\s"'\]>).,;]+$/, '');
+  return text
+    .replace(/\s+/g, '')
+    .replace(/^[\s"'[<(]+/, '')
+    .replace(/[\s"'\]>).,;]+$/, '');
 }
 
 export function normalizeYdkeInput(input: string): string {

@@ -41,7 +41,8 @@ function synchroReachable(level: number, pool: MonsterPool): boolean {
       const second = remaining - first;
       if (second <= 0) continue;
       const need = first === second ? 2 : 1;
-      if (copiesAt(pool.nonTuners, first) >= need && copiesAt(pool.nonTuners, second) >= 1) return true;
+      if (copiesAt(pool.nonTuners, first) >= need && copiesAt(pool.nonTuners, second) >= 1)
+        return true;
     }
   }
   return false;

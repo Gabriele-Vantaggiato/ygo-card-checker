@@ -80,7 +80,10 @@ export default async function handler(req: Request): Promise<Response> {
     body.deckCardIds.length === 0 ||
     !body.deckCardIds.every((id) => typeof id === 'number' && Number.isFinite(id))
   ) {
-    return jsonError(400, 'Missing or invalid "deckCardIds" field: expected a non-empty array of numbers');
+    return jsonError(
+      400,
+      'Missing or invalid "deckCardIds" field: expected a non-empty array of numbers',
+    );
   }
 
   const deckCardIds = body.deckCardIds as number[];
@@ -100,14 +103,23 @@ export default async function handler(req: Request): Promise<Response> {
   const deckQuantities = new Map<number, number>();
   for (const cardId of deckCardIds) {
     const quantity = quantitiesInput?.[String(cardId)];
-    deckQuantities.set(cardId, typeof quantity === 'number' && Number.isFinite(quantity) ? quantity : 1);
+    deckQuantities.set(
+      cardId,
+      typeof quantity === 'number' && Number.isFinite(quantity) ? quantity : 1,
+    );
   }
 
   let synergyRows: CardSynergyRow[];
   try {
     const [byCardA, byCardB] = await Promise.all([
-      supabase.from('card_synergies').select('card_a, card_b, deck_count').in('card_a', deckCardIds),
-      supabase.from('card_synergies').select('card_a, card_b, deck_count').in('card_b', deckCardIds),
+      supabase
+        .from('card_synergies')
+        .select('card_a, card_b, deck_count')
+        .in('card_a', deckCardIds),
+      supabase
+        .from('card_synergies')
+        .select('card_a, card_b, deck_count')
+        .in('card_b', deckCardIds),
     ]);
 
     if (byCardA.error) {
@@ -198,7 +210,13 @@ export default async function handler(req: Request): Promise<Response> {
     }
   }
 
-  const recommendations = getSuggestions(deckQuantities, synergyIndex, semanticProfiles, roster, {});
+  const recommendations = getSuggestions(
+    deckQuantities,
+    synergyIndex,
+    semanticProfiles,
+    roster,
+    {},
+  );
 
   return new Response(JSON.stringify(recommendations), {
     status: 200,

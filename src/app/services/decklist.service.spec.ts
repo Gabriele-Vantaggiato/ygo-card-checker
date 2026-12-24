@@ -63,9 +63,7 @@ describe('DecklistService.moveOneCopyToSection', () => {
     ]);
 
     const next = service.moveOneCopyToSection(deck, 3, 'extra', 'side');
-    expect(next.cards).toEqual([
-      jasmine.objectContaining({ id: 3, quantity: 1, section: 'side' }),
-    ]);
+    expect(next.cards).toEqual([jasmine.objectContaining({ id: 3, quantity: 1, section: 'side' })]);
   });
 });
 
@@ -78,12 +76,27 @@ describe('DecklistService.addCardToDecklist', () => {
 
   it('adds a card to side as its own entry when the same card already sits in main', () => {
     const deck = deckWith([
-      { id: 1, name: 'Ash', type: 'Effect Monster', imageUrlSmall: null, quantity: 2, section: 'main' },
+      {
+        id: 1,
+        name: 'Ash',
+        type: 'Effect Monster',
+        imageUrlSmall: null,
+        quantity: 2,
+        section: 'main',
+      },
     ]);
 
     const next = service.addCardToDecklist(
       deck,
-      { id: 1, name: 'Ash', type: 'Effect Monster', imageUrlSmall: null, section: 'side', banlistStatus: null, legalityVerdict: null },
+      {
+        id: 1,
+        name: 'Ash',
+        type: 'Effect Monster',
+        imageUrlSmall: null,
+        section: 'side',
+        banlistStatus: null,
+        legalityVerdict: null,
+      },
       1,
     );
 
@@ -95,12 +108,27 @@ describe('DecklistService.addCardToDecklist', () => {
 
   it('still enforces the banlist copy cap across sections combined', () => {
     const deck = deckWith([
-      { id: 1, name: 'Ash', type: 'Effect Monster', imageUrlSmall: null, quantity: 3, section: 'main' },
+      {
+        id: 1,
+        name: 'Ash',
+        type: 'Effect Monster',
+        imageUrlSmall: null,
+        quantity: 3,
+        section: 'main',
+      },
     ]);
 
     const next = service.addCardToDecklist(
       deck,
-      { id: 1, name: 'Ash', type: 'Effect Monster', imageUrlSmall: null, section: 'side', banlistStatus: null, legalityVerdict: null },
+      {
+        id: 1,
+        name: 'Ash',
+        type: 'Effect Monster',
+        imageUrlSmall: null,
+        section: 'side',
+        banlistStatus: null,
+        legalityVerdict: null,
+      },
       1,
     );
 
@@ -109,8 +137,22 @@ describe('DecklistService.addCardToDecklist', () => {
 
   it('appends a new main card after existing main cards without reshuffling side', () => {
     const deck = deckWith([
-      { id: 1, name: 'Ash', type: 'Effect Monster', imageUrlSmall: null, quantity: 1, section: 'main' },
-      { id: 2, name: 'Veiler', type: 'Effect Monster', imageUrlSmall: null, quantity: 1, section: 'side' },
+      {
+        id: 1,
+        name: 'Ash',
+        type: 'Effect Monster',
+        imageUrlSmall: null,
+        quantity: 1,
+        section: 'main',
+      },
+      {
+        id: 2,
+        name: 'Veiler',
+        type: 'Effect Monster',
+        imageUrlSmall: null,
+        quantity: 1,
+        section: 'side',
+      },
     ]);
 
     const next = service.addCardToDecklist(
@@ -142,8 +184,22 @@ describe('DecklistService.replaceCards', () => {
       cards: [] as Decklist['cards'],
     };
     const ordered: Decklist['cards'] = [
-      { id: 2, name: 'Beta', type: 'Spell Card', imageUrlSmall: null, quantity: 1, section: 'main' },
-      { id: 1, name: 'Alpha', type: 'Effect Monster', imageUrlSmall: null, quantity: 2, section: 'main' },
+      {
+        id: 2,
+        name: 'Beta',
+        type: 'Spell Card',
+        imageUrlSmall: null,
+        quantity: 1,
+        section: 'main',
+      },
+      {
+        id: 1,
+        name: 'Alpha',
+        type: 'Effect Monster',
+        imageUrlSmall: null,
+        quantity: 2,
+        section: 'main',
+      },
     ];
 
     const next = service.replaceCards(deck, ordered);

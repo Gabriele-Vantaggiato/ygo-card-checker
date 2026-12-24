@@ -2,7 +2,10 @@
 export const OFFER_CANDIDATES_AFTER_MS = 2500;
 
 /** True once the recognizer has looked at sharp frames for long enough without a confident vote. */
-export function shouldOfferCandidates(sharpMsWithoutConfidence: number, thresholdMs: number = OFFER_CANDIDATES_AFTER_MS): boolean {
+export function shouldOfferCandidates(
+  sharpMsWithoutConfidence: number,
+  thresholdMs: number = OFFER_CANDIDATES_AFTER_MS,
+): boolean {
   return sharpMsWithoutConfidence >= thresholdMs;
 }
 

@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { ReplayHistoryEntry } from '../models/replay.model';
-import { ReplayLineMemoryService, isReplayHistoryEntry, opponentCardCodes } from './replay-line-memory.service';
+import {
+  ReplayLineMemoryService,
+  isReplayHistoryEntry,
+  opponentCardCodes,
+} from './replay-line-memory.service';
 
 const HISTORY_KEY = 'ygo-replay-history-v1';
 
@@ -22,7 +26,10 @@ const entry = (n: number, opponentCards?: number[]): ReplayHistoryEntry => ({
 describe('opponent cards history', () => {
   describe('opponentCardCodes', () => {
     it('merges main, extra and side without duplicates and drops invalid codes', () => {
-      const decks = { focus: { main: [], extra: [], side: [] }, opponent: { main: [1, 1, 2, -5, 0], extra: [3], side: [2, 4.5] } };
+      const decks = {
+        focus: { main: [], extra: [], side: [] },
+        opponent: { main: [1, 1, 2, -5, 0], extra: [3], side: [2, 4.5] },
+      };
       expect(opponentCardCodes(decks)).toEqual([1, 2, 3]);
     });
 
@@ -38,7 +45,10 @@ describe('opponent cards history', () => {
     });
 
     it('counts each card once per game, most frequent first', () => {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify([entry(1, [10, 11]), entry(2, [10, 12]), entry(3, [10]), entry(4)]));
+      localStorage.setItem(
+        HISTORY_KEY,
+        JSON.stringify([entry(1, [10, 11]), entry(2, [10, 12]), entry(3, [10]), entry(4)]),
+      );
       const service = TestBed.inject(ReplayLineMemoryService);
       expect(service.opponentCardStats()).toEqual([
         { cardId: 10, games: 3 },

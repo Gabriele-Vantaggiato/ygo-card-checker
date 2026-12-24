@@ -30,21 +30,23 @@ interface PasscodeCatalogFile {
 export class PasscodeCatalogService {
   private readonly http = inject(HttpClient);
   private map: Map<number, PasscodeCatalogEntry> | null = null;
-  private readonly load$ = this.http.get<PasscodeCatalogFile>('/assets/data/passcode-catalog.json').pipe(
-    map((file) => {
-      const m = new Map<number, PasscodeCatalogEntry>();
-      for (const row of file.cards ?? []) {
-        m.set(row.i, row);
-      }
-      this.map = m;
-      return m;
-    }),
-    catchError(() => {
-      this.map = new Map();
-      return of(this.map);
-    }),
-    shareReplay({ bufferSize: 1, refCount: false }),
-  );
+  private readonly load$ = this.http
+    .get<PasscodeCatalogFile>('/assets/data/passcode-catalog.json')
+    .pipe(
+      map((file) => {
+        const m = new Map<number, PasscodeCatalogEntry>();
+        for (const row of file.cards ?? []) {
+          m.set(row.i, row);
+        }
+        this.map = m;
+        return m;
+      }),
+      catchError(() => {
+        this.map = new Map();
+        return of(this.map);
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
 
   /** Warm the catalog (call when opening /overlay). */
   ensureLoaded$(): Observable<Map<number, PasscodeCatalogEntry>> {

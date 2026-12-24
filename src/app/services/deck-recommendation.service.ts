@@ -2,7 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, combineLatest, of } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
-import { GetSuggestionsOptions, RecommendedCard, SynergyIndex } from '../models/deck-recommendation.model';
+import {
+  GetSuggestionsOptions,
+  RecommendedCard,
+  SynergyIndex,
+} from '../models/deck-recommendation.model';
 import { CardKnowledgeIndexService } from './card-knowledge-index.service';
 import { SemanticIndexService } from './semantic-index.service';
 import { getSuggestions } from '../utils/deck-recommendation.utils';

@@ -136,7 +136,9 @@ export function mdproIdentityKey(parsed: MdproOcrParseResult): string {
 }
 
 export function normalizeCardName(name: string): string {
-  return cleanCardName(name).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  return cleanCardName(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
 }
 
 /** True when OCR still refers to the already-resolved card (skip API). */

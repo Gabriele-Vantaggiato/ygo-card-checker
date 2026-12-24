@@ -45,23 +45,37 @@ describe('laplacianVariance', () => {
   const H = 32;
 
   it('is 0 for a flat image', () => {
-    expect(laplacianVariance(make(W, H, () => 120), W, H)).toBe(0);
+    expect(
+      laplacianVariance(
+        make(W, H, () => 120),
+        W,
+        H,
+      ),
+    ).toBe(0);
   });
 
   it('is higher for a checkerboard than for its blurred copy', () => {
     const sharp = make(W, H, (x, y) => ((x + y) % 2 ? 255 : 0));
-    expect(laplacianVariance(sharp, W, H)).toBeGreaterThan(laplacianVariance(boxBlur(sharp, W, H), W, H));
+    expect(laplacianVariance(sharp, W, H)).toBeGreaterThan(
+      laplacianVariance(boxBlur(sharp, W, H), W, H),
+    );
   });
 
   it('is higher for a sharp edge than for its 3x3 box blur', () => {
-    const edge = make(W, H, x => (x < W / 2 ? 20 : 230));
+    const edge = make(W, H, (x) => (x < W / 2 ? 20 : 230));
     const v = laplacianVariance(edge, W, H);
     expect(v).toBeGreaterThan(0);
     expect(v).toBeGreaterThan(laplacianVariance(boxBlur(edge, W, H), W, H));
   });
 
   it('returns 0 for images too small for the kernel', () => {
-    expect(laplacianVariance(make(2, 2, () => 5), 2, 2)).toBe(0);
+    expect(
+      laplacianVariance(
+        make(2, 2, () => 5),
+        2,
+        2,
+      ),
+    ).toBe(0);
   });
 });
 

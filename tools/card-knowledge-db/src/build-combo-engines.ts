@@ -10,7 +10,10 @@ import {
 
 async function main(): Promise<void> {
   const db = openDatabase();
-  const cards = db.prepare('SELECT id, name FROM cards').all() as Array<{ id: number; name: string }>;
+  const cards = db.prepare('SELECT id, name FROM cards').all() as Array<{
+    id: number;
+    name: string;
+  }>;
   const idByName = new Map(cards.map((card) => [card.name.toLowerCase(), card.id]));
 
   console.log(`Building ${ENGINE_SEEDS.length} combo engines...`);

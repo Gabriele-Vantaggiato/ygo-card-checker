@@ -20,7 +20,9 @@ export type VerdictBadgeMode = 'verdict' | 'quantity' | 'verdict-short';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span
-      class="badge duel-verdict-badge badge-{{ size() }} {{ fullWidth() ? 'w-full justify-center' : '' }}"
+      class="badge duel-verdict-badge badge-{{ size() }} {{
+        fullWidth() ? 'w-full justify-center' : ''
+      }}"
       [ngClass]="
         mode() === 'quantity'
           ? banlistStatus()
@@ -33,7 +35,9 @@ export type VerdictBadgeMode = 'verdict' | 'quantity' | 'verdict-short';
     >
       @switch (mode()) {
         @case ('quantity') {
-          {{ (banlistStatus() ? quantityLabelKey(banlistStatus()!) : 'result.notLegal') | translate }}
+          {{
+            (banlistStatus() ? quantityLabelKey(banlistStatus()!) : 'result.notLegal') | translate
+          }}
         }
         @case ('verdict-short') {
           {{ (verdict() ? verdictShortKey(verdict()!) : 'result.notLegal') | translate }}
