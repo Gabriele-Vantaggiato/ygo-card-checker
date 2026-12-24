@@ -16,6 +16,7 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { VerdictBadgeComponent } from '../../shared/ui/verdict-badge/verdict-badge.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.component';
+import { NativeCardMetadataComponent } from '../../shared/ui/native-card-metadata/native-card-metadata.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +29,7 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
     VerdictBadgeComponent,
     EmptyStateComponent,
     DuelPanelComponent,
+    NativeCardMetadataComponent,
   ],
   template: `
     @if (!card()) {
@@ -112,6 +114,7 @@ import { DuelPanelComponent } from '../../shared/ui/duel-panel/duel-panel.compon
                 </section>
               }
 
+              <app-native-card-metadata [cardId]="card()!.id" [archetype]="card()!.archetype" />
               <details class="rounded-lg border border-base-300/80 bg-base-200/20 group">
                 <summary
                   class="cursor-pointer px-4 py-3 text-sm font-semibold text-base-content/80 list-none flex items-center justify-between"

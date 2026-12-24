@@ -1,5 +1,10 @@
 // Format policy registry. A profile augments the upstream legal-choice CPU, never the rule engine.
 import { hatChoice, createHatMemory } from './hat-policy.mjs';
+import {
+  DECLARATIVE_PROFILES,
+  STRATEGY_BY_ID,
+  createDeclarativePolicy,
+} from './declarative-policy.mjs';
 
 export const CPU_PROFILES = Object.freeze([
   Object.freeze({
@@ -9,6 +14,16 @@ export const CPU_PROFILES = Object.freeze([
     status: 'baseline',
   }),
   Object.freeze({ id: 'hat-v1', label: 'HAT CPU v1', format: 'hat', status: 'experimental' }),
+  ...DECLARATIVE_PROFILES.map((p) =>
+    Object.freeze({
+      id: p.id,
+      label: p.label,
+      format: 'hat',
+      status: 'experimental',
+      strategySchema: p.version,
+      archetype: p.archetype,
+    }),
+  ),
 ]);
 export function validatedCpuProfile(id, label = 'cpuProfile') {
   const value = id ?? 'rogue-goat';
@@ -18,7 +33,8 @@ export function validatedCpuProfile(id, label = 'cpuProfile') {
 }
 export function createPolicy(id) {
   // Additional formats can be registered independently after their own pool, rules and benchmarks.
-  validatedCpuProfile(id);
+  id = validatedCpuProfile(id);
+  if (Object.hasOwn(STRATEGY_BY_ID, id)) return createDeclarativePolicy(STRATEGY_BY_ID[id]);
   return id === 'hat-v1'
     ? { choose: hatChoice, memory: createHatMemory() }
     : { choose: () => null, memory: null };

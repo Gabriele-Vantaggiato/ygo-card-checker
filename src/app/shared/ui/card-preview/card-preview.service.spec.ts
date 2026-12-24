@@ -1,6 +1,7 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, of } from 'rxjs';
+import { NativeMetadataService } from '../../../services/native-metadata.service';
 import { CardPreviewService } from './card-preview.service';
 import { I18nService } from '../../../services/i18n.service';
 import { YgoApiService } from '../../../services/ygo-api.service';
@@ -17,6 +18,7 @@ describe('CardPreviewService', () => {
       providers: [
         { provide: I18nService, useValue: { lang: signal('it'), translate: (key: string) => key } },
         { provide: YgoApiService, useValue: api },
+        { provide: NativeMetadataService, useValue: { load$: () => of(null) } },
       ],
     });
     preview = TestBed.inject(CardPreviewService);

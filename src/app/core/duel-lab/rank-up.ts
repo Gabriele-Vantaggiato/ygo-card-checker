@@ -2,6 +2,7 @@ import type { LabDeck, LabCard } from './deck.models';
 import { bag, EMPTY_DECK, editDeck, deckErrors } from './deck-rules';
 import { sampleOpening } from './opening-sampler';
 import { summonRequirement, requirementLabel } from './summon-requirements';
+import { nativeGoalAccess } from './native-planner';
 // Rank-Up compatibility follows the installed YGORD/EDOPro script filters;
 // only the original rule predicates are represented here, not card scripts.
 export type RankRoute = {
@@ -458,5 +459,8 @@ export function modeledGoalAccess(
         hits++;
     return hits / trials;
   }
-  return rank4AstralAccess(d, goal, catalog, seed, trials, n, draw);
+  return (
+    nativeGoalAccess(d, goal, catalog, seed, trials, n, draw) ??
+    rank4AstralAccess(d, goal, catalog, seed, trials, n, draw)
+  );
 }

@@ -1,3 +1,4 @@
+import { type BatchCpuProfile, BATCH_CPU_PROFILES } from '../../core/duel-lab/cpu-profile';
 import { CpuReplayService } from '../../core/duel-lab/cpu-replay.service';
 import type { CpuReplaySeries } from '../../core/duel-lab/cpu-replay.models';
 import {
@@ -73,7 +74,8 @@ export class IntentWorkspacePage {
   private readonly transferredSections = signal<LabDeck | null>(null);
   protected readonly protocolBusy = signal(false);
   protected readonly protocolError = signal('');
-  protected readonly cpuChoice = signal<'hat-v1' | 'rogue-goat'>('rogue-goat');
+  protected readonly cpuChoice = signal<BatchCpuProfile>('rogue-goat');
+  protected readonly cpuOptions = BATCH_CPU_PROFILES;
   protected readonly goalPolicy = signal(false);
   protected readonly opponentChoice = signal('');
   protected readonly duelCount = signal(4);

@@ -3,6 +3,7 @@ import {
   Component,
   HostListener,
   computed,
+  inject,
   input,
   output,
 } from '@angular/core';
@@ -18,6 +19,8 @@ import {
   SEARCH_CATEGORY_TAGS,
 } from '../../../models/card-search-options';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { I18nService } from '../../../services/i18n.service';
+import { nativeFilterOptions } from '../../../models/native-metadata.model';
 
 type StringFilterKey = 'type' | 'race' | 'attribute' | 'archetype' | 'categoryTag';
 type NumericFilterKey = 'levelMin' | 'levelMax' | 'atkMin' | 'atkMax' | 'defMin' | 'defMax';
@@ -54,6 +57,8 @@ export class CardSearchFiltersPanelComponent {
   readonly searchRaces = SEARCH_RACES;
   readonly searchAttributes = SEARCH_ATTRIBUTES;
   readonly searchCategoryTags = SEARCH_CATEGORY_TAGS;
+  private readonly nativeI18n = inject(I18nService);
+  readonly nativeOptions = computed(() => nativeFilterOptions(this.nativeI18n.lang() === 'en'));
 
   readonly activeCount = computed(
     () => Object.keys(normalizeAdvancedSearchFilters(this.filters())).length,

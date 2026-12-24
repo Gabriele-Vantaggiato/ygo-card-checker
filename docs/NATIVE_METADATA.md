@@ -1,0 +1,18 @@
+# Native metadata enrichment
+
+The site has a compact additive numeric index (`native-metadata.json`), independent of banlists, existing semantic tags, and actual local engine validation. Built from the installed MDPro4 English / Italian `cards.cdb` and exact numeric-ID/name verified records in YGORD 0.2.67 and All-in-One 3.0.19. No card descriptions, effect-label strings, raw databases, raw Lua, game/mod code, assets or paths from the machine are bundled in the new index. The index includes facts (type/race/attribute, level/rank/link, printed ATK and DEF, Pendulum scales, Link markers, alias, setcodes, origin mask, MDPro editor category bitfield), source provenance and conflicts, localized effect-label slot-presence masks and literal Lua registrations. Registered properties, codes, events, limits and flags are evidence only, not a legality or self-targeting interpretation. The existing card catalog remains the fallback for unknown data. Engine current card metadata can differ from historical HAT rulings/errata.
+
+## Coverage and limitations
+
+- 14,327 / 14,641 catalog cards have numeric local metadata (97.86%); 6,087 / 6,091 HAT cards (99.93%). The 4 HAT card IDs lacking verified local metadata are 81480461 Barrel Dragon, 111000561 Get Your Game On!, 501000000 Ulevo and 501000001 Meteo the Matchless. These retain existing site metadata; no invented engine properties are added. ID/name normalization covers typography/diacritics and two explicit spelling variants; matches do not infer alternate print IDs.
+- 13,485 / 14,641 cards (5,598 HAT) have indexed literal script registrations. A card without separate script evidence is unknown, not an engine error; normal monsters and alternate prints may not require a separate script. 616 cards have differing source facts: preferred MDPro numeric records and source mismatch indication are shown, not silent merging.
+- MDPro effect labels exist for 7,541 cards (3,534 HAT) in each EN and IT index; base YGORD contributes 655 card records with labels (619 HAT), All-in-One 5,230 (2,694 HAT). Source counts overlap. A 16-slot index preserves original indices; blank slots remain blank. Local detail fetch reads one card on request, preserves a single source/language per response, and explicitly indicates fallback. It does not backfill individual slots from different languages or engines. These labels are UI action descriptions, not full card effects.
+- MDPro editor category labels are verified against `strings.conf` system IDs 1100–1131 (not the unrelated Lua `CATEGORY_*` bitfield); native filters can select all 32 category bits and 25 type/subtype flags. Filters load the generated index only when selected. Existing semantic category filters remain independent. Metadata is available in Search detail, Adaptive modal and compact global hover without the local bridge; full effect label text requires it.
+
+## Rebuild and verification
+
+`node --import tsx tools/card-index/build-native-metadata.mjs`
+
+`node --import tsx tools/card-index/native-metadata.test.mjs` (add `--real` for installed database checks).
+
+Optional local environment overrides: `YGOCC_MDPRO_LOCALES` (locale root with `en-US` / `it-IT`), `YGOCC_ROGUE_INSTALL` (YGORD Data folder with `last-version.txt`), `YGOCC_ROGUE_MOD_ZIP` (known local All-in-One archive). No path is accepted from browser input. Local GET `/card-metadata?id=<catalog ID>&lang=it|en` uses existing loopback host/origin restrictions and rate caps. It reads a closed/read-only SQLite snapshot or one exact bounded ZIP member without extraction or script execution. No external service, AI, telemetry or label text storage.

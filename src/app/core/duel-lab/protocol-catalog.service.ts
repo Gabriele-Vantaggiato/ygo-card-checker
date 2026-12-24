@@ -1,3 +1,4 @@
+import { type BatchCpuProfile, supportedBatchProfiles } from './cpu-profile';
 import { replaySeriesFromReport } from './cpu-replay.models';
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -66,7 +67,7 @@ export class ProtocolCatalogService {
     games: number,
     seed: number,
     signal: AbortSignal,
-    cpuProfile: 'hat-v1' | 'rogue-goat' = 'rogue-goat',
+    cpuProfile: BatchCpuProfile = 'rogue-goat',
     goalPolicy = false,
   ): Promise<ProtocolMatch> {
     if (!Number.isInteger(games) || games < 2 || games > 10 || games % 2 !== 0)
@@ -83,15 +84,8 @@ export class ProtocolCatalogService {
     const health = await check.json();
     if (!health.ok) throw Error('Motore locale non pronto.');
     // Require explicit profile support. Never silently label the upstream GOAT CPU as HAT.
-    if (
-      cpuProfile === 'hat-v1' &&
-      (!Array.isArray(health.cpuProfiles) ||
-        !health.cpuProfiles.some(
-          (p: unknown) =>
-            p === cpuProfile || (p && typeof p === 'object' && 'id' in p && p.id === cpuProfile),
-        ))
-    )
-      throw Error('Il bridge locale non supporta ancora il profilo HAT v1.');
+    if (!supportedBatchProfiles(health.cpuProfiles).some((p) => p.id === cpuProfile))
+      throw Error('Il bridge locale non supporta il profilo CPU selezionato.');
     const response = await fetch(LOOPBACK + '/simulate', {
       method: 'POST',
       credentials: 'omit',

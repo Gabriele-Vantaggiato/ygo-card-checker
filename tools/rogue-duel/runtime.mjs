@@ -3,7 +3,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { registerHooks } from 'node:module';
 import { read, asset, checkEngine, gameInfo } from './common.mjs';
-export async function loadRuntime(dir, job) {
+import { applyEngineCompat } from './engine-compat.mjs';
+import { effectLabelSource, readEffectLabels, enrichFallbackCards } from './effect-labels.mjs';
+export async function loadRuntime(dir, job, options = {}) {
   const spec = checkEngine(dir);
   if (job.training && spec.version !== '0.2.67')
     throw Error('Fixed opening training is only verified on Rogue Duelist 0.2.67');
@@ -41,10 +43,12 @@ export async function loadRuntime(dir, job) {
     for (const [id, s] of Object.entries(b.s || {})) scripts[id] ??= s;
   }
   const cards = new Map(base.cards.map((c) => [c.id, c]));
+  const fallbackIds = new Set();
   const { roster } = read(asset('card-knowledge/roster.json'));
   for (const c of read(asset('card-knowledge/search-index.json'))) {
     if (!cards.has(c.id) && data[c.id] && roster[c.id]?.tcgDate <= '2014-07-13') {
       cards.set(c.id, { ...c, defense: c.def, data: data[c.id], strings: [] });
+      fallbackIds.add(c.id);
     }
   }
   for (const id of [
@@ -55,5 +59,22 @@ export async function loadRuntime(dir, job) {
   ])
     if (!cards.has(id) || !data[id]) throw new Error('Missing local runtime data for ' + id);
 
-  return { MobileDuel, shuffleCPUDeck, api, data, scripts, cards };
+  // Interactive Arena does not opt into this experiment. Batch/replay callers do.
+  const source = options.effectLabels ? (options.labelSource ?? effectLabelSource()) : null;
+  const labelStats = source?.available
+    ? enrichFallbackCards(cards, fallbackIds, readEffectLabels(source), scripts)
+    : null;
+  const compat = options.compatSource
+    ? applyEngineCompat({ ...options.compatSource, scripts, data, job, version: spec.version })
+    : { scripts, stats: null };
+  return {
+    MobileDuel,
+    shuffleCPUDeck,
+    api,
+    data,
+    scripts: compat.scripts,
+    cards,
+    labelStats,
+    compatStats: compat.stats,
+  };
 }

@@ -1,3 +1,4 @@
+import { type BatchCpuProfile, supportedBatchProfiles } from '../../core/duel-lab/cpu-profile';
 import { pairedGoalDelta } from '../../core/duel-lab/duel-comparison';
 import { CpuReplayService } from '../../core/duel-lab/cpu-replay.service';
 import {
@@ -5,6 +6,11 @@ import {
   replaySeriesFromReport,
 } from '../../core/duel-lab/cpu-replay.models';
 import { summonRequirement, requirementLabel } from '../../core/duel-lab/summon-requirements';
+import {
+  nativeBlueprint,
+  nativeMarkers,
+  nativeRouteLabel,
+} from '../../core/duel-lab/native-planner';
 import { ProtocolCatalogService } from '../../core/duel-lab/protocol-catalog.service';
 import { duelBridgeUrl } from '../../core/duel-lab/bridge-endpoint';
 import {
@@ -33,6 +39,7 @@ import {
 } from '../../core/duel-lab/bujin-blueprint';
 import { FormsModule } from '@angular/forms';
 import { CardPreviewDirective } from '../../shared/ui/card-preview/card-preview.directive';
+import { NativeCardMetadataComponent } from '../../shared/ui/native-card-metadata/native-card-metadata.component';
 import { PreviewCard } from '../../shared/ui/card-preview/card-preview.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { YgoCard } from '../../models/ygo-card.model';
@@ -78,11 +85,13 @@ interface Health {
   trainingSupported?: boolean;
   cpuProfiles?: Array<string | { id: string; name?: string }>;
   engineVersion?: string;
+  effectLabels?: { available: boolean; source: string };
   profile?: unknown;
   limitations?: unknown;
 }
 interface DuelReport {
   cpuProfile?: string;
+  effectLabels?: { source: string; labeledCards?: number; labels?: number };
   training?: boolean;
   trainingOpening?: number[];
   goalId?: number | null;
@@ -117,7 +126,7 @@ type DeckRow = { id: number; cards: number; card?: LabCard; section: DeckSection
 @Component({
   selector: 'app-adaptive-lab',
   standalone: true,
-  imports: [FormsModule, CardPreviewDirective, TranslatePipe],
+  imports: [FormsModule, CardPreviewDirective, TranslatePipe, NativeCardMetadataComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './adaptive-lab.page.html',
   styleUrls: ['./adaptive-lab.page.css', './adaptive-lab.controls.css', './adaptive-lab.cards.css'],
@@ -159,13 +168,18 @@ export class AdaptiveLabPage {
   );
   readonly goalRequirement = computed(() => summonRequirement(this.goalCard()));
   materialLabel(card: LabCard): string {
-    return requirementLabel(summonRequirement(card), this.i18n.lang() !== 'it');
+    return (
+      nativeRouteLabel(card, this.catalog(), this.i18n.lang() !== 'it') ??
+      requirementLabel(summonRequirement(card), this.i18n.lang() !== 'it')
+    );
   }
   readonly goalRoutes = computed(() => rankUpRoutes(this.goalCard(), this.catalog()));
   readonly goalBlueprint = computed(() => {
     const goal = this.goalCard();
     return goal
-      ? (rank4Blueprint(goal, this.catalog()) ?? directRank4Blueprint(goal, this.catalog()))
+      ? (rank4Blueprint(goal, this.catalog()) ??
+          directRank4Blueprint(goal, this.catalog()) ??
+          nativeBlueprint(goal, this.catalog()))
       : null;
   });
   readonly anchor = signal<number | null>(null);
@@ -329,15 +343,12 @@ export class AdaptiveLabPage {
       deltaGoal: number | null;
     }>
   >([]);
-  readonly cpuProfile = signal<'rogue-goat' | 'hat-v1'>('rogue-goat');
-  readonly profileAvailable = computed(
-    () =>
-      !!this.health()?.cpuProfiles?.some((p) =>
-        typeof p === 'string' ? p === 'hat-v1' : p.id === 'hat-v1',
-      ),
-  );
-  readonly effectiveProfile = computed(() =>
-    this.profileAvailable() ? this.cpuProfile() : 'rogue-goat',
+  readonly cpuProfile = signal<BatchCpuProfile>('rogue-goat');
+  readonly cpuOptions = computed(() => supportedBatchProfiles(this.health()?.cpuProfiles));
+  readonly profileAvailable = computed(() => this.cpuOptions().length > 1);
+  readonly effectiveProfile = computed(() => this.cpuProfile());
+  readonly selectedProfileAvailable = computed(() =>
+    this.cpuOptions().some((p) => p.id === this.cpuProfile()),
   );
   readonly scenarioSeat = signal<0 | 1>(0);
   readonly scenarioHand = signal<number[]>([]);
@@ -484,6 +495,7 @@ export class AdaptiveLabPage {
   readonly eligibleToDuel = computed(
     () =>
       this.engineStatus() === 'ready' &&
+      this.selectedProfileAvailable() &&
       !this.baseErrors().length &&
       !this.errors().length &&
       !!this.selectedOpponent() &&
@@ -619,7 +631,10 @@ export class AdaptiveLabPage {
   startSeed(card: LabCard) {
     this.savedChoice.set('');
     this.refChoice.set('');
-    const plan = rank4Blueprint(card, this.catalog()) ?? directRank4Blueprint(card, this.catalog()),
+    const plan =
+        rank4Blueprint(card, this.catalog()) ??
+        directRank4Blueprint(card, this.catalog()) ??
+        nativeBlueprint(card, this.catalog()),
       bujin = bujinBlueprint(card, this.catalog());
     const d = plan?.deck ?? bujin ?? EMPTY_DECK();
     if (!plan && !bujin) d[card.isExtraDeck ? 'extra' : 'main'] = [card.id];
@@ -633,9 +648,12 @@ export class AdaptiveLabPage {
     this.workspaceTab.set('build');
     if (plan || bujin) {
       this.manualMarkers.set(
-        (bujin ? BUJIN_MARKERS : [65367484, 25259669, 18063928, 94656263, 423585, 45950291]).filter(
-          (id) => d.main.includes(id),
-        ),
+        (bujin
+          ? BUJIN_MARKERS
+          : nativeMarkers(d).length
+            ? nativeMarkers(d)
+            : [65367484, 25259669, 18063928, 94656263, 423585, 45950291]
+        ).filter((id) => d.main.includes(id)),
       );
       this.feedback.set(
         this.t(
@@ -818,6 +836,14 @@ export class AdaptiveLabPage {
           lua: this.t('Evidenza LUA da verificare', 'Lua evidence to verify'),
           rankup: this.t('Via Rank-Up compatibile', 'Compatible Rank-Up route'),
           direct: this.t('Citazione diretta', 'Direct mention'),
+          'named-support': this.t('Supporto nominale positivo', 'Positive named support'),
+          'engine-support': this.t('Supporto al motore', 'Engine support'),
+          'resource-fit': this.t('Risorse compatibili', 'Compatible resources'),
+          'discard-effect': this.t('Scarto per effetto', 'Discard by effect'),
+          'grave-setup': this.t('Setup cimitero', 'Graveyard setup'),
+          conditional: this.t('Sinergia condizionale', 'Conditional synergy'),
+          'dependency-missing': this.t('Requisito mancante', 'Missing dependency'),
+          'discard-cost': this.t('Scarto per costo', 'Discard as cost'),
           family: this.t('Archetipo / famiglia', 'Archetype / family'),
           cohort: this.t('Co-presenza in liste HAT', 'HAT list co-occurrence'),
           mechanic: this.t('Compatibilità effetto da verificare', 'Effect interaction to verify'),

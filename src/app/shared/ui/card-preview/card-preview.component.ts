@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { CardImage } from '../../../models/ygo-card.model';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { NativeCardMetadataComponent } from '../native-card-metadata/native-card-metadata.component';
 
 export interface PreviewCard {
   id: number;
@@ -11,6 +12,7 @@ export interface PreviewCard {
   imageUrlSmall?: string | null;
   card_images?: CardImage[];
   attribute?: string;
+  archetype?: string | null;
   level?: number;
   atk?: number;
   def?: number;
@@ -19,7 +21,7 @@ export interface PreviewCard {
 @Component({
   selector: 'app-card-preview',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, NativeCardMetadataComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'card-hover-preview', role: 'tooltip' },
   template: `
@@ -56,6 +58,11 @@ export interface PreviewCard {
         </div>
       </div>
     </div>
+    <app-native-card-metadata
+      [cardId]="card().id"
+      [archetype]="card().archetype"
+      [compact]="true"
+    />
     <div class="card-hover-effect">
       <h4>{{ 'result.effect' | translate }}</h4>
       @if (loading()) {

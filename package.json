@@ -57,13 +57,17 @@
     "format": "prettier --write \"src/**/*.{ts,html,css}\" \"tools/**/*.{ts,js,mjs,cjs,html,css}\" \"api/**/*.{ts,js,mjs,cjs}\" \"scripts/**/*.{ts,js,mjs,cjs}\" \"*.{js,mjs,cjs,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,css}\" \"tools/**/*.{ts,js,mjs,cjs,html,css}\" \"api/**/*.{ts,js,mjs,cjs}\" \"scripts/**/*.{ts,js,mjs,cjs}\" \"*.{js,mjs,cjs,json}\"",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "quality": "npm run format:check && npm run typecheck && npm run lab:test && npm run intent:test && npm run test:protocollo",
+    "quality": "npm run format:check && npm run typecheck && npm run lab:test && npm run intent:test && npm run test:protocollo && npm run test:native-metadata",
     "test:protocollo": "node --import tsx --test tools/protocollo/*.test.mjs",
     "test:protocollo:real": "node tools/rogue-duel/arena-test.mjs && node tools/rogue-duel/arena-combo-test.mjs",
     "protocollo:serve": "node tools/rogue-duel/cli.mjs serve",
     "test:browser": "node tools/adaptive-lab/browser.test.cjs",
     "lab:requirements": "node --import tsx tools/adaptive-lab/build-summon-index.mjs && prettier --write src/app/core/duel-lab/summon-index.generated.ts",
-    "test:protocollo:cpu": "node --import tsx tools/rogue-duel/goal-policy-test.mjs --real && node --import tsx tools/rogue-duel/cpu-replay-test.mjs --real"
+    "test:protocollo:cpu": "node --import tsx tools/rogue-duel/goal-policy-test.mjs --real && node --import tsx tools/rogue-duel/cpu-replay-test.mjs --real",
+    "lab:native": "node --import tsx tools/adaptive-lab/build-native-recipe-index.mjs",
+    "lab:support": "node --import tsx tools/adaptive-lab/build-support-index.mjs",
+    "index:native": "node --import tsx tools/card-index/build-native-metadata.mjs",
+    "test:native-metadata": "node --import tsx tools/card-index/native-metadata.test.mjs"
   },
   "private": true,
   "dependencies": {

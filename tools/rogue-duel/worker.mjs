@@ -8,10 +8,11 @@ import { goalChoice } from './goal-policy.mjs';
 import { createPolicy } from './cpu-profiles.mjs';
 import { loadRuntime } from './runtime.mjs';
 import { transcriptHash, createReplayRecorder, actionDescriptor } from './cpu-replay.mjs';
-const { dir, job } = workerData;
+const { dir, job, labelSource, compatSource } = workerData;
 try {
-  const { MobileDuel, shuffleCPUDeck, api, data, scripts, cards } = await loadRuntime(dir, job);
-  parentPort.postMessage({ ready: true });
+  const { MobileDuel, shuffleCPUDeck, api, data, scripts, cards, labelStats, compatStats } =
+    await loadRuntime(dir, job, { effectLabels: true, labelSource, compatSource });
+  parentPort.postMessage({ ready: true, labelStats, compatStats });
   for (let i = 0; i < job.games; i++) {
     const info = gameInfo(job, i);
     let engine,
@@ -91,7 +92,8 @@ try {
           policy = policies[seat];
         const choice =
           !guided && policy ? policy.choose(engine, seat, data, api, policy.memory) : null;
-        if (choice) counts[seat === info.testedSeat ? 'tested' : 'opponent']++;
+        if (choice && !choice.passthrough)
+          counts[seat === info.testedSeat ? 'tested' : 'opponent']++;
         const response = guided ?? choice?.response ?? engine.auto();
         const message = engine.pending;
         transcript.add(message, response);

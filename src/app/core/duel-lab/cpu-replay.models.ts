@@ -1,3 +1,4 @@
+import { type BatchCpuProfile, isBatchCpuProfile } from './cpu-profile';
 import type { LabDeck } from './deck.models';
 export type CpuReplayOutcome = {
   seed: number;
@@ -16,8 +17,8 @@ export type CpuReplaySeries = {
   deck: LabDeck;
   opponent: LabDeck;
   opponentName: string;
-  cpuProfile: 'rogue-goat' | 'hat-v1';
-  opponentCpuProfile: 'rogue-goat' | 'hat-v1';
+  cpuProfile: BatchCpuProfile;
+  opponentCpuProfile: BatchCpuProfile;
   goalId: number | null;
   goalPolicy: boolean;
   engineVersion: string;
@@ -126,8 +127,8 @@ export function validReplaySeries(v: unknown): v is CpuReplaySeries {
     s.opponentName.length <= 180 &&
     deck(s.deck) &&
     deck(s.opponent) &&
-    ['rogue-goat', 'hat-v1'].includes(s.cpuProfile) &&
-    ['rogue-goat', 'hat-v1'].includes(s.opponentCpuProfile) &&
+    isBatchCpuProfile(s.cpuProfile) &&
+    isBatchCpuProfile(s.opponentCpuProfile) &&
     (s.goalId === null ||
       (int(s.goalId, 1, 0xffffffff) && [...s.deck.main, ...s.deck.extra].includes(s.goalId))) &&
     typeof s.goalPolicy === 'boolean' &&

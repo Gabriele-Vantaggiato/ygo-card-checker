@@ -1,0 +1,870 @@
+[
+  {
+    "version": 1,
+    "id": "hat-dark-world-v1",
+    "label": "Dark World",
+    "archetype": "Dark World",
+    "activation": [
+      {
+        "key": "gates-place",
+        "cards": [33017655],
+        "prompt": "idle",
+        "action": "activate",
+        "zone": "hand",
+        "priority": 90,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [34230233, 60228941, 79126789, 33731070, 32619583, 78004197],
+            "min": 1
+          },
+          {
+            "zone": "grave",
+            "kind": "fiend",
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "gates-cycle",
+        "cards": [33017655],
+        "prompt": "idle",
+        "action": "activate",
+        "zone": "spells",
+        "priority": 100,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [34230233, 60228941, 79126789, 33731070, 32619583, 78004197],
+            "min": 1
+          },
+          {
+            "zone": "grave",
+            "kind": "fiend",
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "dealings-discard",
+        "cards": [74117290],
+        "prompt": "idle",
+        "action": "activate",
+        "priority": 80,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [34230233, 60228941, 79126789, 33731070, 32619583, 78004197, 25847467],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "trance-discard",
+        "cards": [94283662],
+        "prompt": "idle",
+        "action": "activate",
+        "zone": "field",
+        "priority": 85,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [34230233, 60228941, 79126789, 33731070, 32619583, 78004197, 25847467],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "trance-normal",
+        "cards": [94283662],
+        "prompt": "idle",
+        "action": "normal",
+        "priority": 65,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [34230233, 60228941, 79126789, 33731070, 32619583, 78004197],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "grapha-return",
+        "cards": [34230233],
+        "prompt": "idle",
+        "action": "special",
+        "zone": "grave",
+        "priority": 95,
+        "when": [
+          {
+            "zone": "field",
+            "ids": [60228941, 79126789, 33731070, 32619583, 78004197, 25847467],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "lightning-discard",
+        "cards": [93554166],
+        "prompt": "idle",
+        "action": "activate",
+        "priority": 70,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [34230233, 60228941, 79126789, 33731070, 32619583, 78004197],
+            "min": 1
+          }
+        ]
+      }
+    ],
+    "hold": [
+      {
+        "key": "dealings-no-payoff",
+        "cards": [74117290],
+        "prompt": "idle",
+        "action": "activate",
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [34230233, 60228941, 79126789, 33731070, 32619583, 78004197, 25847467],
+            "max": 0
+          }
+        ]
+      }
+    ],
+    "selection": [
+      {
+        "key": "discard-effect-visible-threat",
+        "sources": [74117290, 93554166, 33017655, 94283662],
+        "from": "effect",
+        "hint": 501,
+        "scope": "own-hand",
+        "mode": "fodder",
+        "prefer": [34230233, 60228941, 79126789, 33731070, 32619583, 78004197, 25847467],
+        "priority": 100,
+        "when": [
+          {
+            "zone": "enemy-visible-field",
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "discard-effect-value",
+        "sources": [74117290, 93554166, 33017655, 94283662],
+        "from": "effect",
+        "hint": 501,
+        "scope": "own-hand",
+        "mode": "fodder",
+        "prefer": [60228941, 79126789, 34230233, 33731070, 32619583, 78004197, 25847467],
+        "priority": 80
+      },
+      {
+        "key": "gates-banish-safe",
+        "sources": [33017655],
+        "from": "effect",
+        "hint": 503,
+        "scope": "own-grave",
+        "mode": "fodder",
+        "prefer": [79126789, 60228941, 33731070, 25847467],
+        "avoid": [34230233, 13521194],
+        "priority": 95
+      },
+      {
+        "key": "snoww-gates",
+        "sources": [60228941],
+        "from": "effect",
+        "hint": 506,
+        "scope": "own-deck-offer",
+        "mode": "target",
+        "prefer": [33017655, 74117290, 34230233, 79126789],
+        "priority": 90,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [33017655],
+            "max": 0
+          },
+          {
+            "zone": "spells",
+            "ids": [33017655],
+            "max": 0
+          }
+        ]
+      },
+      {
+        "key": "snoww-engine",
+        "sources": [60228941],
+        "from": "effect",
+        "hint": 506,
+        "scope": "own-deck-offer",
+        "mode": "target",
+        "prefer": [34230233, 74117290, 79126789, 60228941],
+        "priority": 70
+      },
+      {
+        "key": "grapha-removal",
+        "sources": [34230233],
+        "from": "effect",
+        "hint": 551,
+        "scope": "enemy-visible-field",
+        "mode": "target",
+        "order": "strongest",
+        "priority": 70
+      },
+      {
+        "key": "grapha-return-value",
+        "sources": [34230233],
+        "from": "subject",
+        "hint": 505,
+        "scope": "own-field",
+        "mode": "fodder",
+        "prefer": [79126789, 33731070, 60228941],
+        "priority": 80
+      }
+    ],
+    "plans": [
+      {
+        "key": "gates-resource-loop",
+        "steps": ["gates-place", "gates-cycle", "grapha-return", "dealings-discard"],
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [34230233, 60228941, 79126789, 33731070, 32619583, 78004197],
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "id": "hat-scrap-v1",
+    "label": "Scrap",
+    "archetype": "Scrap",
+    "activation": [
+      {
+        "key": "factory-first",
+        "cards": [28388296],
+        "prompt": "idle",
+        "action": "activate",
+        "zone": "hand",
+        "priority": 100,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [19139516, 56746202, 83135907, 82012319, 64550682, 69155991, 97000273],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "chimera-revive",
+        "cards": [56746202],
+        "prompt": "idle",
+        "action": "normal",
+        "priority": 95,
+        "when": [
+          {
+            "zone": "grave",
+            "ids": [19139516, 83135907, 64550682],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "chimera-trigger",
+        "cards": [56746202],
+        "prompt": "trigger",
+        "action": "accept",
+        "priority": 100,
+        "when": [
+          {
+            "zone": "grave",
+            "ids": [19139516, 83135907, 64550682],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "factory-trigger",
+        "cards": [28388296],
+        "prompt": "trigger",
+        "action": "accept",
+        "priority": 100
+      },
+      {
+        "key": "factory-chain",
+        "cards": [28388296],
+        "prompt": "chain",
+        "action": "activate",
+        "priority": 100,
+        "when": [
+          {
+            "zone": "spells",
+            "ids": [28388296],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "orthros-destroy",
+        "cards": [64550682],
+        "prompt": "idle",
+        "action": "special",
+        "priority": 90,
+        "when": [
+          {
+            "zone": "field",
+            "ids": [19139516, 83135907, 69155991, 64550682],
+            "min": 1
+          },
+          {
+            "zone": "spells",
+            "ids": [28388296],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "scrapstorm-factory",
+        "cards": [48445393],
+        "prompt": "idle",
+        "action": "activate",
+        "priority": 95,
+        "when": [
+          {
+            "zone": "field",
+            "ids": [19139516, 83135907, 64550682],
+            "min": 1
+          },
+          {
+            "zone": "spells",
+            "ids": [28388296],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "scrapyard-search",
+        "cards": [1050684],
+        "prompt": "idle",
+        "action": "activate",
+        "priority": 80,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [19139516, 83135907, 64550682],
+            "max": 0
+          }
+        ]
+      },
+      {
+        "key": "golem-revive",
+        "cards": [82012319],
+        "prompt": "idle",
+        "action": "activate",
+        "zone": "field",
+        "priority": 90,
+        "when": [
+          {
+            "zone": "grave",
+            "ids": [19139516, 83135907, 56746202],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "dragon-removal",
+        "cards": [76774528],
+        "prompt": "idle",
+        "action": "activate",
+        "zone": "field",
+        "priority": 85,
+        "when": [
+          {
+            "zone": "field",
+            "ids": [19139516, 83135907, 64550682, 69155991],
+            "min": 1
+          },
+          {
+            "zone": "enemy-visible-field",
+            "min": 1
+          }
+        ]
+      }
+    ],
+    "hold": [
+      {
+        "key": "chimera-wait-tuner",
+        "cards": [56746202],
+        "prompt": "idle",
+        "action": "normal",
+        "when": [
+          {
+            "zone": "grave",
+            "ids": [19139516, 83135907, 64550682],
+            "max": 0
+          },
+          {
+            "zone": "hand",
+            "ids": [19139516, 83135907, 69155991],
+            "min": 1
+          }
+        ]
+      }
+    ],
+    "selection": [
+      {
+        "key": "scrapyard-beast",
+        "sources": [1050684],
+        "from": "effect",
+        "hint": 506,
+        "scope": "own-deck-offer",
+        "mode": "target",
+        "prefer": [19139516, 83135907, 64550682],
+        "priority": 90
+      },
+      {
+        "key": "chimera-beast",
+        "sources": [56746202, 82012319],
+        "from": "effect",
+        "hint": 551,
+        "scope": "own-grave",
+        "mode": "target",
+        "prefer": [19139516, 83135907, 64550682],
+        "priority": 95
+      },
+      {
+        "key": "factory-golem",
+        "sources": [28388296],
+        "from": "effect",
+        "hint": 509,
+        "scope": "own-deck-offer",
+        "mode": "target",
+        "prefer": [82012319, 19139516, 56746202],
+        "priority": 100
+      },
+      {
+        "key": "scrapstorm-recover-target",
+        "sources": [48445393, 64550682],
+        "from": "effect",
+        "hint": 551,
+        "scope": "own-field",
+        "mode": "fodder",
+        "prefer": [19139516, 83135907, 64550682],
+        "avoid": [28388296, 76774528, 50278554],
+        "priority": 90
+      },
+      {
+        "key": "scrapstorm-mill",
+        "sources": [48445393, 69155991],
+        "from": "effect",
+        "hint": 504,
+        "scope": "own-deck-offer",
+        "mode": "target",
+        "prefer": [56746202, 19139516, 83135907],
+        "avoid": [82012319],
+        "priority": 90
+      },
+      {
+        "key": "scrap-recovery",
+        "sources": [19139516, 83135907, 64550682],
+        "from": "effect",
+        "hint": 551,
+        "scope": "own-grave",
+        "mode": "target",
+        "prefer": [56746202, 19139516, 83135907, 64550682],
+        "priority": 90
+      },
+      {
+        "key": "dragon-pay-fodder",
+        "sources": [76774528, 50278554],
+        "from": "effect",
+        "hint": 551,
+        "scope": "own-field",
+        "mode": "fodder",
+        "prefer": [19139516, 83135907, 64550682, 69155991],
+        "avoid": [28388296, 76774528, 50278554, 82012319],
+        "priority": 90
+      },
+      {
+        "key": "dragon-removes-threat",
+        "sources": [76774528, 50278554],
+        "from": "effect",
+        "hint": 551,
+        "scope": "enemy-visible-field",
+        "mode": "target",
+        "order": "strongest",
+        "priority": 80
+      }
+    ],
+    "plans": [
+      {
+        "key": "factory-recovery",
+        "steps": [
+          "factory-first",
+          "chimera-revive",
+          "scrapstorm-factory",
+          "golem-revive",
+          "dragon-removal"
+        ],
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [28388296, 56746202, 48445393],
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": 1,
+    "id": "hat-astral-v1",
+    "label": "Astral Rank-Up",
+    "archetype": "Astral Force",
+    "activation": [
+      {
+        "key": "rank-up-ready",
+        "cards": [45950291],
+        "prompt": "idle",
+        "action": "activate",
+        "priority": 100,
+        "when": [
+          {
+            "fact": "astral-ready"
+          }
+        ]
+      },
+      {
+        "key": "queen-bridge",
+        "cards": [90726340],
+        "prompt": "idle",
+        "action": "special",
+        "priority": 95,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          },
+          {
+            "zone": "extra",
+            "ids": [69757518],
+            "min": 1
+          },
+          {
+            "zone": "field",
+            "kind": "level4",
+            "min": 2
+          }
+        ]
+      },
+      {
+        "key": "solda-bridge",
+        "cards": [53244294],
+        "prompt": "idle",
+        "action": "special",
+        "priority": 95,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          },
+          {
+            "zone": "extra",
+            "ids": [18511599],
+            "min": 1
+          },
+          {
+            "zone": "field",
+            "kind": "level4",
+            "min": 3
+          }
+        ]
+      },
+      {
+        "key": "atum-bridge",
+        "cards": [84417082],
+        "prompt": "idle",
+        "action": "special",
+        "priority": 95,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          },
+          {
+            "zone": "extra",
+            "ids": [27337596],
+            "min": 1
+          },
+          {
+            "zone": "field",
+            "kind": "level4",
+            "min": 3
+          }
+        ]
+      },
+      {
+        "key": "photon-first",
+        "cards": [65367484],
+        "prompt": "idle",
+        "action": "special",
+        "priority": 98,
+        "when": [
+          {
+            "zone": "field",
+            "max": 0
+          },
+          {
+            "zone": "hand",
+            "kind": "level4",
+            "min": 2
+          },
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "normal-extender",
+        "cards": [18063928, 25259669],
+        "prompt": "idle",
+        "action": "normal",
+        "priority": 90,
+        "when": [
+          {
+            "zone": "hand",
+            "kind": "level4",
+            "min": 2
+          },
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "dyna-extension",
+        "cards": [7409792],
+        "prompt": "idle",
+        "action": "special",
+        "priority": 85,
+        "when": [
+          {
+            "fact": "turn-at-most",
+            "value": 1
+          },
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "kage-trigger",
+        "cards": [94656263],
+        "prompt": "trigger",
+        "action": "accept",
+        "priority": 95,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "kage-chain",
+        "cards": [94656263],
+        "prompt": "chain",
+        "action": "activate",
+        "priority": 95,
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "goldfish-goblin-trigger",
+        "cards": [18063928, 25259669],
+        "prompt": "trigger",
+        "action": "accept",
+        "priority": 95,
+        "when": [
+          {
+            "zone": "hand",
+            "kind": "level4",
+            "min": 1
+          },
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "fusion-extra-body",
+        "cards": [1845204],
+        "prompt": "idle",
+        "action": "activate",
+        "priority": 75,
+        "when": [
+          {
+            "zone": "field",
+            "kind": "level4",
+            "min": 1,
+            "max": 2
+          },
+          {
+            "zone": "extra",
+            "ids": [54541900],
+            "min": 1
+          },
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          }
+        ]
+      }
+    ],
+    "hold": [
+      {
+        "key": "astral-dont-set",
+        "cards": [45950291],
+        "prompt": "idle",
+        "action": "set-spell",
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          }
+        ]
+      },
+      {
+        "key": "astral-ready-only",
+        "cards": [45950291],
+        "prompt": "idle",
+        "action": "activate",
+        "zone": "hand",
+        "when": [
+          {
+            "fact": "astral-ready",
+            "not": true
+          }
+        ]
+      },
+      {
+        "key": "astral-preserve-spell",
+        "cards": [423585],
+        "prompt": "idle",
+        "action": "activate",
+        "zone": "field",
+        "when": [
+          {
+            "zone": "hand",
+            "kind": "spell",
+            "min": 1,
+            "max": 1
+          },
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1,
+            "max": 1
+          }
+        ]
+      }
+    ],
+    "selection": [
+      {
+        "key": "astral-rank-up-target",
+        "sources": [45950291],
+        "from": "effect",
+        "hint": 551,
+        "scope": "own-field",
+        "mode": "target",
+        "prefer": [90726340, 53244294, 84417082],
+        "priority": 95
+      },
+      {
+        "key": "astral-boss-extra",
+        "sources": [45950291],
+        "from": "effect",
+        "hint": 509,
+        "scope": "own-extra",
+        "mode": "target",
+        "prefer": [69757518, 18511599, 27337596],
+        "priority": 95
+      },
+      {
+        "key": "monk-discard-reserve",
+        "sources": [423585],
+        "from": "effect",
+        "hint": 501,
+        "scope": "own-hand",
+        "mode": "fodder",
+        "avoid": [45950291],
+        "priority": 95
+      },
+      {
+        "key": "astral-fusion-body",
+        "sources": [1845204],
+        "from": "effect",
+        "hint": 509,
+        "scope": "own-extra",
+        "mode": "target",
+        "prefer": [54541900],
+        "priority": 95
+      },
+      {
+        "key": "astral-material-reserve",
+        "sources": [90726340, 53244294, 84417082],
+        "from": "subject",
+        "hint": 513,
+        "scope": "own-field",
+        "mode": "material",
+        "prefer": [24610207, 54541900, 65367484, 18063928, 25259669],
+        "priority": 100
+      }
+    ],
+    "plans": [
+      {
+        "key": "astral-sequence",
+        "steps": [
+          "rank-up-ready",
+          "queen-bridge",
+          "solda-bridge",
+          "atum-bridge",
+          "photon-first",
+          "normal-extender",
+          "dyna-extension",
+          "fusion-extra-body"
+        ],
+        "when": [
+          {
+            "zone": "hand",
+            "ids": [45950291],
+            "min": 1
+          }
+        ]
+      }
+    ]
+  }
+]

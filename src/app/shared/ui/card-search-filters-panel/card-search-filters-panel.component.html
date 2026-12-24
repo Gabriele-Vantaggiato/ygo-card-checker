@@ -96,6 +96,9 @@
           (change)="setField('categoryTag', $any($event.target).value)"
         >
           <option value="">{{ 'search.filters.any' | translate }}</option>
+          @for (option of nativeOptions(); track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
           @for (option of searchCategoryTags; track option.value) {
             <option [value]="option.value">{{ option.labelKey | translate }}</option>
           }

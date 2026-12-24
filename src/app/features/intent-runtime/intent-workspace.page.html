@@ -597,8 +597,12 @@
                           (ngModelChange)="cpuChoice.set($event)"
                           [disabled]="protocolBusy()"
                         >
-                          <option value="rogue-goat">Rogue GOAT · baseline</option>
-                          <option value="hat-v1">HAT v1 · experimental</option>
+                          @for (p of cpuOptions; track p.id) {
+                            <option [value]="p.id">
+                              {{ p.label }} ·
+                              {{ p.experimental ? tr('sperimentale', 'experimental') : 'baseline' }}
+                            </option>
+                          }
                         </select></label
                       >
                       <label

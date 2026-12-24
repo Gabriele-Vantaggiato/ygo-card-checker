@@ -38,6 +38,7 @@ export function xyzMaterialChoice(
   api,
   m = engine.pending,
   allowedSubjects = null,
+  scoreCard = (card) => materialValue(data, card),
 ) {
   const { OcgMessageType: M, OcgResponseType: R, OcgLocation: L } = api;
   if (!m || m.player !== seat || engine.selectionHint !== HINT_XYZ_MATERIAL) return null;
@@ -85,7 +86,7 @@ export function xyzMaterialChoice(
       )
         return [];
       const field = read(selects[i]);
-      return field ? [{ choice: c, i, score: materialValue(data, field) }] : [];
+      return field ? [{ choice: c, i, score: scoreCard(field) }] : [];
     });
     const best = eligible.sort((a, b) => a.score - b.score || a.i - b.i)[0];
     return best
@@ -101,7 +102,7 @@ export function xyzMaterialChoice(
     m.selects.every(read)
   ) {
     const indices = m.selects
-      .map((c, i) => ({ i, score: materialValue(data, read(c)) }))
+      .map((c, i) => ({ i, score: scoreCard(read(c)) }))
       .sort((a, b) => a.score - b.score || a.i - b.i)
       .slice(0, required)
       .map((c) => c.i);

@@ -377,13 +377,61 @@ function decide(engine, seat, goalId, data, api, m, s) {
   }
   return null;
 }
+// Native Fusion/Synchro goals: choose only the exact legal target already offered
+// by the core. No speculative activation, tuner cost, or material reconstruction.
+const NATIVE_FUSION_OUTLETS = new Set([
+  24094653, 45906428, 37630732, 33550694, 48130397, 71490127, 3659803, 12071500, 94820406, 1845204,
+  54283059,
+]);
+function nativeGoalChoice(engine, seat, goalId, data, api, m, s) {
+  const { OcgMessageType: M, OcgResponseType: R, OcgLocation: L, SelectIdleCMDAction: I } = api;
+  const type = Number(data[goalId]?.type ?? 0),
+    fusion = Boolean(type & 0x40),
+    synchro = Boolean(type & 0x2000);
+  if (
+    (!fusion && !synchro) ||
+    !s.extra.some((c) => c.code === goalId) ||
+    s.own.some((c) => c.code === goalId)
+  )
+    return null;
+  if (m.type === M.SELECT_IDLECMD) {
+    return (
+      engine
+        .choices(m)
+        .find(
+          (c) =>
+            c.code === goalId &&
+            c.response?.type === R.SELECT_IDLECMD &&
+            c.response.action === I.SELECT_SPECIAL_SUMMON,
+        )?.response ?? null
+    );
+  }
+  if (
+    fusion &&
+    m.type === M.SELECT_CARD &&
+    m.min === 1 &&
+    m.max === 1 &&
+    engine.selectionHint === 509 &&
+    engine.effect?.player === seat &&
+    NATIVE_FUSION_OUTLETS.has(engine.effect.code) &&
+    Array.isArray(m.selects)
+  ) {
+    const i = m.selects.findIndex(
+      (c) => c.controller === seat && c.location === L.EXTRA && c.code === goalId,
+    );
+    return i >= 0 ? { type: R.SELECT_CARD, indicies: [i] } : null;
+  }
+  return null;
+}
 export function goalChoice(engine, seat, goalId, data, api) {
   const pending = engine.pending;
   if (!pending || pending.player !== seat || !goalId) return null;
   const read = () => {
     const m = engine.promptView?.(pending) ?? pending,
       s = ownSnapshot(engine, seat, api.OcgLocation);
-    const pick = decide(engine, seat, goalId, data, api, m, s);
+    const pick =
+      nativeGoalChoice(engine, seat, goalId, data, api, m, s) ??
+      decide(engine, seat, goalId, data, api, m, s);
     if (!pick) return null;
     // Scope all custom decisions to this turn, with a repeat guard. For dynamic selections,
     // include physical offered/selected slots so valid sequential picks are not suppressed.

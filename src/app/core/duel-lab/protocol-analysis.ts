@@ -15,6 +15,7 @@ import {
   bag,
 } from './deck-engine';
 import { summonRequirement, requirementLabel } from './summon-requirements';
+import { nativeBlueprint, nativeMarkers, nativeRouteLabel } from './native-planner';
 import { studyProtocol } from './effect-graph';
 import { bujinBlueprint, BUJIN_YAMATO, BUJIN_MARKERS, bujinMetrics } from './bujin-blueprint';
 import type { SemanticCardProfile } from '../../models/semantic-card.model';
@@ -132,6 +133,7 @@ export function suggestedMarkers(
   blueprint = false,
 ): number[] {
   // Same explicit marker criterion used by the Adaptive supported Rank-4 blueprint. These are markers, not guaranteed starters.
+  if (blueprint && nativeMarkers(d).length) return nativeMarkers(d);
   if (blueprint)
     return (
       d.main.includes(BUJIN_YAMATO)
@@ -252,10 +254,18 @@ export function buildProtocol(
             ...(goal && summonRequirement(goal)
               ? [
                   {
-                    spell: 'Native summon (LUA)',
+                    spell: nativeBlueprint(goal, data.cards)
+                      ? /Fusion/i.test(goal.type)
+                        ? 'Polymerization / Fusion'
+                        : 'Synchro / Emergency Teleport'
+                      : 'Native summon (LUA)',
                     bridges: [goal.name],
-                    description: requirementLabel(summonRequirement(goal)),
-                    english: requirementLabel(summonRequirement(goal), true),
+                    description:
+                      nativeRouteLabel(goal, data.cards) ??
+                      requirementLabel(summonRequirement(goal)),
+                    english:
+                      nativeRouteLabel(goal, data.cards, true) ??
+                      requirementLabel(summonRequirement(goal), true),
                   },
                 ]
               : []),
@@ -291,6 +301,7 @@ export function blueprintForGoal(
   return (
     rank4Blueprint(goal, catalog)?.deck ??
     directRank4Blueprint(goal, catalog)?.deck ??
+    nativeBlueprint(goal, catalog)?.deck ??
     bujinBlueprint(goal, catalog)
   );
 }

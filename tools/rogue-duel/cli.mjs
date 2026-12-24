@@ -1,7 +1,11 @@
 import { ArchiveStore } from './archive-store.mjs';
 import { ArenaSessions } from './arena-sessions.mjs';
 import { Worker } from 'node:worker_threads';
-import { createHash } from 'node:crypto';
+import {
+  policyFingerprint,
+  engineFingerprint,
+  simulationFingerprint,
+} from './simulation-fingerprint.mjs';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +21,8 @@ import {
   csv,
 } from './common.mjs';
 import { CPU_PROFILES } from './cpu-profiles.mjs';
+import { engineCompatSource } from './engine-compat.mjs';
+import { effectLabelSource } from './effect-labels.mjs';
 const args = process.argv.slice(2),
   cmd = args.shift(),
   option = (k, d) => {
@@ -24,34 +30,31 @@ const args = process.argv.slice(2),
     return i < 0 ? d : args[i + 1];
   };
 const dir = option('--engine', process.env.ROGUE_DUEL_ENGINE || defaultEngine());
-const simulationSignature = (() => {
-  const h = createHash('sha256');
-  for (const name of [
-    'worker.mjs',
-    'common.mjs',
-    'runtime.mjs',
-    'cpu-profiles.mjs',
-    'hat-policy.mjs',
-    'goal-policy.mjs',
-    'cpu-replay.mjs',
-    'arena-actions.mjs',
-    'xyz-material-policy.mjs',
-    '../../src/app/core/duel-lab/summon-index.generated.ts',
-  ]) {
-    h.update(name);
-    h.update(fs.readFileSync(new URL(name, import.meta.url)));
-  }
-  return h.digest('hex');
-})();
+const policySignature = policyFingerprint();
+function fingerprintFor(source, compat = engineCompatSource()) {
+  if (policyFingerprint() !== policySignature)
+    throw Error('Local bridge code changed. Restart the bridge before running a new simulation.');
+  return simulationFingerprint(
+    policySignature,
+    engineFingerprint(dir),
+    source.fingerprint,
+    compat.fingerprint,
+  );
+}
 function run(job) {
   const engineVersion = checkEngine(dir).version;
+  const labelSource = effectLabelSource();
+  const compatSource = engineCompatSource();
+  const simulationSignature = fingerprintFor(labelSource, compatSource);
+  let labelStats = null,
+    compatStats = null;
   return new Promise((resolve) => {
     const results = [];
     let settled = false,
       lastTimer,
       batchTimer;
     const worker = new Worker(new URL('./worker.mjs', import.meta.url), {
-      workerData: { dir, job },
+      workerData: { dir, job, labelSource, compatSource },
     });
     function finish(reason) {
       if (settled) return;
@@ -70,10 +73,23 @@ function run(job) {
             reason: 'worker-stopped',
             error: job.replay ? 'Replay worker stopped' : reason,
           });
+      let unchanged = false;
+      try {
+        unchanged = fingerprintFor(effectLabelSource()) === simulationSignature;
+      } catch {}
+      if (!unchanged) {
+        resolve({
+          status: 'invalidated',
+          error: 'Simulation inputs changed while the worker was running. Repeat the batch.',
+        });
+        return;
+      }
       resolve({
         ...summarize(job, results, reason ? 'partial' : 'complete'),
         engineVersion,
         simulationSignature,
+        effectLabels: { source: labelSource.reason, ...labelStats },
+        engineCompat: compatStats,
       });
     }
     function timer() {
@@ -83,7 +99,11 @@ function run(job) {
     timer();
     batchTimer = setTimeout(() => finish('batch timeout (180s)'), 180000);
     worker.on('message', (m) => {
-      if (m.ready) timer();
+      if (m.ready) {
+        labelStats = m.labelStats;
+        compatStats = m.compatStats;
+        timer();
+      }
       if (m.result) {
         results.push(m.result);
         timer();
@@ -213,6 +233,8 @@ function startServer() {
     origins.add(allowed);
   }
   let busy = false;
+  let metadataWindow = Date.now(),
+    metadataRequests = 0;
   const arena = new ArenaSessions(dir);
   const archive = new ArchiveStore(option('--archive', process.env.PROTOCOLLO_ARCHIVE));
   const server = createServer(async (req, res) => {
@@ -253,9 +275,54 @@ function startServer() {
       localIcon(req, res);
       return;
     }
+    if (
+      req.method === 'GET' &&
+      (req.url === '/card-metadata' || req.url.startsWith('/card-metadata?'))
+    ) {
+      if (req.url.length > 160) {
+        send(400, { error: 'Invalid card metadata query' });
+        return;
+      }
+      if (Date.now() - metadataWindow >= 60000) {
+        metadataWindow = Date.now();
+        metadataRequests = 0;
+      }
+      if (++metadataRequests > 180) {
+        send(429, { error: 'Card metadata request limit reached' });
+        return;
+      }
+      const query = new URL(req.url, 'http://127.0.0.1').searchParams;
+      const id = query.get('id'),
+        lang = query.get('lang');
+      if (
+        query.size !== 2 ||
+        !id ||
+        !/^\d{1,10}$/.test(id) ||
+        Number(id) < 1 ||
+        Number(id) > 0xffffffff ||
+        !['en', 'it'].includes(lang)
+      ) {
+        send(400, { error: 'Use one numeric card id and en/it language' });
+        return;
+      }
+      try {
+        const { getLocalCardMetadata } = await import('./card-metadata.mjs');
+        const result = await getLocalCardMetadata(Number(id), lang);
+        if (!result) {
+          send(404, { error: 'Card metadata unavailable locally' });
+          return;
+        }
+        send(200, result);
+      } catch {
+        send(400, { error: 'Card metadata unavailable or unsupported ID' });
+      }
+      return;
+    }
     if (req.method === 'GET' && req.url === '/health') {
       try {
         const spec = checkEngine(dir);
+        const labelSource = effectLabelSource();
+        const compat = engineCompatSource();
         send(200, {
           ok: true,
           engineVersion: spec.version,
@@ -264,7 +331,10 @@ function startServer() {
           archiveSupported: archive.available,
           arenaSupported: true,
           replaySupported: true,
-          simulationSignature,
+          cardMetadataSupported: fs.existsSync(new URL('./card-metadata.mjs', import.meta.url)),
+          simulationSignature: fingerprintFor(labelSource, compat),
+          engineCompat: { chainEnabled: compat.enabled, redmdEnabled: compat.redmdEnabled },
+          effectLabels: { available: labelSource.available, source: labelSource.reason },
           trainingSupported: spec.version === '0.2.67',
           limitations,
         });

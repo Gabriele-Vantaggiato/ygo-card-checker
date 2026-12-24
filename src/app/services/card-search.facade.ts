@@ -9,6 +9,7 @@ import { CardLegalityFacade } from './card-legality.facade';
 import { CardKnowledgeIndexService } from './card-knowledge-index.service';
 import { CardSearchIndexService, matchesAdvancedFilters } from './card-search-index.service';
 import { YgoApiService } from './ygo-api.service';
+import { NativeMetadataService } from './native-metadata.service';
 
 export interface CardSearchPage {
   cards: YgoCard[];
@@ -22,6 +23,10 @@ export class CardSearchFacade {
   private readonly cardLegality = inject(CardLegalityFacade);
   private readonly searchIndex = inject(CardSearchIndexService);
   private readonly knowledgeIndex = inject(CardKnowledgeIndexService);
+  private readonly native = inject(NativeMetadataService);
+  private nativeFor(filters: AdvancedCardSearchFilters) {
+    return filters.categoryTag?.startsWith('mdpro:') ? this.native.load$() : of(null);
+  }
 
   evaluateLegality$(
     cards: readonly YgoCard[],
@@ -72,12 +77,18 @@ export class CardSearchFacade {
     const trimmed = query.trim();
     const nameMatches$ = trimmed ? this.ygoApi.searchCards$(trimmed, lang) : of([] as YgoCard[]);
 
-    return combineLatest([nameMatches$, this.searchIndex.loadIndex$()]).pipe(
-      switchMap(([nameCards, entries]) => {
+    return combineLatest([
+      nameMatches$,
+      this.searchIndex.loadIndex$(),
+      this.nativeFor(filters),
+    ]).pipe(
+      switchMap(([nameCards, entries, metadata]) => {
         const nameIds = nameCards
-          .filter((c) => matchesAdvancedFilters(c, filters))
+          .filter((c) => matchesAdvancedFilters(c, filters, metadata))
           .map((c) => c.id);
-        const localIds = this.searchIndex.filterIndex(entries, trimmed, filters);
+        const localIds = metadata
+          ? this.searchIndex.filterIndex(entries, trimmed, filters, metadata)
+          : this.searchIndex.filterIndex(entries, trimmed, filters);
         const mergedIds = new Set<number>([...nameIds, ...localIds]);
         const ids = this.searchIndex.sortIdsWithin(entries, mergedIds);
         return this.hydratePage$(ids, lang, limit, offset);
@@ -101,10 +112,10 @@ export class CardSearchFacade {
     if (!trimmed) {
       return of({ cards: [] as YgoCard[], totalRows: 0, hasMore: false });
     }
-    return this.ygoApi.searchCards$(trimmed, lang).pipe(
-      map((cards) => {
+    return combineLatest([this.ygoApi.searchCards$(trimmed, lang), this.nativeFor(filters)]).pipe(
+      map(([cards, metadata]) => {
         const matched = cards
-          .filter((c) => matchesAdvancedFilters(c, filters))
+          .filter((c) => matchesAdvancedFilters(c, filters, metadata))
           .sort((a, b) => a.name.localeCompare(b.name));
         const totalRows = matched.length;
         const page = matched.slice(offset, offset + limit);

@@ -172,7 +172,7 @@
                     )
                   : t(
                       'Le vie si calcolano dalle condizioni reali delle Rank-Up, non dal nome dell’archetipo.',
-                      'Routes are computed from Rank-Up conditions, not archetype names.'
+                      'Routes use Lua material procedures and Rank-Up conditions; verify actual summons in the engine.'
                     )
               }}
             </p>
@@ -202,6 +202,10 @@
             @if (bp.route; as route) {
               <span>{{ bp.bridge.name }}</span
               ><b>→</b><span>{{ route.spell.name }}</span
+              ><b>→</b>
+            }
+            @if (goal.type.includes('Fusion') && !bp.route) {
+              <span>{{ t('Polymerization / Magia Fusione', 'Polymerization / Fusion Spell') }}</span
               ><b>→</b>
             }
             <strong>{{ goal.name }}</strong>
@@ -1129,6 +1133,16 @@
             }}
           </p>
         </details>
+        @if (health()?.effectLabels?.available) {
+          <p class="lab-muted">
+            {{
+              t(
+                'Etichette effetto locali MDPro4 attive (solo duelli CPU).',
+                'Local MDPro4 effect labels active (CPU duels only).'
+              )
+            }}
+          </p>
+        }
         <div class="lab-controls">
           <label
             >{{ t('Profilo CPU', 'CPU profile')
@@ -1138,14 +1152,16 @@
               [ngModel]="effectiveProfile()"
               (ngModelChange)="cpuProfile.set($event); duelReports.set(null)"
             >
-              <option value="rogue-goat">Rogue GOAT · baseline</option>
-              <option value="hat-v1">
-                HAT v1 · {{ t('sperimentale', 'experimental') }}
-              </option></select
+              @for (p of cpuOptions(); track p.id) {
+                <option [value]="p.id">
+                  {{ p.label }} ·
+                  {{ p.experimental ? t('sperimentale', 'experimental') : 'baseline' }}
+                </option>
+              }</select
             ><small>{{
               t(
-                'Benchmark iniziale: non ancora superiore alla baseline.',
-                'Initial benchmark: not yet better than baseline.'
+                'Profili sperimentali: confrontali con la baseline prima di adottarli.',
+                'Experimental profiles: compare with baseline before adopting.'
               )
             }}</small></label
           >
@@ -2064,6 +2080,7 @@
                   <p>{{ 'ux.previewUnavailable' | translate }}</p>
                 }
               </section>
+              <app-native-card-metadata [cardId]="c.id" [archetype]="c.archetype" />
               <div class="lab-inline">
                 <button
                   class="btn btn-outline"

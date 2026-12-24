@@ -1,0 +1,224 @@
+@if (facts(); as f) {
+  <div [class.compact]="compact()" [class.native-panel]="!compact()">
+    @if (!compact()) {
+      <h4 class="font-semibold text-sm">
+        {{ t('Dati e proprietà del motore', 'Engine data & properties') }}
+      </h4>
+    }
+    <div class="facts">
+      @for (type of types(); track type) {
+        <span class="chip">{{ type }}</span>
+      }
+      @if (archetype()) {
+        <span class="chip">{{ archetype() }}</span>
+      }
+      @for (r of race(); track r) {
+        <span class="chip">{{ r }}</span>
+      }
+      @for (a of attr(); track a) {
+        <span class="chip">{{ a }}</span>
+      }
+      @if (bit(f[2], 1)) {
+        <span class="chip"
+          >{{
+            bit(f[2], 67108864)
+              ? 'LINK'
+              : bit(f[2], 8388608)
+                ? t('Rango', 'Rank')
+                : t('Livello', 'Level')
+          }}
+          {{ f[5] }}</span
+        >
+        <span class="chip">ATK {{ stat(f[6]) }}</span>
+        @if (f[7] !== null) {
+          <span class="chip">DEF {{ stat(f[7]) }}</span>
+        }
+        @if (f[8] !== null && f[9] !== null) {
+          <span class="chip"
+            >{{ t('Scale Pendulum', 'Pendulum scales') }} {{ f[8] }} / {{ f[9] }}</span
+          >
+        }
+        @if (f[10] !== null) {
+          <span class="chip">{{ arrows(f[10]) }}</span>
+        }
+      }
+    </div>
+    @if (bit(f[2], 33554432)) {
+      <p class="muted">
+        {{
+          t(
+            'Tipo Special Summon: non si Evoca Normalmente/Posiziona secondo il flag del motore.',
+            'Special Summon type: cannot Normal Summon/Set according to the engine flag.'
+          )
+        }}
+      </p>
+    }
+    @if (compact()) {
+      @if (categories().length) {
+        <div class="chips group">
+          @for (c of categories().slice(0, 5); track c) {
+            <span class="chip">{{ c }}</span>
+          }
+          @if (categories().length > 5) {
+            <span class="chip">+{{ categories().length - 5 }}</span>
+          }
+        </div>
+      }
+      <p class="muted">
+        {{ selectedSource() }} · {{ t('metadati locali indicizzati', 'indexed local metadata') }} ·
+        {{ t('etichette effetto', 'effect labels') }}
+        {{ labelCounts()[lang() === 'it' ? 1 : 0] || labelCounts()[2] || labelCounts()[3] }}
+      </p>
+    } @else {
+      <div class="group">
+        <p class="muted">
+          {{ t('Catalogo motore', 'Engine catalog') }}: {{ selectedSource() }} ·
+          {{ t('Riscontri', 'Cross-references') }} {{ sources().join(' · ') }}
+        </p>
+        @if (row()?.[4]) {
+          <p class="warn">
+            {{
+              t(
+                'I dati delle altre fonti differiscono: qui sono mostrati quelli della fonte indicata, non necessariamente il testo storico HAT.',
+                'Other sources differ: this displays the selected source, not necessarily historical HAT text.'
+              )
+            }}
+          </p>
+        }
+        <p class="muted">
+          {{ t('Passcode', 'Passcode') }} {{ cardId() }}
+          @if (f[0]) {
+            · Alias {{ f[0] }}
+          }
+          @if (f[1] !== null) {
+            · {{ t('Mask origine', 'Origin mask') }} {{ hex(f[1]) }}
+          }
+        </p>
+        @if (f[11].length) {
+          <div class="chips">
+            <span class="muted">Setcodes</span>
+            @for (code of f[11]; track code) {
+              <span class="chip">{{ hex(code) }}</span>
+            }
+          </div>
+        }
+      </div>
+      <div class="group">
+        <h5 class="text-xs font-semibold">
+          {{ t('Categorie MDPro4 (filtri editor)', 'MDPro4 categories (editor filters)') }}
+        </h5>
+        @if (f[12] === null) {
+          <p class="muted">
+            {{
+              t('Categoria non disponibile nella fonte.', 'Category unavailable in this source.')
+            }}
+          </p>
+        } @else if (!categories().length) {
+          <p class="muted">
+            {{ t('Nessuna categoria impostata nel database.', 'No stored database category.') }}
+          </p>
+        } @else {
+          <div class="chips">
+            @for (c of categories(); track c) {
+              <span class="chip">{{ c }}</span>
+            }
+          </div>
+        }
+      </div>
+      @if (script().length) {
+        <details class="group">
+          <summary>
+            {{ t('Evidenze registrate nello script Lua', 'Lua registration evidence') }} ({{
+              script().length
+            }})
+          </summary>
+          <p class="muted">
+            {{
+              t(
+                'Costanti e registrazioni osservate; non indicano da sole se un effetto bersaglia questa carta, né garantiscono la legalità.',
+                'Observed constants and registrations; they do not prove an effect applies to this card or guarantee legality.'
+              )
+            }}
+          </p>
+          @for (r of restriction(); track r) {
+            <div class="script">{{ r }}</div>
+          }
+          @for (r of otherScript(); track r) {
+            <div class="script">{{ r }}</div>
+          }
+        </details>
+      } @else {
+        <p class="muted group">
+          {{
+            t(
+              'Registrazioni Lua non indicizzate: limitazioni ulteriori non determinate.',
+              'Lua registrations not indexed: additional restrictions unknown.'
+            )
+          }}
+        </p>
+      }
+      <details class="group" (toggle)="detailsOpen.set($any($event.target).open)">
+        <summary>{{ t('Etichette effetti str1…str16', 'Effect labels str1…str16') }}</summary>
+        <p class="muted">
+          {{ t('Slot osservati nell’indice:', 'Slots recorded in the index:') }}
+          @for (n of labelCounts(); track $index) {
+            {{ labelSourceNames[$index] }} {{ n }}/16 ·
+          }
+        </p>
+        @if (!labelsRequested()) {
+          <button class="btn btn-xs btn-outline mt-2" (click)="labelsRequested.set(true)">
+            {{ t('Leggi etichette locali', 'Read local labels') }}
+          </button>
+        } @else if (loadingLabels()) {
+          <p role="status" class="muted">{{ t('Lettura locale…', 'Reading local data…') }}</p>
+        } @else if (labels(); as data) {
+          <p class="muted">
+            {{ data.source }} · {{ data.language.toUpperCase() }}
+            @if (data.fallback) {
+              · {{ t('fallback linguistico', 'language fallback') }}
+            }
+          </p>
+          @if (slots().length) {
+            <ul class="labels">
+              @for (s of slots(); track s.slot) {
+                <li>
+                  <strong>str{{ s.slot }}</strong> · {{ s.value }}
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted">
+              {{
+                t(
+                  'Il database locale non contiene etichette per questa carta.',
+                  'Local database contains no effect labels for this card.'
+                )
+              }}
+            </p>
+          }
+        } @else {
+          <p class="muted">
+            {{
+              t(
+                'Bridge locale non disponibile o carta non presente: nessuna etichetta inventata.',
+                'Local bridge unavailable or card absent: no inferred labels.'
+              )
+            }}
+          </p>
+          <button class="btn btn-xs" (click)="labelsRequested.set(false)">
+            {{ t('Riprova', 'Retry') }}
+          </button>
+        }
+      </details>
+    }
+  </div>
+} @else if (loaded() && !compact()) {
+  <p class="muted">
+    {{
+      t(
+        'Metadati numerici non verificati nelle fonti locali; il dettaglio del catalogo rimane disponibile.',
+        'Numerical metadata not verified in local sources; ordinary catalog details remain available.'
+      )
+    }}
+  </p>
+}
