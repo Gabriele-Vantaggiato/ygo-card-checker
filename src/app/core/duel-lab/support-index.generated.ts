@@ -10070,5 +10070,4 @@ export const SUPPORT_INDEX: Readonly<Record<number, SupportCue>> = {
       },
     ],
   },
-  '111000561': { families: ['elemental hero', 'neo spacian'] },
 };

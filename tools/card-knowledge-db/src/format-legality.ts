@@ -1,3 +1,8 @@
+// Official non-duel prize cards plus the event-restricted attendance promo. See docs/FORMAT_EXCLUSIONS.md.
+export const NON_COMPETITIVE_CARD_IDS: ReadonlySet<number> = new Set([
+  111000561, 501000000, 501000001, 501000002, 501000003, 501000004, 501000006, 501000007,
+]);
+
 export type BanlistStatus = 'Forbidden' | 'Limited' | 'Semi-Limited' | 'Unlimited';
 export type LegalityVerdict = 'legal' | 'restricted' | 'not-legal';
 export type BanlistSource = 'ban_goat' | 'ban_tcg' | 'local';
@@ -106,7 +111,7 @@ export function evaluateCardForFormat(
   localBanlist: BanlistSnapshot | null,
 ): FormatLegalityResult {
   const tcgDate = card.tcgDate;
-  let inPool = true;
+  let inPool = !NON_COMPETITIVE_CARD_IDS.has(card.id);
 
   if (!tcgDate) {
     inPool = false;

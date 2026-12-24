@@ -21,7 +21,6 @@ import { DecklistTileComponent } from './decklist-tile.component';
     <section class="library-page">
       <header class="library-workspace-header">
         <div>
-          <h1>Deck Studio</h1>
           <p>{{ 'studio.localNote' | translate }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">

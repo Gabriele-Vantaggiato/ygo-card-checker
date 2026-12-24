@@ -75,11 +75,19 @@ export class ProtocolCatalogService {
     const data = await this.load();
     if (deckErrors(snapshot.deck, data.cards).length || deckErrors(opponent, data.cards).length)
       throw Error('Lista non valida HAT.');
-    const check = await fetch(LOOPBACK + '/health', {
-      credentials: 'omit',
-      cache: 'no-store',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
-    });
+    let check: Response;
+    try {
+      check = await fetch(LOOPBACK + '/health', {
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+      });
+    } catch (error) {
+      if (signal.aborted) throw error;
+      throw Error(
+        'Bridge locale non disponibile. Avvia il motore EDOPro sul PC per i duelli CPU; l’analisi delle mani resta disponibile.',
+      );
+    }
     if (!check.ok) throw Error('Bridge locale non disponibile.');
     const health = await check.json();
     if (!health.ok) throw Error('Motore locale non pronto.');

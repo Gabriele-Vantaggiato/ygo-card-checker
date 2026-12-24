@@ -115,7 +115,11 @@ export function validateJob(input) {
           id <= 0 ||
           !roster[id] ||
           !legality.playable[id]?.includes('hat') ||
-          (roster[id]?.tcgDate && roster[id].tcgDate > '2014-07-13')
+          /Pendulum|Link|Skill Card|Token/i.test(roster[id]?.type ?? '') ||
+          (roster[id]?.tcgDate &&
+            (!/^\d{4}-\d{2}-\d{2}$/.test(roster[id].tcgDate) ||
+              roster[id].tcgDate > '2014-07-13' ||
+              roster[id].tcgDate < '2002-03-08'))
         )
           throw new Error(label + ': not in HAT roster: ' + id);
         const c = roster[id];

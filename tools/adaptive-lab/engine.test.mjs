@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {
+  evaluateCardForFormat,
+  NON_COMPETITIVE_CARD_IDS,
+} from '../card-knowledge-db/src/format-legality.ts';
+import { validateJob } from '../rogue-duel/common.mjs';
 import { readFileSync } from 'node:fs';
 import {
   buildHatCatalog,
@@ -34,6 +39,41 @@ test('real HAT dataset and verified references', () => {
   assert.ok(corpus.every((d) => deckErrors(d, catalog).length === 0));
   console.log('Legal catalog', catalog.size, 'validated references', corpus.length);
 });
+test('noncompetitive prize and attendance collectibles are excluded from generator, index and bridge', () => {
+  const formats = json('formats.json');
+  const index = json('card-knowledge/format-legality.json');
+  for (const id of NON_COMPETITIVE_CARD_IDS) {
+    assert.equal(catalog.has(id), false);
+    assert.equal(index.playable[id], undefined);
+    for (const format of formats)
+      assert.equal(
+        evaluateCardForFormat(
+          {
+            id,
+            name: 'Collectible',
+            tcgDate: '2004-01-01',
+            banTcg: null,
+            banGoat: null,
+            formats: [],
+          },
+          format,
+          null,
+        ).maxCopies,
+        0,
+      );
+    assert.throws(
+      () =>
+        validateJob({
+          deck: { ...corpus[0], side: [id] },
+          opponent: corpus[0],
+          games: 2,
+          seed: 64,
+        }),
+      /not in HAT roster/,
+    );
+  }
+});
+
 test('YDK roundtrip; invalid numbers, missing sections, oversize', () => {
   const d = corpus[0];
   assert.deepEqual(parseYdk(serializeYdk(d)), { main: d.main, extra: d.extra, side: d.side });

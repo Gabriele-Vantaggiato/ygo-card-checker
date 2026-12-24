@@ -22,8 +22,8 @@ const index = JSON.parse(
 );
 const e = (id) => index.entries[id];
 assert.equal(index.coverage.catalog, 14641);
-assert.equal(index.coverage.hat, 6091);
-assert.ok(index.coverage.matchedHat >= 6087);
+assert.equal(index.coverage.hat, 6083);
+assert.ok(index.coverage.matchedHat >= 6082);
 assert.ok(index.coverage.matched >= 14327);
 assert.ok(nativeTypeLabels(e(69757518)[2][2], true).includes('Xyz'));
 assert.ok(nativeTypeLabels(e(19139516)[2][2], true).includes('Tuner'));

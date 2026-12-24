@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="YGO Card Checker">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7dc9e"/><stop offset="1" stop-color="#947344"/></linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#22434a"/><stop offset="1" stop-color="#0c1820"/></linearGradient>
+  </defs>
+  <path fill="url(#core)" stroke="url(#rim)" stroke-width="2.5" d="M32 2.5 57.5 17v30L32 61.5 6.5 47V17Z"/>
+  <path stroke="#78b6a7" stroke-opacity=".5" stroke-width="1" fill="none" d="M32 7 53 19v26L32 57 11 45V19Z"/>
+  <path fill="#13282c" stroke="#79c2b1" stroke-width="1.8" stroke-linejoin="round" d="m15 19 21-6 10 34-21 6Z"/>
+  <path fill="#14242e" stroke="#bda56a" stroke-width="1.8" stroke-linejoin="round" d="m27 13 22 6-10 34-22-6Z"/>
+  <rect x="20" y="15" width="24" height="34" rx="3" fill="#17282e" stroke="url(#rim)" stroke-width="2.4"/>
+  <path fill="#f2d293" d="M32 19.5 35 27l7.5 3-7.5 3-3 7.5-3-7.5-7.5-3 7.5-3Z"/>
+  <path d="M27.5 44h9" stroke="#75b7aa" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

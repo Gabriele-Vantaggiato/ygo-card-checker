@@ -48,7 +48,6 @@ interface DeckReturnContext {
     <main class="page-main checker-page">
       <header class="checker-toolbar">
         <div class="checker-toolbar-copy min-w-0">
-          <h1 class="checker-toolbar-title">{{ 'checker.pageTitle' | translate }}</h1>
           <p class="checker-toolbar-sub">{{ 'checker.pageSubtitle' | translate }}</p>
         </div>
         <div class="checker-toolbar-format sm:hidden">

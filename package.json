@@ -67,7 +67,8 @@
     "lab:native": "node --import tsx tools/adaptive-lab/build-native-recipe-index.mjs",
     "lab:support": "node --import tsx tools/adaptive-lab/build-support-index.mjs",
     "index:native": "node --import tsx tools/card-index/build-native-metadata.mjs",
-    "test:native-metadata": "node --import tsx tools/card-index/native-metadata.test.mjs"
+    "test:native-metadata": "node --import tsx tools/card-index/native-metadata.test.mjs",
+    "test:release:browser": "node tools/adaptive-lab/release-browser.test.cjs"
   },
   "private": true,
   "dependencies": {

@@ -1,0 +1,323 @@
+import { DOCUMENT } from '@angular/common';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { I18nService } from '../../services/i18n.service';
+
+// Change the release ID when shipping a new set of notes, not on ordinary hot reloads.
+const RELEASE_ID = '2026.12.24';
+const SEEN_KEY = 'ygo.release-notes.seen';
+const sections = [
+  {
+    title: 'Adaptive Deck Lab',
+    route: '/adaptive-lab',
+    image: 'adaptive.jpg',
+    it: 'Parti da una carta chiave (es. C5) o da una lista. Esplora le vie di evocazione, le tech compatibili, costruisci una variante e confronta le mani con lo stesso seed. Copia YDKE o salva una nuova lista senza sovrascrivere l’originale.',
+    en: 'Start from a key card (e.g. C5) or an existing list. Explore summoning routes and compatible techs, build a variant and compare hands with the same seed. Copy YDKE or save a separate list.',
+  },
+  {
+    title: 'Intent Lab',
+    route: '/intent',
+    image: 'intent.jpg',
+    it: 'Scrivi un obiettivo oppure prova Adaptive · C5. Intent genera una scrivania deterministica, con simulazioni, frequenze, dipendenze e analisi. Le superfici rimangono salvate sul dispositivo.',
+    en: 'Describe a goal or try Adaptive · C5. Intent builds a deterministic workspace with samples, frequencies, dependencies and analysis. Workspaces stay on your device.',
+  },
+  {
+    title: 'Protocollo Studio',
+    route: '/protocollo',
+    image: 'protocol.jpg',
+    it: 'Trasferisci il mazzo da Adaptive o Intent. Studia le mani critiche, i marker, il recupero alla pescata e le linee compatibili. Il bridge locale abilita anche i duelli CPU EDOPro sperimentali.',
+    en: 'Transfer your deck from Adaptive or Intent. Study critical hands, markers, next-draw recovery and compatible lines. The local bridge also enables experimental EDOPro CPU duels.',
+  },
+  {
+    title: 'Replay CPU',
+    route: '/protocollo/replay?cpu=1',
+    image: null,
+    it: 'Dai risultati dei duelli CPU, apri un singolo replay per verificare seed, esito e timeline osservata. L’analisi mostra solo informazioni visibili; non ricostruisce tutte le chain e non rivela la mano opposta.',
+    en: 'Open a single CPU replay from the duel results to verify the seed, outcome and observed timeline. It shows visible information only, not every chain or the opponent’s hidden hand.',
+  },
+  {
+    title: 'Catalogo & interfaccia / Catalog & interface',
+    route: '/search',
+    image: null,
+    it: 'Ricerca con metadati MDPro4/YGORD, 32 categorie e 25 tipi e sottotipi. Nuovo logo, icone, header uniformi e temi nelle Impostazioni.',
+    en: 'Search using MDPro4/YGORD metadata, 32 categories and 25 types and subtypes. New logo, icons, shared headers and themes in Settings.',
+  },
+] as const;
+
+@Component({
+  selector: 'app-release-notes',
+  standalone: true,
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<dialog
+    #modal
+    class="modal release-modal"
+    aria-labelledby="release-title"
+    (close)="seen()"
+  >
+    <div class="modal-box release-box">
+      <header class="release-head">
+        <img src="/ygocc-mark.svg" alt="" width="48" height="48" />
+        <div class="min-w-0 flex-1">
+          <p class="release-kicker">YGO CARD CHECKER · {{ version }}</p>
+          <h2 id="release-title">{{ it() ? 'Novità di questa versione' : 'What’s new' }}</h2>
+        </div>
+        <form method="dialog">
+          <button
+            type="submit"
+            class="btn btn-ghost btn-circle btn-sm"
+            [attr.aria-label]="it() ? 'Chiudi changelog' : 'Close changelog'"
+          >
+            &#215;
+          </button>
+        </form>
+      </header>
+      <div class="release-scroll">
+        <p class="release-lead">
+          {{
+            it()
+              ? 'Una nuova esperienza di deckbuilding: dalla carta chiave all’analisi e al replay, in un unico flusso.'
+              : 'A new deckbuilding experience: from a key card to analysis and replay in one connected workflow.'
+          }}
+        </p>
+        <div class="release-callout">
+          <strong>{{
+            it() ? 'Prova il flusso C5 in 3 passi' : 'Try the C5 workflow in 3 steps'
+          }}</strong>
+          <p>
+            {{
+              it()
+                ? '1. Intent → Adaptive · C5. 2. Continua in Adaptive e apri Protocollo. 3. Con il bridge locale avvia un batch CPU e scegli un replay.'
+                : '1. Intent → Adaptive · C5. 2. Continue in Adaptive and open Protocollo. 3. With the local bridge, run a CPU batch and choose a replay.'
+            }}
+          </p>
+        </div>
+        @for (section of notes; track section.title; let index = $index) {
+          <article class="release-card">
+            <div class="release-card-top">
+              <span class="release-number">0{{ index + 1 }}</span>
+              <h3>{{ section.title }}</h3>
+            </div>
+            <p>{{ it() ? section.it : section.en }}</p>
+            @if (section.image) {
+              <figure>
+                <img
+                  [src]="'/assets/changelog/' + section.image"
+                  [alt]="(it() ? 'Anteprima del caso C5: ' : 'C5 preview: ') + section.title"
+                  loading="lazy"
+                />
+                <figcaption>
+                  {{
+                    it()
+                      ? 'Schermata reale · esempio C5, seed 64'
+                      : 'Actual screenshot · C5 example, seed 64'
+                  }}
+                </figcaption>
+              </figure>
+            }
+            @if (section.route !== '/protocollo/replay?cpu=1') {
+              <a [routerLink]="section.route" (click)="close()" class="btn btn-xs btn-outline"
+                >{{ it() ? 'Apri sezione' : 'Open section' }} &#8594;</a
+              >
+            }
+          </article>
+        }
+        <p class="release-footnote">
+          {{
+            it()
+              ? 'Le percentuali modellate non sono win rate da torneo. La CPU è sperimentale; senza bridge, le simulazioni di mano e il deckbuilding restano disponibili. Arena interattiva in evoluzione.'
+              : 'Modeled percentages are not tournament win rates. CPU is experimental; opening simulations and deckbuilding work without the bridge. Interactive Arena is evolving.'
+          }}
+        </p>
+      </div>
+      <footer class="release-bottom">
+        <span>{{
+          it()
+            ? 'Rileggi sempre da Impostazioni → Novità.'
+            : 'Read again any time from Settings → What’s new.'
+        }}</span>
+        <form method="dialog">
+          <button class="btn btn-primary" type="submit">
+            {{ it() ? 'Inizia a esplorare' : 'Start exploring' }}
+          </button>
+        </form>
+      </footer>
+    </div>
+  </dialog>`,
+  styles: [
+    `
+      .release-box {
+        width: min(740px, calc(100vw - 24px));
+        max-width: none;
+        max-height: calc(100dvh - 28px);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 20px;
+        overflow: hidden;
+        background: var(--ygo-surface);
+        border: 1px solid var(--ygo-edge);
+        border-radius: 18px;
+      }
+      .release-head,
+      .release-bottom,
+      .release-card-top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .release-head {
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--ygo-edge);
+      }
+      .release-kicker {
+        font-size: 0.68rem;
+        letter-spacing: 0.13em;
+        color: var(--color-primary);
+        font-weight: 750;
+      }
+      .release-head h2 {
+        font-size: clamp(1.05rem, 3vw, 1.6rem);
+        font-weight: 750;
+        margin: 2px 0;
+      }
+      .release-head img {
+        flex: none;
+      }
+      .release-scroll {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        display: grid;
+        gap: 12px;
+        padding-right: 4px;
+      }
+      .release-lead,
+      .release-card p,
+      .release-callout p {
+        font-size: 0.88rem;
+        line-height: 1.55;
+      }
+      .release-callout,
+      .release-card {
+        background: var(--ygo-surface-strong);
+        border: 1px solid var(--ygo-edge);
+        border-radius: 12px;
+        padding: 14px;
+        display: grid;
+        gap: 8px;
+      }
+      .release-callout {
+        border-color: var(--ygo-selected-edge);
+      }
+      .release-card h3 {
+        font-size: 1rem;
+        font-weight: 750;
+      }
+      .release-number {
+        color: var(--color-primary);
+        font-weight: 800;
+        font-size: 0.75rem;
+      }
+      .release-card figure {
+        margin: 0;
+      }
+      .release-card img {
+        width: 100%;
+        height: auto;
+        max-height: 280px;
+        object-fit: contain;
+        display: block;
+        border: 1px solid var(--ygo-edge);
+        border-radius: 8px;
+        background: var(--ygo-surface);
+      }
+      figcaption,
+      .release-footnote,
+      .release-bottom span {
+        font-size: 0.75rem;
+        color: var(--ygo-muted);
+        line-height: 1.45;
+      }
+      figcaption {
+        margin-top: 5px;
+      }
+      .release-card a {
+        justify-self: start;
+      }
+      .release-bottom {
+        justify-content: space-between;
+        border-top: 1px solid var(--ygo-edge);
+        padding-top: 12px;
+        flex-shrink: 0;
+      }
+      .release-bottom form {
+        flex-shrink: 0;
+      }
+      @media (max-width: 500px) {
+        .release-box {
+          padding: 12px;
+          gap: 10px;
+        }
+        .release-head {
+          gap: 8px;
+        }
+        .release-head img {
+          width: 36px;
+          height: 36px;
+        }
+        .release-card,
+        .release-callout {
+          padding: 10px;
+        }
+        .release-bottom {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .release-bottom form,
+        .release-bottom button {
+          width: 100%;
+        }
+      }
+    `,
+  ],
+})
+export class ReleaseNotesComponent {
+  private readonly document = inject(DOCUMENT);
+  private readonly i18n = inject(I18nService);
+  private readonly modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
+  protected readonly notes = sections;
+  protected readonly version = RELEASE_ID;
+  protected readonly it = () => this.i18n.lang() === 'it';
+  constructor() {
+    afterNextRender(() => {
+      try {
+        if (this.document.defaultView?.localStorage.getItem(SEEN_KEY) === RELEASE_ID) return;
+      } catch {}
+      this.open();
+    });
+  }
+  open(): void {
+    const dialog = this.modal().nativeElement;
+    if (!dialog.open) dialog.showModal();
+  }
+  close(): void {
+    const dialog = this.modal().nativeElement;
+    if (dialog.open) dialog.close();
+  }
+  protected seen(): void {
+    try {
+      this.document.defaultView?.localStorage.setItem(SEEN_KEY, RELEASE_ID);
+    } catch {
+      /* private mode */
+    }
+  }
+}

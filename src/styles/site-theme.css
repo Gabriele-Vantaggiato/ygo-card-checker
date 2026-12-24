@@ -83,29 +83,98 @@ html[data-ygo-theme] {
   letter-spacing: 0.04em;
   color: var(--color-primary);
 }
-.site-theme-picker {
+/* Shared shell rhythm, applied to all primary tools. */
+.app-shell {
+  --studio-width: 1510px;
+  --studio-gutter: clamp(14px, 2vw, 24px);
+  --studio-gap: 14px;
+  --studio-panel-padding: 16px;
+}
+.studio-navbar {
+  padding: 0 !important;
+}
+.studio-header-inner {
+  width: 100%;
+  max-width: var(--studio-width);
+  min-height: 64px;
+  margin-inline: auto;
+  padding: 10px var(--studio-gutter);
   display: flex;
   align-items: center;
-  gap: 5px;
-  flex: none;
+  gap: 12px;
 }
-.site-theme-picker label {
-  font-size: 0.72rem;
-  color: var(--ygo-muted);
-  font-weight: 600;
-}
-.site-theme-picker select {
-  min-height: 36px;
-  width: 120px;
-  background-color: var(--color-base-100);
-  color: var(--color-base-content);
-  border-color: var(--ygo-edge);
-}
-.lab-navbar h1 {
+.studio-header-title {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--color-primary);
 }
-.lab-navbar .lab-navbar-caption {
+.studio-header-title h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.studio-mobile-mark {
+  flex: 0 0 34px;
+}
+.studio-mobile-mark img {
+  display: block;
+  width: 34px;
+  height: 34px;
+}
+.lab-navbar-caption {
   color: var(--ygo-muted);
+}
+.studio-section #main-content main:is(.page-main, .protocollo) {
+  max-width: var(--studio-width);
+  padding: var(--studio-gutter);
+  margin-inline: auto;
+  width: 100%;
+  min-width: 0;
+}
+.studio-section #main-content main:is(.page-stack, .adaptive-lab, .protocollo, .checker-page) {
+  gap: var(--studio-gap);
+}
+.studio-section .adaptive-lab .lab-panel,
+.studio-section .protocollo .panel,
+.studio-section .intent-page .intent-maker {
+  padding: var(--studio-panel-padding);
+  border-radius: 16px;
+}
+.studio-section .studio-context {
+  min-height: 0;
+  padding-block: 10px;
+}
+.studio-section .library-page {
+  padding: 0;
+}
+.studio-section .library-workspace-header {
+  padding-block: 8px;
+}
+.studio-settings-box {
+  width: min(420px, calc(100vw - 28px));
+  background: var(--ygo-surface);
+  border: 1px solid var(--ygo-edge);
+  border-radius: 16px;
+}
+.studio-settings-box .site-theme-picker {
+  display: grid;
+  gap: 8px;
+  margin-block: 22px;
+}
+.site-theme-picker label {
+  font-weight: 700;
+}
+.site-theme-picker select {
+  width: 100%;
+}
+.site-theme-picker p {
+  color: var(--ygo-muted);
+  font-size: 0.75rem;
+}
+.studio-settings-trigger {
+  flex: 0 0 auto;
 }
 html[data-ygo-theme] .duel-landing {
   --lp-bg: var(--ygo-surface-strong);
@@ -208,31 +277,27 @@ html[data-ygo-theme] .intent-surface:not(.intent-midnight):not(.intent-parchment
   --ir-bar: color-mix(in srgb, var(--color-primary) 78%, var(--color-base-200));
 }
 @media (max-width: 767px) {
-  .site-theme-picker label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+  .app-shell {
+    --studio-gutter: 12px;
+    --studio-gap: 12px;
+    --studio-panel-padding: 12px;
   }
-  .site-theme-picker select {
-    width: 92px;
-    font-size: 0.73rem;
-    min-height: 38px;
-    padding-inline: 6px 18px;
-  }
-  .studio-navbar.lab-navbar {
+  .studio-header-inner {
     gap: 6px;
-    padding-inline: 10px;
+    min-height: 58px;
+    padding-block: 8px;
   }
-  .lab-navbar h1 {
-    font-size: 0.85rem;
-    white-space: normal;
-    line-height: 1.04;
+  .studio-header-title {
+    gap: 4px;
+  }
+  .studio-header-title h1 {
+    font-size: 0.88rem;
+    line-height: 1.13;
+  }
+  .studio-settings-trigger {
+    width: 36px;
+    min-height: 36px;
+    height: 36px;
   }
   .mobile-tab.app-nav-flagship {
     min-width: 70px;
