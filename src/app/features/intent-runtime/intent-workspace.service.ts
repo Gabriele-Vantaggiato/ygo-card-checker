@@ -246,7 +246,8 @@ export class IntentWorkspaceService {
         (r) =>
           r.opponentId !== match.opponentId ||
           r.cpuProfile !== match.cpuProfile ||
-          r.seed !== match.seed,
+          r.seed !== match.seed ||
+          (r.goalPolicy === true) !== (match.goalPolicy === true),
       ),
     ].slice(0, 5);
     this.updateWorkspace(workspaceId, { protocol: { ...workspace.protocol, matches } });

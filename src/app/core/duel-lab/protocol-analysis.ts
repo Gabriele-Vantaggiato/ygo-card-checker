@@ -1,3 +1,4 @@
+import { type CpuReplaySeries, validReplaySeries } from './cpu-replay.models';
 import {
   type LabDeck,
   type LabCard,
@@ -5,13 +6,15 @@ import {
   type HandReport,
   sampleOpening,
   evaluateHands,
-  rank4AstralAccess,
+  modeledGoalAccess,
+  directRank4Blueprint,
   rank4Blueprint,
   rankUpRoutes,
   recommend,
   deckErrors,
   bag,
 } from './deck-engine';
+import { summonRequirement, requirementLabel } from './summon-requirements';
 import { studyProtocol } from './effect-graph';
 import { bujinBlueprint, BUJIN_YAMATO, BUJIN_MARKERS, bujinMetrics } from './bujin-blueprint';
 import type { SemanticCardProfile } from '../../models/semantic-card.model';
@@ -62,6 +65,8 @@ export type ProtocolMatch = {
   winRate: number | null;
   goalRate: number | null;
   averageTurns: number | null;
+  replay?: CpuReplaySeries;
+  goalPolicy?: boolean;
 };
 export interface ProtocolSnapshot {
   /** Immutable snapshot of all sections: not a reference to the current editable decklist. */
@@ -75,6 +80,8 @@ export interface ProtocolSnapshot {
   risks: ProtocolRisk;
   routes: ProtocolRoute[];
   access: number | null;
+  /** v2 uses Lua-indexed Xyz material requirements; old snapshots are not comparable. */
+  accessModel?: 2;
   candidates: ProtocolCandidate[];
   matches: ProtocolMatch[];
 }
@@ -241,13 +248,38 @@ export function buildProtocol(
                 'Recycle banished and GY resources; Bujincarnation requires an empty field, Lightray three banished LIGHTs.',
             },
           ]
-        : rankUpRoutes(goal, data.cards).map((r) => ({
-            spell: r.spell.name,
-            bridges: r.targets.map((c) => c.name),
-            description: r.description,
-            english: r.english,
-          })),
-    access: rank4AstralAccess(d, goal, data.cards, opts.seed, opts.trials, opts.handSize),
+        : [
+            ...(goal && summonRequirement(goal)
+              ? [
+                  {
+                    spell: 'Native summon (LUA)',
+                    bridges: [goal.name],
+                    description: requirementLabel(summonRequirement(goal)),
+                    english: requirementLabel(summonRequirement(goal), true),
+                  },
+                ]
+              : []),
+            ...rankUpRoutes(goal, data.cards).map((r) => ({
+              spell: r.spell.name,
+              bridges: r.targets.map((c) => {
+                const req = summonRequirement(c);
+                return req?.exact
+                  ? c.name +
+                      ' (' +
+                      req.count +
+                      '×Lv' +
+                      req.level +
+                      (req.race ? ' ' + req.race : '') +
+                      (req.attribute ? ' ' + req.attribute : '') +
+                      ')'
+                  : c.name;
+              }),
+              description: r.description,
+              english: r.english,
+            })),
+          ],
+    accessModel: 2,
+    access: modeledGoalAccess(d, goal, data.cards, opts.seed, opts.trials, opts.handSize),
     candidates,
     matches: [],
   };
@@ -256,7 +288,11 @@ export function blueprintForGoal(
   goal: LabCard,
   catalog: ReadonlyMap<number, LabCard>,
 ): LabDeck | null {
-  return rank4Blueprint(goal, catalog)?.deck ?? bujinBlueprint(goal, catalog);
+  return (
+    rank4Blueprint(goal, catalog)?.deck ??
+    directRank4Blueprint(goal, catalog)?.deck ??
+    bujinBlueprint(goal, catalog)
+  );
 }
 export function isProtocolSnapshot(value: unknown): value is ProtocolSnapshot {
   if (!value || typeof value !== 'object') return false;
@@ -343,7 +379,9 @@ export function isProtocolSnapshot(value: unknown): value is ProtocolSnapshot {
         m.played + m.capped + m.failed === m.games &&
         probability(m.winRate) &&
         probability(m.goalRate) &&
-        (m.averageTurns === null || (typeof m.averageTurns === 'number' && m.averageTurns >= 0)),
+        (m.averageTurns === null || (typeof m.averageTurns === 'number' && m.averageTurns >= 0)) &&
+        (m.replay === undefined || validReplaySeries(m.replay)) &&
+        (m.goalPolicy === undefined || typeof m.goalPolicy === 'boolean'),
     )
   );
 }

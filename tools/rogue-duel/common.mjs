@@ -165,6 +165,22 @@ export function validateJob(input) {
       throw Error('Training requires exactly one duel');
     training = { seat: t.seat, opening: [...t.opening] };
   }
+  let replay = null;
+  if (input.replay !== undefined && input.replay !== null) {
+    const r = input.replay;
+    if (
+      !r ||
+      typeof r !== 'object' ||
+      Array.isArray(r) ||
+      ![0, 1].includes(r.seat) ||
+      Object.keys(r).some((k) => k !== 'seat')
+    )
+      throw Error('Replay requires seat 0 or 1');
+    if (input.games !== undefined && input.games !== 1)
+      throw Error('Replay requires exactly one duel');
+    if (training) throw Error('Batch replay cannot replay a fixed training opening');
+    replay = { seat: r.seat };
+  }
   const target = input.goalId ?? null;
   if (
     target !== null &&
@@ -179,9 +195,10 @@ export function validateJob(input) {
     goalId: target,
     goalPolicy: input.goalPolicy === true && target !== null,
     training,
+    replay,
     deck: validatedDeck,
     opponent: validatedOpponent,
-    games: training ? 1 : bounded(input.games, 1, 100, 'games', 10),
+    games: training || replay ? 1 : bounded(input.games, 1, 100, 'games', 10),
     seed: bounded(input.seed, 0, 4294967295, 'seed', 42),
     maxTurns: bounded(input.maxTurns, 1, 200, 'maxTurns', 80),
     maxDecisions: bounded(input.maxDecisions, 1, 20000, 'maxDecisions', 5000),
@@ -190,7 +207,7 @@ export function validateJob(input) {
 export function gameInfo(job, index) {
   return {
     seed: (job.seed + Math.imul(Math.floor(index / 2), 0x9e3779b9)) >>> 0,
-    testedSeat: job.training?.seat ?? index % 2,
+    testedSeat: job.replay?.seat ?? job.training?.seat ?? index % 2,
   };
 }
 export function summarize(job, results, status = 'complete') {
@@ -209,6 +226,9 @@ export function summarize(job, results, status = 'complete') {
     profile,
     limitations,
     training: !!job.training,
+    replay: !!job.replay,
+    maxTurns: job.maxTurns,
+    maxDecisions: job.maxDecisions,
     ...(job.training ? { trainingOpening: job.training.opening } : {}),
     cpuProfile: job.cpuProfile ?? 'rogue-goat',
     opponentCpuProfile: job.opponentCpuProfile ?? 'rogue-goat',
@@ -222,7 +242,7 @@ export function summarize(job, results, status = 'complete') {
     goalId: job.goalId ?? null,
     goalPolicy: job.goalPolicy === true,
     goalReached,
-    goalRate: !job.training && job.goalId && played ? goalReached / played : null,
+    goalRate: !job.training && !job.replay && job.goalId && played ? goalReached / played : null,
     seed: job.seed,
     games: job.games,
     wins,
@@ -231,8 +251,8 @@ export function summarize(job, results, status = 'complete') {
     capped,
     failed,
     played,
-    winRate: !job.training && played ? wins / played : null,
-    scoreRate: !job.training && played ? (wins + draws / 2) / played : null,
+    winRate: !job.training && !job.replay && played ? wins / played : null,
+    scoreRate: !job.training && !job.replay && played ? (wins + draws / 2) / played : null,
     averageTurns: played
       ? results
           .filter((r) => ['win', 'loss', 'draw'].includes(r.result))

@@ -1,0 +1,15 @@
+# Deterministic summon planning (HAT first)
+
+The native card script registration is indexed separately from the play policy. The generated index contains structural evidence from the existing local MDPro script snapshot; it contains no copied Lua implementation or mod script. Rebuild with `node --import tsx tools/adaptive-lab/build-summon-index.mjs`, then format the generated file with the project formatter.
+
+- The parser recognizes explicit, complete standard Xyz registrations: level, material count, optional simple race/attribute filter. More complex predicates, alternative summon conditions, Fusion, Synchro, Link, Pendulum and Ritual registrations remain structural evidence until their conditions are modeled. No generic two-body assumption is made for unknown predicates.
+- HAT legal catalog is the source of allowed cards. Generic rank-four direct prototypes and Rank-Up routes share the material index. Typed material requirements cannot be satisfied by arbitrary level four bodies. The rank-up prototype prioritizes the least demanding verified generic bridge.
+- The opening estimator models only explicit sequences with an initially empty field and one Normal Summon, physical hand consumption, Photon Thrasher before other monsters, Dynatherium, Kagetokage, Tin Goldfish/Goblindbergh, Summoner Monk (an available spell cost and actual remaining deck target), verified level-four Instant Fusion target. It omits arbitrary effect chains, graveyard setup, opponent disruption, most searchers, historical errata and unknown predicates. It is not a win probability or full legality proof.
+- Actual EDOPro results are the separate evidence: completed duels, observed boss presence, interruption/failure/cap. An older Intent workspace may preserve its old report, but its obsolete access estimate is not displayed as v2.
+- Universal CPU Overhaul (All-in-One) is a useful architectural reference: plan across legal engine choices, keep materials available and evaluate follow-up. Its mod source includes AGPL-3.0; no code from it was copied or bundled. The independent project logic continues to use the existing local EDOPro bridge. Support a different format by supplying that format's legal pool and procedures rather than mixing later-era cards into HAT.
+
+Real play takes precedence over any estimated path. This change does not modify interactive Arena controls.
+
+Evolution Lab tests up to three candidate swaps against the unchanged current deck using six matched games per list, the selected opponent/profile, identical seed and seats. Goal deltas and win deltas require the same completed pairs; failed, capped and unmatched samples are excluded. The next-draw recovery measure remains a marker-based heuristic. The user explicitly chooses whether to apply a swap.
+
+Run the real tests with `npm run test:protocollo:cpu` on a PC with Rogue Duelist. Simulation Replay keeps the original ordered decision digest, outcome, seed, seat and engine/policy fingerprint; reconstructs only after the user selects a game, verifies the same result, and masks opponent hand and face-down identities. The old MDPro4 importer remains separate.

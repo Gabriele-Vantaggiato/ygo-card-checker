@@ -25,4 +25,11 @@ export { recommend } from './synergy-recommender';
 export type { DuelOutcome } from './duel-comparison';
 export { pairedWinDelta } from './duel-comparison';
 export type { RankRoute, SeedBlueprint } from './rank-up';
-export { rankUpRoutes, rank4Blueprint, rank4AstralHandAccess, rank4AstralAccess } from './rank-up';
+export {
+  rankUpRoutes,
+  rank4Blueprint,
+  rank4AstralHandAccess,
+  rank4AstralAccess,
+  directRank4Blueprint,
+  modeledGoalAccess,
+} from './rank-up';

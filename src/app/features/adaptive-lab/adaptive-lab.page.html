@@ -190,12 +190,21 @@
             }
           </div>
         </div>
+        @if (goalRequirement()) {
+          <p class="lab-muted">
+            {{ t('Procedura nativa (LUA)', 'Native procedure (LUA)') }}: {{ materialLabel(goal) }}
+          </p>
+        }
         @if (goalBlueprint(); as bp) {
           <div class="lab-path">
-            <span>{{ t('2 mostri Lv4', '2 Level 4 monsters') }}</span
-            ><b>→</b><span>{{ bp.bridge.name }}</span
-            ><b>→</b><span>{{ bp.route.spell.name }}</span
-            ><b>→</b><strong>{{ goal.name }}</strong>
+            <span>{{ materialLabel(bp.bridge) }}</span
+            ><b>→</b>
+            @if (bp.route; as route) {
+              <span>{{ bp.bridge.name }}</span
+              ><b>→</b><span>{{ route.spell.name }}</span
+              ><b>→</b>
+            }
+            <strong>{{ goal.name }}</strong>
           </div>
           <div class="lab-blueprint-notes">
             @for (note of i18n.lang() === 'it' ? bp.notes : bp.englishNotes; track note) {
@@ -207,15 +216,18 @@
               <div class="lab-metrics">
                 <div>
                   <b>{{
-                    t('Mani: Astral + due corpi Lv4', 'Hands: Astral + two Level 4 bodies')
+                    t(
+                      'Accesso obiettivo: linee di apertura modellate',
+                      'Goal access: modeled opening lines'
+                    )
                   }}</b
                   ><strong>{{ pct(r.goalDraft) }}</strong
                   ><small
                     >{{ r.draft?.trials }}
                     {{
                       t(
-                        'mani, stima conservativa senza interruzioni',
-                        'hands, conservative access estimate without disruption'
+                        'mani, stima dei percorsi modellati senza interruzioni (non verifica EDOPro)',
+                        'hands, modeled paths without disruption (not EDOPro verification)'
                       )
                     }}</small
                   >
@@ -1222,20 +1234,37 @@
             {{ t('Avversario', 'Opponent') }}: {{ r.opponent }} · CPU
             {{ r.draft.cpuProfile ?? 'rogue-goat' }}
           </h3>
-          @if (r.draft.goalId) {
+          @if (r.draft.goalId || r.base.goalId) {
             <div class="lab-note">
               <b
-                >{{ t('Boss osservato sul campo', 'Boss observed on field') }}:
-                {{ name(r.draft.goalId) }}</b
+                >{{
+                  t('Boss effettivamente osservato in campo', 'Boss actually observed on field')
+                }}: {{ name((r.draft.goalId ?? r.base.goalId)!) }}</b
               >
               <p>
-                {{ t('Base', 'Base') }} {{ pct(r.base.goalRate) }} · {{ t('Variante', 'Variant') }}
-                {{ pct(r.draft.goalRate) }} ({{ r.draft.goalReached }}
-                {{ t('duelli completati', 'completed duels') }}).
+                {{ t('Base', 'Base') }}:
+                @if (r.base.goalId) {
+                  {{ r.base.goalReached ?? 0 }}/{{ r.base.wins + r.base.losses + r.base.draws }}
+                  {{ t('completati con boss', 'completed with boss') }} · {{ pct(r.base.goalRate) }}
+                } @else {
+                  N/D
+                }
+                · {{ t('Variante', 'Variant') }}:
+                @if (r.draft.goalId) {
+                  {{ r.draft.goalReached ?? 0 }}/{{
+                    r.draft.wins + r.draft.losses + r.draft.draws
+                  }}
+                  {{ t('completati con boss', 'completed with boss') }} ·
+                  {{ pct(r.draft.goalRate) }}
+                } @else {
+                  N/D
+                }
+              </p>
+              <p>
                 {{
                   t(
-                    'Misura il comportamento della CPU, non la possibilità teorica di evocare la carta.',
-                    'Measures CPU play, not theoretical summonability.'
+                    'Solo i duelli completati entrano nel tasso. Replay individuali sotto, inclusi quelli interrotti o falliti se registrati.',
+                    'Only completed duels enter the rate. Individual replays below, including capped or failed when recorded.'
                   )
                 }}
               </p>
@@ -1272,6 +1301,54 @@
                 {{ t('coppie completate', 'matched completed games') }}.</small
               >
             </div>
+          </div>
+          <div class="lab-note">
+            <h4 class="font-semibold">{{ t('Replay CPU osservati', 'Observed CPU replays') }}</h4>
+            @for (series of [r.baseReplay, r.draftReplay]; track $index) {
+              @if (series) {
+                <details open class="mt-2">
+                  <summary class="cursor-pointer font-semibold">
+                    {{ series.label }} · {{ series.rows.length }}
+                    {{ t('duelli registrabili', 'replayable duels') }}
+                  </summary>
+                  <div class="flex flex-wrap gap-2 mt-2">
+                    @for (
+                      row of series.rows;
+                      track row.seed + ':' + row.testedSeat;
+                      let i = $index
+                    ) {
+                      <button
+                        type="button"
+                        class="btn btn-xs btn-outline"
+                        (click)="openCpuReplay(series, i)"
+                      >
+                        #{{ i + 1 }} · {{ row.result }} · T{{ row.turns }} ·
+                        {{ row.testedSeat === 0 ? t('1°', '1st') : t('2°', '2nd') }}
+                        @if (row.goalReached) {
+                          <span class="badge badge-sm badge-success">Boss T{{ row.goalTurn }}</span>
+                        }
+                      </button>
+                    }
+                  </div>
+                </details>
+              }
+            }
+            @if (!r.baseReplay && !r.draftReplay) {
+              <p>
+                {{
+                  t(
+                    'Nessuna sequenza verificabile; ripeti il batch con il bridge aggiornato.',
+                    'No verifiable sequence; rerun the batch with the updated bridge.'
+                  )
+                }}
+              </p>
+            }
+            <small>{{
+              t(
+                'Il replay rigenera lo stesso seed e seat con lo stesso motore; verifica il digest delle decisioni e l’esito originale.',
+                'Replay reruns the same seed and seat with the same engine, checking the decision digest and original outcome.'
+              )
+            }}</small>
           </div>
           <button class="btn btn-sm" (click)="downloadComparison()">
             {{ t('Esporta confronto JSON', 'Export comparison JSON') }}
@@ -1451,8 +1528,8 @@
         <p class="lab-muted">
           {{
             t(
-              'Prova fino a 18 sostituzioni legali negli stessi slot fisici delle mani. Il motore ordina per accesso al boss se supportato, poi per rischio senza starter. Nuovi starter classificati automaticamente sono da verificare. Nessuna modifica finché non scegli.',
-              'Test up to 18 legal swaps in the same physical opening slots. Rank by supported boss access, then no-opener risk. Automatically classified new openers require review. Nothing is changed until you choose.'
+              'Prova fino a 18 sostituzioni legali negli stessi slot fisici delle mani. Il motore ordina per accesso al boss se supportato, poi per rischio senza starter. Il criterio dei marker rimane identico: nessuna nuova carta viene contata come starter automaticamente. Nessuna modifica finché non scegli.',
+              'Test up to 18 legal swaps in the same physical opening slots. Rank by supported boss access, then no-opener risk. The same marker criterion is preserved; no new card is automatically counted as an opener. Nothing is changed until you choose.'
             )
           }}
         </p>
@@ -1462,7 +1539,10 @@
             }}<select
               class="select select-sm"
               [ngModel]="evolutionCut()"
-              (ngModelChange)="evolutionCut.set($event); evolutionResults.set([])"
+              [disabled]="duelBusy()"
+              (ngModelChange)="
+                evolutionCut.set($event); evolutionResults.set([]); evolutionDuelResult.set(null)
+              "
             >
               <option [ngValue]="null">{{ t('Scegli carta', 'Choose card') }}</option>
               @for (r of mainRows(); track r.id) {
@@ -1471,7 +1551,9 @@
             </select></label
           ><button
             class="btn btn-primary btn-sm"
-            [disabled]="evolutionCut() === null || !marked().size || errors().length > 0"
+            [disabled]="
+              duelBusy() || evolutionCut() === null || !marked().size || errors().length > 0
+            "
             (click)="buildEvolution()"
           >
             {{ t('Confronta varianti', 'Compare variants') }}
@@ -1486,6 +1568,89 @@
               )
             }}
           </p>
+        }
+        @if (evolutionResults().length) {
+          <div class="lab-inline">
+            <button
+              class="btn btn-primary btn-sm"
+              [disabled]="!eligibleToDuel() || duelBusy()"
+              (click)="verifyEvolution()"
+            >
+              {{
+                evolutionDuelPending()
+                  ? t('Verifica EDOPro in corso', 'EDOPro verification running')
+                  : t('Verifica le migliori 3 in EDOPro', 'Verify top 3 in EDOPro')
+              }}
+            </button>
+            @if (evolutionDuelPending()) {
+              <button class="btn btn-sm" (click)="cancel()">{{ t('Interrompi', 'Cancel') }}</button>
+            }
+            <small
+              >{{
+                selectedOpponent()?.name ??
+                  t('Seleziona avversario nel Duel Lab', 'Select opponent in Duel Lab')
+              }}
+              ·
+              {{
+                t(
+                  '6 duelli per lista, stessi seed e posti; nessuna modifica automatica.',
+                  '6 duels per list, same seeds and seats; no automatic changes.'
+                )
+              }}</small
+            >
+          </div>
+          @if (evolutionDuelResult(); as v) {
+            <article class="lab-note">
+              <strong
+                >EDOPro · {{ v.opponent }} · {{ v.profile }} · seed {{ v.seed }}
+                @if (v.goalPolicy) {
+                  · {{ t('CPU orientata al boss', 'Boss-seeking CPU') }}
+                }
+              </strong>
+              <p>
+                {{ t('Lista corrente', 'Current list') }}: {{ v.baseline.wins }}W /
+                {{ v.baseline.losses }}L / {{ v.baseline.draws }}D ·
+                {{ t('Boss osservato', 'Goal observed') }} {{ pct(v.baseline.goalRate) }}
+              </p>
+              @if (v.recommendedId !== null) {
+                <p class="lab-muted">
+                  {{
+                    t(
+                      'Miglioramento nel campione senza regressione osservata:',
+                      'Sample improvement without observed regression:'
+                    )
+                  }}
+                  <b>{{ name(v.recommendedId) }}</b
+                  >.
+                </p>
+              } @else {
+                <p class="lab-muted">
+                  {{
+                    t(
+                      'Nessuna variante migliora il campione senza regressioni: conserva la lista corrente.',
+                      'No variant improves the sample without regression: keep the current list.'
+                    )
+                  }}
+                </p>
+              }
+              @for (r of v.rows; track r.id) {
+                <p>
+                  <b>{{ name(r.cut) }} → {{ name(r.id) }}</b> · {{ r.report.wins }}W /
+                  {{ r.report.losses }}L / {{ r.report.draws }}D ·
+                  {{ t('Boss osservato', 'Goal observed') }} {{ pct(r.report.goalRate) }} ·
+                  {{ r.win.count }}/{{ v.games }} {{ t('coppie completate', 'completed pairs') }} ·
+                  {{ t('Delta vittorie', 'Win delta') }} {{ delta(0, r.win.delta) }} ·
+                  {{ t('Delta boss', 'Goal delta') }} {{ delta(0, r.goal.delta) }}
+                </p>
+              }
+              <small>{{
+                t(
+                  'Campione diagnostico: non è una previsione di torneo. Interruzioni, errori e cap sono esclusi dalle coppie.',
+                  'Diagnostic sample, not tournament prediction. Failed and capped games are excluded from pairs.'
+                )
+              }}</small>
+            </article>
+          }
         }
         @for (r of evolutionResults(); track r.id) {
           <article class="lab-note flex flex-wrap items-center gap-3">
@@ -1509,11 +1674,16 @@
                 }
               </p>
               <small
-                >{{ r.trialCount }}
-                {{ t('mani, stima non win rate', 'hands, not win rate') }}</small
+                >{{ r.trialCount }} {{ t('mani, stima non win rate', 'hands, not win rate') }} ·
+                {{ t('Recupero marker alla pescata', 'Next-draw marker recovery') }}
+                {{ pct(r.recoveryNextDraw) }} (n={{ r.recoverySample }})</small
               >
             </div>
-            <button class="btn btn-sm" (click)="applyEvolution(r.id, r.cut)">
+            <button
+              class="btn btn-sm"
+              [disabled]="duelBusy()"
+              (click)="applyEvolution(r.id, r.cut)"
+            >
               {{ t('Applica variante', 'Apply variant') }}
             </button>
           </article>

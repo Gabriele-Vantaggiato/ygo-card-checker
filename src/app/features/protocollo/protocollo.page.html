@@ -121,8 +121,8 @@
               ><strong>{{ pct(r.risks.recoveryNextDraw) }}</strong>
             </div>
             <div>
-              <small>{{ t('Accesso obiettivo stimato', 'Estimated goal access') }}</small
-              ><strong>{{ pct(r.access) }}</strong>
+              <small>{{ t('Accesso obiettivo modellato', 'Modeled goal access') }}</small
+              ><strong>{{ pct(r.accessModel === 2 ? r.access : null) }}</strong>
             </div>
           </div>
           <h3>{{ t('Mani senza marker: allenale', 'Hands without markers: train them') }}</h3>

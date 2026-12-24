@@ -1,6 +1,7 @@
 import { ArchiveStore } from './archive-store.mjs';
 import { ArenaSessions } from './arena-sessions.mjs';
 import { Worker } from 'node:worker_threads';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,7 +24,27 @@ const args = process.argv.slice(2),
     return i < 0 ? d : args[i + 1];
   };
 const dir = option('--engine', process.env.ROGUE_DUEL_ENGINE || defaultEngine());
+const simulationSignature = (() => {
+  const h = createHash('sha256');
+  for (const name of [
+    'worker.mjs',
+    'common.mjs',
+    'runtime.mjs',
+    'cpu-profiles.mjs',
+    'hat-policy.mjs',
+    'goal-policy.mjs',
+    'cpu-replay.mjs',
+    'arena-actions.mjs',
+    'xyz-material-policy.mjs',
+    '../../src/app/core/duel-lab/summon-index.generated.ts',
+  ]) {
+    h.update(name);
+    h.update(fs.readFileSync(new URL(name, import.meta.url)));
+  }
+  return h.digest('hex');
+})();
 function run(job) {
+  const engineVersion = checkEngine(dir).version;
   return new Promise((resolve) => {
     const results = [];
     let settled = false,
@@ -47,9 +68,13 @@ function run(job) {
             decisions: 0,
             lp: null,
             reason: 'worker-stopped',
-            error: reason,
+            error: job.replay ? 'Replay worker stopped' : reason,
           });
-      resolve(summarize(job, results, reason ? 'partial' : 'complete'));
+      resolve({
+        ...summarize(job, results, reason ? 'partial' : 'complete'),
+        engineVersion,
+        simulationSignature,
+      });
     }
     function timer() {
       clearTimeout(lastTimer);
@@ -238,6 +263,8 @@ function startServer() {
           cpuProfiles: CPU_PROFILES,
           archiveSupported: archive.available,
           arenaSupported: true,
+          replaySupported: true,
+          simulationSignature,
           trainingSupported: spec.version === '0.2.67',
           limitations,
         });
@@ -296,7 +323,7 @@ function startServer() {
       }
       return;
     }
-    if (req.method !== 'POST' || req.url !== '/simulate') {
+    if (req.method !== 'POST' || !['/simulate', '/replay'].includes(req.url)) {
       send(404, { error: 'Not found' });
       return;
     }
@@ -323,6 +350,8 @@ function startServer() {
       let job;
       try {
         job = validateJob(JSON.parse(body));
+        if ((req.url === '/replay') !== !!job.replay)
+          throw Error('Replay mode is only available via /replay');
         checkEngine(dir);
       } catch (e) {
         send(400, { error: e.message });

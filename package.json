@@ -61,7 +61,9 @@
     "test:protocollo": "node --import tsx --test tools/protocollo/*.test.mjs",
     "test:protocollo:real": "node tools/rogue-duel/arena-test.mjs && node tools/rogue-duel/arena-combo-test.mjs",
     "protocollo:serve": "node tools/rogue-duel/cli.mjs serve",
-    "test:browser": "node tools/adaptive-lab/browser.test.cjs"
+    "test:browser": "node tools/adaptive-lab/browser.test.cjs",
+    "lab:requirements": "node --import tsx tools/adaptive-lab/build-summon-index.mjs && prettier --write src/app/core/duel-lab/summon-index.generated.ts",
+    "test:protocollo:cpu": "node --import tsx tools/rogue-duel/goal-policy-test.mjs --real && node --import tsx tools/rogue-duel/cpu-replay-test.mjs --real"
   },
   "private": true,
   "dependencies": {

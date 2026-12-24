@@ -7,6 +7,7 @@ import { read, asset, checkEngine, gameInfo } from './common.mjs';
 import { goalChoice } from './goal-policy.mjs';
 import { createPolicy } from './cpu-profiles.mjs';
 import { loadRuntime } from './runtime.mjs';
+import { transcriptHash, createReplayRecorder, actionDescriptor } from './cpu-replay.mjs';
 const { dir, job } = workerData;
 try {
   const { MobileDuel, shuffleCPUDeck, api, data, scripts, cards } = await loadRuntime(dir, job);
@@ -20,6 +21,9 @@ try {
       openingIds,
       openingMatch,
       goalTurn = null;
+    const transcript = transcriptHash();
+    let recorder = null,
+      lastAction = null;
     const policies = [0, 1].map((s) =>
       createPolicy(s === info.testedSeat ? job.cpuProfile : job.opponentCpuProfile),
     );
@@ -75,6 +79,10 @@ try {
           goalTurn = state.turn;
       };
       observeGoal();
+      if (job.replay) {
+        recorder = createReplayRecorder(engine, info.testedSeat, api, job.goalId);
+        recorder.capture(state, 0, null, true);
+      }
       while (!state.finished && state.turn <= job.maxTurns && decisions < job.maxDecisions) {
         const guided = job.goalPolicy
           ? goalChoice(engine, info.testedSeat, job.goalId, data, api)
@@ -84,10 +92,22 @@ try {
         const choice =
           !guided && policy ? policy.choose(engine, seat, data, api, policy.memory) : null;
         if (choice) counts[seat === info.testedSeat ? 'tested' : 'opponent']++;
-        state = engine.respond(guided ?? choice?.response ?? engine.auto());
+        const response = guided ?? choice?.response ?? engine.auto();
+        const message = engine.pending;
+        transcript.add(message, response);
+        let action = null;
+        if (recorder) {
+          try {
+            action = actionDescriptor(message, response, api);
+          } catch {}
+        }
+        state = engine.respond(response);
         decisions++;
         observeGoal();
+        lastAction = action;
+        if (recorder) recorder.capture(state, decisions, action, !!state.finished);
       }
+      if (recorder) recorder.capture(state, decisions, lastAction, true);
       let result, reason, error;
       if (engine.errors?.length) {
         result = 'failed';
@@ -117,13 +137,15 @@ try {
           opening,
           reason,
           ...(job.training ? { training: true, openingIds, openingMatch } : {}),
+          decisionTranscriptHash: transcript.finish(),
+          ...(recorder ? { trace: recorder.finish() } : {}),
           cpuInterventions: counts,
           cpuRules: {
             tested: policies[info.testedSeat].memory?.interventions ?? {},
             opponent: policies[1 - info.testedSeat].memory?.interventions ?? {},
           },
           ...(job.goalId ? { goalReached: goalTurn !== null, goalTurn } : {}),
-          ...(error ? { error } : {}),
+          ...(error ? { error: job.replay ? 'Engine script error in replay' : error } : {}),
         },
       });
     } catch (e) {
@@ -136,13 +158,16 @@ try {
           lp: state?.lp ?? null,
           opening,
           ...(job.training ? { training: true, openingIds, openingMatch } : {}),
+          decisionTranscriptHash: transcript.finish(),
+          ...(recorder ? { trace: recorder.finish() } : {}),
           cpuInterventions: counts,
           cpuRules: {
             tested: policies[info.testedSeat].memory?.interventions ?? {},
             opponent: policies[1 - info.testedSeat].memory?.interventions ?? {},
           },
+          ...(job.goalId ? { goalReached: goalTurn !== null, goalTurn } : {}),
           reason: 'engine-exception',
-          error: String(e.message || e).slice(0, 800),
+          error: job.replay ? 'Engine exception in replay' : String(e.message || e).slice(0, 800),
         },
       });
     } finally {
@@ -153,5 +178,9 @@ try {
   }
   parentPort.postMessage({ done: true });
 } catch (e) {
-  parentPort.postMessage({ fatal: String(e.message || e).slice(0, 800) });
+  parentPort.postMessage({
+    fatal: job.replay
+      ? 'Replay engine initialization failed'
+      : String(e.message || e).slice(0, 800),
+  });
 }

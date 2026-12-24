@@ -64,3 +64,4 @@ NUL
 
 # Local development service logs
 *.log
+/bridge-*.err

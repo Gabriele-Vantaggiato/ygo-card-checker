@@ -1,3 +1,5 @@
+import { CpuReplayService } from '../../core/duel-lab/cpu-replay.service';
+import type { CpuReplaySeries } from '../../core/duel-lab/cpu-replay.models';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -61,6 +63,7 @@ import { mainDeckSnapshot } from './intent-simulator';
 })
 export class IntentWorkspacePage {
   private readonly router = inject(Router);
+  private readonly cpuReplay = inject(CpuReplayService);
   private readonly route = inject(ActivatedRoute);
   private readonly i18n = inject(I18nService);
   private readonly destroy = inject(DestroyRef);
@@ -71,6 +74,7 @@ export class IntentWorkspacePage {
   protected readonly protocolBusy = signal(false);
   protected readonly protocolError = signal('');
   protected readonly cpuChoice = signal<'hat-v1' | 'rogue-goat'>('rogue-goat');
+  protected readonly goalPolicy = signal(false);
   protected readonly opponentChoice = signal('');
   protected readonly duelCount = signal(4);
   private duelController: AbortController | null = null;
@@ -143,7 +147,10 @@ export class IntentWorkspacePage {
         q.get('seedGoal'),
         q.get('markers'),
       );
-    else if (this.runtime.active()?.protocol) void this.loadProtocolOptions();
+    else if (this.runtime.active()?.protocol) {
+      this.goalPolicy.set(this.runtime.active()?.protocol?.goalId != null);
+      void this.loadProtocolOptions();
+    }
   }
   protected tr(it: string, en: string): string {
     return this.i18n.lang() === 'it' ? it : en;
@@ -223,6 +230,7 @@ export class IntentWorkspacePage {
         ),
       );
       this.opponentChoice.set(this.opponents()[0]?.id ?? '');
+      this.goalPolicy.set(goalId !== null);
       await this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     } catch (e) {
       this.errorMessage.set(e instanceof Error ? e.message : 'Import non valido.');
@@ -294,6 +302,9 @@ export class IntentWorkspacePage {
       deckSnapshot: sections,
     });
     this.opponentChoice.set(this.opponents()[0]?.id ?? '');
+    this.goalPolicy.set(
+      goalId !== null && !/\b(?:senza|disattiva) (?:la )?cpu orientata\b/i.test(prompt),
+    );
     this.notice.set(
       this.tr(
         'Protocollo creato con campione condiviso Adaptive. Nessuna modifica alle decklist originali.',
@@ -325,6 +336,7 @@ export class IntentWorkspacePage {
         workspace.simulation.seed,
         ctl.signal,
         this.cpuChoice(),
+        this.goalPolicy(),
       );
       if (!ctl.signal.aborted) this.runtime.storeMatch(workspace.id, match);
     } catch (e) {
@@ -339,6 +351,14 @@ export class IntentWorkspacePage {
         this.duelController = null;
         this.protocolBusy.set(false);
       }
+    }
+  }
+  protected async openCpuReplay(series: CpuReplaySeries, index: number) {
+    try {
+      this.cpuReplay.select(series, index);
+      await this.router.navigate(['/protocollo/replay'], { queryParams: { cpu: 1 } });
+    } catch (e) {
+      this.protocolError.set(String((e as Error).message));
     }
   }
   protected cancelMatch(): void {
@@ -467,6 +487,7 @@ export class IntentWorkspacePage {
 
   protected chooseWorkspace(id: string): void {
     this.runtime.setActive(id);
+    this.goalPolicy.set(this.runtime.active()?.protocol?.goalId != null);
     if (this.runtime.active()?.protocol) void this.loadProtocolOptions();
     this.sampleIndex.set(0);
     this.errorMessage.set('');

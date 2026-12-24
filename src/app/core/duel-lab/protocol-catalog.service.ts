@@ -1,3 +1,4 @@
+import { replaySeriesFromReport } from './cpu-replay.models';
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom, forkJoin } from 'rxjs';
@@ -66,6 +67,7 @@ export class ProtocolCatalogService {
     seed: number,
     signal: AbortSignal,
     cpuProfile: 'hat-v1' | 'rogue-goat' = 'rogue-goat',
+    goalPolicy = false,
   ): Promise<ProtocolMatch> {
     if (!Number.isInteger(games) || games < 2 || games > 10 || games % 2 !== 0)
       throw Error('Scegli 2–10 duelli (numero pari).');
@@ -101,7 +103,7 @@ export class ProtocolCatalogService {
         seed,
         games,
         goalId: snapshot.goalId,
-        goalPolicy: false,
+        goalPolicy: goalPolicy && snapshot.goalId !== null,
         cpuProfile,
         opponentCpuProfile: 'rogue-goat',
       }),
@@ -118,13 +120,28 @@ export class ProtocolCatalogService {
       body.games !== games
     )
       throw Error('Report del motore non valido.');
-    if (body.cpuProfile !== cpuProfile || body.opponentCpuProfile !== 'rogue-goat')
+    if (
+      body.cpuProfile !== cpuProfile ||
+      body.opponentCpuProfile !== 'rogue-goat' ||
+      body.goalPolicy !== (goalPolicy && snapshot.goalId !== null)
+    )
       throw Error('Il motore non ha confermato il profilo CPU richiesto.');
     const goalRate = body.goalRate;
+    const replay = replaySeriesFromReport(
+      {
+        source: 'intent',
+        label: snapshot.goalName ?? 'Protocollo HAT',
+        deck: snapshot.deck,
+        opponent,
+        opponentName: opponent.name,
+      },
+      body,
+    );
     return {
       opponentId: opponent.id,
       opponentName: opponent.name,
       cpuProfile,
+      goalPolicy: body.goalPolicy === true,
       engineVersion: String(health.engineVersion ?? 'unknown'),
       seed,
       games,
@@ -136,6 +153,7 @@ export class ProtocolCatalogService {
       played,
       winRate: played ? wins / played : null,
       goalRate: typeof goalRate === 'number' && goalRate >= 0 && goalRate <= 1 ? goalRate : null,
+      ...(replay ? { replay } : {}),
       averageTurns:
         typeof body.averageTurns === 'number' && body.averageTurns >= 0 ? body.averageTurns : null,
     };

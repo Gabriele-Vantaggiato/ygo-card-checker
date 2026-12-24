@@ -73,3 +73,5 @@ npm run quality
 ```
 
 See [engineering guide](docs/CODE_STYLE.md). The optional real-runtime integration tests need installed Rogue Duelist 0.2.67. The bridge never captures MDPro4 or uploads game state; no original game assets or scripts are distributed by YGOCC.
+
+For Lua-derived summon planning, Evolution Lab verification and CPU Replay, see [Summon planning](docs/SUMMON_PLANNING.md).

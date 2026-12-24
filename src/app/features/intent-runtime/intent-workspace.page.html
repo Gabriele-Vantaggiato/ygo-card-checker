@@ -458,10 +458,10 @@
                         }}</small
                         ><b>{{ protocolRate(p.risks.noBreakerTag) }}</b>
                       </div>
-                      @if (p.access !== null) {
+                      @if (p.access !== null && p.accessModel === 2) {
                         <div>
                           <small>{{
-                            tr('Accesso Astral + due corpi Lv4', 'Astral + two Lv4 bodies access')
+                            tr('Accesso obiettivo: linee modellate', 'Goal: modeled opening access')
                           }}</small
                           ><b>{{ protocolRate(p.access) }}</b>
                         </div>
@@ -558,6 +558,23 @@
                         }}
                       </p>
                     </div>
+                    @if (p.goalId !== null) {
+                      <label class="flex items-center gap-2 text-sm mb-2">
+                        <input
+                          type="checkbox"
+                          class="checkbox checkbox-sm"
+                          [ngModel]="goalPolicy()"
+                          (ngModelChange)="goalPolicy.set($event)"
+                          [disabled]="protocolBusy()"
+                        />
+                        {{
+                          tr(
+                            'CPU orientata al boss · diagnostica (non ottimizza le vittorie)',
+                            'Goal-oriented CPU · diagnostic (does not optimize wins)'
+                          )
+                        }}
+                      </label>
+                    }
                     <div class="protocol-match-controls">
                       <label
                         >{{ tr('Avversario HAT', 'HAT opponent')
@@ -634,14 +651,26 @@
                               <th>Win rate</th>
                               <th>{{ tr('Boss osservato', 'Boss observed') }}</th>
                               <th>{{ tr('Seed', 'Seed') }}</th>
+                              <th>Replay CPU</th>
                             </tr>
                           </thead>
                           <tbody>
-                            @for (m of p.matches; track m.opponentId + m.cpuProfile + m.seed) {
+                            @for (
+                              m of p.matches;
+                              track m.opponentId +
+                                m.cpuProfile +
+                                m.seed +
+                                (m.goalPolicy ? 'goal' : 'baseline')
+                            ) {
                               <tr>
                                 <th>
                                   {{ m.opponentName
-                                  }}<small>{{ m.cpuProfile }} · {{ m.engineVersion }}</small>
+                                  }}<small
+                                    >{{ m.cpuProfile }} · {{ m.engineVersion }}
+                                    @if (m.goalPolicy) {
+                                      · Goal diagnostic
+                                    }
+                                  </small>
                                 </th>
                                 <td>{{ m.wins }} / {{ m.losses }} / {{ m.draws }}</td>
                                 <td>{{ m.played }} / {{ m.games }}</td>
@@ -649,6 +678,40 @@
                                 <td>{{ protocolRate(m.winRate) }}</td>
                                 <td>{{ protocolRate(m.goalRate) }}</td>
                                 <td>{{ m.seed }}</td>
+                                <td>
+                                  @if (m.replay; as series) {
+                                    <details>
+                                      <summary class="cursor-pointer">
+                                        {{ series.rows.length }} {{ tr('duelli', 'duels') }}
+                                      </summary>
+                                      <div class="flex flex-col gap-1 mt-1">
+                                        @for (
+                                          row of series.rows;
+                                          track row.seed + ':' + row.testedSeat;
+                                          let i = $index
+                                        ) {
+                                          <button
+                                            class="btn btn-xs btn-outline"
+                                            type="button"
+                                            (click)="openCpuReplay(series, i)"
+                                          >
+                                            #{{ i + 1 }} · {{ row.result }} · T{{ row.turns }} ·
+                                            {{
+                                              row.testedSeat === 0
+                                                ? tr('1°', '1st')
+                                                : tr('2°', '2nd')
+                                            }}
+                                            @if (row.goalReached) {
+                                              · Boss T{{ row.goalTurn }}
+                                            }
+                                          </button>
+                                        }
+                                      </div>
+                                    </details>
+                                  } @else {
+                                    <small>{{ tr('Ripeti il batch', 'Rerun batch') }}</small>
+                                  }
+                                </td>
                               </tr>
                             }
                           </tbody>

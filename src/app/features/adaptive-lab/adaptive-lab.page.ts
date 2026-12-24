@@ -1,3 +1,10 @@
+import { pairedGoalDelta } from '../../core/duel-lab/duel-comparison';
+import { CpuReplayService } from '../../core/duel-lab/cpu-replay.service';
+import {
+  type CpuReplaySeries,
+  replaySeriesFromReport,
+} from '../../core/duel-lab/cpu-replay.models';
+import { summonRequirement, requirementLabel } from '../../core/duel-lab/summon-requirements';
 import { ProtocolCatalogService } from '../../core/duel-lab/protocol-catalog.service';
 import { duelBridgeUrl } from '../../core/duel-lab/bridge-endpoint';
 import {
@@ -61,7 +68,8 @@ import {
   pairedWinDelta,
   rankUpRoutes,
   rank4Blueprint,
-  rank4AstralAccess,
+  modeledGoalAccess,
+  directRank4Blueprint,
   pairedSwapOpening,
 } from '../../core/duel-lab/deck-engine';
 
@@ -91,7 +99,12 @@ interface DuelReport {
   failed: number;
   winRate: number | null;
   averageTurns: number | null;
-  results?: (DuelOutcome & { openingMatch?: boolean; openingIds?: number[]; turns?: number })[];
+  results?: (DuelOutcome & {
+    openingMatch?: boolean;
+    openingIds?: number[];
+    turns?: number;
+    goalReached?: boolean;
+  })[];
 }
 interface Comparison {
   base: HandReport | null;
@@ -144,10 +157,16 @@ export class AdaptiveLabPage {
   readonly goalCard = computed(() =>
     this.seedGoal() !== null ? this.catalog().get(this.seedGoal()!) : undefined,
   );
+  readonly goalRequirement = computed(() => summonRequirement(this.goalCard()));
+  materialLabel(card: LabCard): string {
+    return requirementLabel(summonRequirement(card), this.i18n.lang() !== 'it');
+  }
   readonly goalRoutes = computed(() => rankUpRoutes(this.goalCard(), this.catalog()));
   readonly goalBlueprint = computed(() => {
     const goal = this.goalCard();
-    return goal ? rank4Blueprint(goal, this.catalog()) : null;
+    return goal
+      ? (rank4Blueprint(goal, this.catalog()) ?? directRank4Blueprint(goal, this.catalog()))
+      : null;
   });
   readonly anchor = signal<number | null>(null);
   readonly query = signal('');
@@ -245,9 +264,14 @@ export class AdaptiveLabPage {
   readonly health = signal<Health | null>(null);
   readonly engineStatus = signal<'idle' | 'connecting' | 'ready' | 'unavailable'>('idle');
   readonly duelBusy = signal(false);
-  readonly duelReports = signal<{ base: DuelReport; draft: DuelReport; opponent: string } | null>(
-    null,
-  );
+  private readonly cpuReplay = inject(CpuReplayService);
+  readonly duelReports = signal<{
+    base: DuelReport;
+    draft: DuelReport;
+    opponent: string;
+    baseReplay: CpuReplaySeries | null;
+    draftReplay: CpuReplaySeries | null;
+  } | null>(null);
   readonly duelError = signal('');
   private controller: AbortController | null = null;
   private readonly route = inject(ActivatedRoute);
@@ -273,6 +297,23 @@ export class AdaptiveLabPage {
       .slice(0, 12),
   );
   readonly protocolReport = signal<ReturnType<typeof studyProtocol>>(null);
+  readonly evolutionDuelResult = signal<{
+    opponent: string;
+    games: number;
+    seed: number;
+    profile: string;
+    goalPolicy: boolean;
+    baseline: DuelReport;
+    recommendedId: number | null;
+    rows: {
+      id: number;
+      cut: number;
+      report: DuelReport;
+      win: ReturnType<typeof pairedWinDelta>;
+      goal: ReturnType<typeof pairedGoalDelta>;
+    }[];
+  } | null>(null);
+  readonly evolutionDuelPending = signal(false);
   readonly evolutionCut = signal<number | null>(null);
   readonly evolutionResults = signal<
     Array<{
@@ -283,6 +324,8 @@ export class AdaptiveLabPage {
       multipleStarters: number;
       trialCount: number;
       deltaNoStarter: number;
+      recoveryNextDraw: number | null;
+      recoverySample: number;
       deltaGoal: number | null;
     }>
   >([]);
@@ -576,7 +619,7 @@ export class AdaptiveLabPage {
   startSeed(card: LabCard) {
     this.savedChoice.set('');
     this.refChoice.set('');
-    const plan = rank4Blueprint(card, this.catalog()),
+    const plan = rank4Blueprint(card, this.catalog()) ?? directRank4Blueprint(card, this.catalog()),
       bujin = bujinBlueprint(card, this.catalog());
     const d = plan?.deck ?? bujin ?? EMPTY_DECK();
     if (!plan && !bujin) d[card.isExtraDeck ? 'extra' : 'main'] = [card.id];
@@ -685,6 +728,7 @@ export class AdaptiveLabPage {
   invalidate() {
     this.controller?.abort();
     this.evolutionResults.set([]);
+    this.evolutionDuelResult.set(null);
     this.protocolReport.set(null);
     this.scenarioReport.set(null);
     this.samples.set(null);
@@ -754,8 +798,8 @@ export class AdaptiveLabPage {
     this.samples.set({
       base: evaluateHands(this.base(), cats, markers, pair, seed, trials, n),
       draft: evaluateHands(this.draft(), cats, markers, pair, seed, trials, n),
-      goalBase: rank4AstralAccess(this.base(), this.goalCard(), cats, seed, trials, n),
-      goalDraft: rank4AstralAccess(this.draft(), this.goalCard(), cats, seed, trials, n),
+      goalBase: modeledGoalAccess(this.base(), this.goalCard(), cats, seed, trials, n),
+      goalDraft: modeledGoalAccess(this.draft(), this.goalCard(), cats, seed, trials, n),
     });
   }
   pct(v: number | null | undefined) {
@@ -1126,6 +1170,7 @@ export class AdaptiveLabPage {
     );
   }
   buildEvolution() {
+    this.evolutionDuelResult.set(null);
     const cut = this.evolutionCut(),
       deck = this.draft(),
       catalog = this.catalog(),
@@ -1146,7 +1191,7 @@ export class AdaptiveLabPage {
       goal = this.goalCard();
     const baseline = studyProtocol(deck, catalog, profiles, marks, seed, trialCount, n);
     if (!baseline) return;
-    const goalRate = rank4AstralAccess(deck, goal, catalog, seed, trialCount, n);
+    const goalRate = modeledGoalAccess(deck, goal, catalog, seed, trialCount, n);
     const candidates = [
       ...new Set([
         ...this.graphLinks()
@@ -1171,8 +1216,9 @@ export class AdaptiveLabPage {
     for (const id of candidates) {
       const variant = editDeck(deck, 'main', id, cut, catalog);
       if (!variant || deckErrors(variant, catalog).length) continue;
+      // Compare on the same user-confirmed marker criterion; generic semantic tags
+      // cannot turn an otherwise dead card into a starter.
       const candidateMarks = new Set(marks);
-      if (profiles.get(id)?.roles.includes('starter')) candidateMarks.add(id);
       const sampler = (i: number, count: number) =>
         pairedSwapOpening(deck.main, seed, i, count, cut, id);
       const report = studyProtocol(
@@ -1186,7 +1232,7 @@ export class AdaptiveLabPage {
         sampler,
       );
       if (!report) continue;
-      const rate = rank4AstralAccess(variant, goal, catalog, seed, trialCount, n, sampler);
+      const rate = modeledGoalAccess(variant, goal, catalog, seed, trialCount, n, sampler);
       if (
         goalRate !== null &&
         rate !== null &&
@@ -1203,6 +1249,8 @@ export class AdaptiveLabPage {
         multipleStarters: report.multipleStarters,
         trialCount,
         deltaNoStarter: report.noStarter - baseline.noStarter,
+        recoveryNextDraw: report.recoveryNextDraw,
+        recoverySample: report.recoverySample,
         deltaGoal: rate !== null && goalRate !== null ? rate - goalRate : null,
       });
     }
@@ -1215,12 +1263,128 @@ export class AdaptiveLabPage {
     );
     this.evolutionResults.set(options.slice(0, 8));
   }
+  async verifyEvolution() {
+    if (!this.eligibleToDuel() || this.duelBusy() || !this.evolutionResults().length) return;
+    const foe = this.selectedOpponent()!,
+      deck = cloneDeck(this.draft()),
+      seed = Number(this.seed()) >>> 0;
+    const profile = this.effectiveProfile(),
+      goalId = this.seedGoal(),
+      goalPolicy = this.goalPolicy(),
+      games = 6;
+    const options = this.evolutionResults()
+      .slice(0, 3)
+      .flatMap((r) => {
+        const variant = editDeck(deck, 'main', r.id, r.cut, this.catalog());
+        return variant && !deckErrors(variant, this.catalog()).length
+          ? [{ id: r.id, cut: r.cut, deck: variant }]
+          : [];
+      });
+    if (!options.length) return;
+    const ctl = new AbortController();
+    this.controller = ctl;
+    this.duelBusy.set(true);
+    this.evolutionDuelPending.set(true);
+    this.evolutionDuelResult.set(null);
+    this.duelError.set('');
+    const timer = setTimeout(() => ctl.abort(), 390000);
+    const run = async (candidate: LabDeck): Promise<DuelReport> => {
+      const response = await fetch(LOOPBACK + '/simulate', {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctl.signal,
+        body: JSON.stringify({
+          deck: candidate,
+          opponent: { main: foe.main, extra: foe.extra, side: foe.side },
+          seed,
+          games,
+          cpuProfile: profile,
+          opponentCpuProfile: 'rogue-goat',
+          goalPolicy,
+          goalId:
+            goalId !== null && [...candidate.main, ...candidate.extra].includes(goalId)
+              ? goalId
+              : null,
+        }),
+      });
+      const report = (await response.json()) as DuelReport;
+      if (
+        !response.ok ||
+        !['complete', 'partial'].includes(report.status) ||
+        report.seed !== seed ||
+        report.games !== games ||
+        report.cpuProfile !== profile ||
+        !Array.isArray(report.results) ||
+        report.results.length !== games
+      )
+        throw Error('Invalid simulation report');
+      return report;
+    };
+    try {
+      const baseline = await run(deck),
+        rows = [];
+      for (const r of options) {
+        const report = await run(r.deck);
+        rows.push({
+          id: r.id,
+          cut: r.cut,
+          report,
+          win: pairedWinDelta(baseline.results ?? [], report.results ?? []),
+          goal: pairedGoalDelta(baseline.results ?? [], report.results ?? []),
+        });
+      }
+      // Both rates only for matched complete duels. Unverified or partial results
+      // rank below full batches, and no card is applied automatically.
+      rows.sort(
+        (a, b) =>
+          Number(b.win.count === games) - Number(a.win.count === games) ||
+          (b.goal.delta ?? -2) - (a.goal.delta ?? -2) ||
+          (b.win.delta ?? -2) - (a.win.delta ?? -2) ||
+          a.id - b.id,
+      );
+      const recommendedId =
+        rows.find(
+          (row) =>
+            row.win.count === games &&
+            row.win.delta !== null &&
+            row.win.delta >= 0 &&
+            (goalId === null ||
+              (row.goal.count === games && row.goal.delta !== null && row.goal.delta >= 0)) &&
+            (row.win.delta > 0 || (row.goal.delta ?? 0) > 0),
+        )?.id ?? null;
+      if (!ctl.signal.aborted)
+        this.evolutionDuelResult.set({
+          opponent: foe.name,
+          games,
+          seed,
+          profile,
+          goalPolicy,
+          baseline,
+          recommendedId,
+          rows,
+        });
+    } catch (e) {
+      this.duelError.set(
+        ctl.signal.aborted
+          ? this.t('Verifica interrotta.', 'Verification cancelled.')
+          : this.t('Verifica non completata: ', 'Verification failed: ') +
+              String((e as Error).message).slice(0, 180),
+      );
+    } finally {
+      clearTimeout(timer);
+      if (this.controller === ctl) {
+        this.controller = null;
+        this.duelBusy.set(false);
+        this.evolutionDuelPending.set(false);
+      }
+    }
+  }
   applyEvolution(id: number, cut: number) {
     const next = editDeck(this.draft(), 'main', id, cut, this.catalog());
     if (!next || deckErrors(next, this.catalog()).length) return;
-    const marks = new Set(this.manualMarkers());
-    if (this.profiles().get(id)?.roles.includes('starter')) marks.add(id);
-    this.manualMarkers.set([...marks]);
+    // New starters must be explicitly classified by the user.
+    this.manualMarkers.set(this.manualMarkers().filter((marker) => next.main.includes(marker)));
     this.commitDraft(next);
     this.runProtocol();
     this.feedback.set(
@@ -1340,6 +1504,9 @@ export class AdaptiveLabPage {
     this.duelBusy.set(true);
     this.duelReports.set(null);
     this.duelError.set('');
+    const profile = this.effectiveProfile(),
+      goalId = this.seedGoal(),
+      goalPolicy = this.goalPolicy();
     const run = async (deck: LabDeck) => {
       const response = await fetch(LOOPBACK + '/simulate', {
         method: 'POST',
@@ -1350,12 +1517,10 @@ export class AdaptiveLabPage {
           opponent: { main: foe.main, extra: foe.extra, side: foe.side },
           seed,
           games,
-          cpuProfile: this.effectiveProfile(),
-          goalPolicy: this.goalPolicy(),
-          goalId:
-            this.seedGoal() !== null && [...deck.main, ...deck.extra].includes(this.seedGoal()!)
-              ? this.seedGoal()
-              : null,
+          cpuProfile: profile,
+          opponentCpuProfile: 'rogue-goat',
+          goalPolicy,
+          goalId: goalId !== null && [...deck.main, ...deck.extra].includes(goalId) ? goalId : null,
         }),
         signal: ctl.signal,
       });
@@ -1368,7 +1533,30 @@ export class AdaptiveLabPage {
     try {
       const base = await run(a),
         draft = await run(b);
-      if (!ctl.signal.aborted) this.duelReports.set({ base, draft, opponent: foe.name });
+      if (!ctl.signal.aborted) {
+        const opponent = { main: [...foe.main], extra: [...foe.extra], side: [...foe.side] };
+        const baseReplay = replaySeriesFromReport(
+          {
+            source: 'adaptive',
+            label: this.source() + ' · Base',
+            deck: a,
+            opponent,
+            opponentName: foe.name,
+          },
+          base,
+        );
+        const draftReplay = replaySeriesFromReport(
+          {
+            source: 'adaptive',
+            label: this.variantName() + ' · Variant',
+            deck: b,
+            opponent,
+            opponentName: foe.name,
+          },
+          draft,
+        );
+        this.duelReports.set({ base, draft, opponent: foe.name, baseReplay, draftReplay });
+      }
     } catch (e) {
       if (!ctl.signal.aborted)
         this.duelError.set(
@@ -1382,6 +1570,14 @@ export class AdaptiveLabPage {
         this.controller = null;
         this.duelBusy.set(false);
       }
+    }
+  }
+  async openCpuReplay(series: CpuReplaySeries, index: number) {
+    try {
+      this.cpuReplay.select(series, index);
+      await this.router.navigate(['/protocollo/replay'], { queryParams: { cpu: 1 } });
+    } catch (e) {
+      this.duelError.set(String((e as Error).message));
     }
   }
   downloadComparison() {

@@ -1,6 +1,7 @@
 // HAT-specific first vertical. The installed EDOPro core decides legality.
 // All custom picks are restricted to the acting seat's offered actions / exact one-card prompts.
 // Never inspect the opponent's hand, deck, or identity/stats of a face-down card.
+import { xyzMaterialChoice } from './xyz-material-policy.mjs';
 const C = Object.freeze({
   photon: 65367484,
   tin: 18063928,
@@ -214,15 +215,8 @@ function decide(engine, seat, data, api, m) {
           if (p) return { ...p, choices };
         }
       }
-      if (
-        opening &&
-        own.filter((c) => !xyz(data, c) && level(data, c) === 4 && atk(data, c) < 1800).length >=
-          2 &&
-        !cardAt(own, C.dweller)
-      ) {
-        const p = x(C.dweller, 'extra.dweller.small-bodies');
-        if (p) return { ...p, choices };
-      }
+      // Without visible graveyard pressure, don't burn two bodies on a speculative Dweller.
+      // Let the upstream CPU retain the bodies or pursue its engine-specific plan.
     }
     // Use archetype-specific extensions before consuming normal summon. Both bodies are physically in hand/field;
     // no assumption about the unseen draw order or engine availability.
@@ -335,7 +329,7 @@ function decide(engine, seat, data, api, m) {
         (c) => c.controller === seat && c.location === L.GRAVE && c.code === C.archfiend,
       );
       rule = 'infernity.target-archfiend';
-    } else if (source === C.arsenal) {
+    } else if (source === C.arsenal && !cardAt([...hand, ...own, ...grave], C.armor)) {
       index = m.selects.findIndex(
         (c) => c.controller === seat && c.location === L.DECK && c.code === C.armor,
       );
@@ -382,6 +376,7 @@ export function hatChoice(engine, seat, data, api, memory) {
       api.OcgMessageType.SELECT_CHAIN,
       api.OcgMessageType.SELECT_EFFECTYN,
       api.OcgMessageType.SELECT_CARD,
+      api.OcgMessageType.SELECT_UNSELECT_CARD,
       api.OcgMessageType.SELECT_POSITION,
     ].includes(pending.type)
   )
@@ -393,8 +388,9 @@ export function hatChoice(engine, seat, data, api, memory) {
   // Use the official knowledge mask when available. Legacy runtime still sees only allowed regions explicitly screened above.
   const read = () => {
     const m = engine.promptView?.(pending) ?? pending;
-    const d = decide(engine, seat, data, api, m);
-    if (!d || !validResponse(d, d.choices ?? [], api, m)) return null;
+    const material = xyzMaterialChoice(engine, seat, data, api, m);
+    const d = material ?? decide(engine, seat, data, api, m);
+    if (!d || (!material && !validResponse(d, d.choices ?? [], api, m))) return null;
     // Each distinct rule/choice/legal prompt/state gets one intervention per turn. Fallback handles repeated prompts.
     const s = ownState(engine, seat, api);
     const k = JSON.stringify([
@@ -408,6 +404,10 @@ export function hatChoice(engine, seat, data, api, memory) {
       s.enemy.map((c) => [c.code, c.sequence, c.position, c.is_disabled]),
       m.type,
       m.selects?.map((c) => [c.controller, c.location, c.sequence]),
+      m.select_cards?.map((c) => [c.controller, c.location, c.sequence]),
+      m.unselect_cards?.map((c) => [c.controller, c.location, c.sequence]),
+      engine.materialSubject,
+      engine.selectionHint,
       m.summons?.map((c) => c.code),
       m.special_summons?.map((c) => c.code),
     ]);

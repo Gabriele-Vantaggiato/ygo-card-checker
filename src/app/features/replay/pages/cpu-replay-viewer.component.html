@@ -1,0 +1,361 @@
+<section class="cpu-replay duel-panel p-4 sm:p-5 space-y-4" aria-label="CPU Replay">
+  <header class="flex flex-wrap justify-between gap-3 items-center">
+    <div>
+      <p class="duel-eyebrow">PROTOCOLLO · CPU REPLAY</p>
+      <h2 class="font-display text-xl font-bold">
+        {{ t('Rivedi il duello osservato', 'Review the observed duel') }}
+      </h2>
+      <p class="text-sm opacity-70">
+        {{
+          t(
+            'Ricostruzione deterministica del batch, non Arena interattiva.',
+            'Deterministic batch reconstruction, not interactive Arena.'
+          )
+        }}
+      </p>
+    </div>
+    <a class="btn btn-sm btn-outline" routerLink="/protocollo/replay">{{
+      t('Importa MDPro4', 'Import MDPro4')
+    }}</a>
+  </header>
+  @if (selected(); as x) {
+    <div class="replay-controls">
+      <label
+        >{{ x.series.label }} vs {{ x.series.opponentName }}
+        <select
+          class="select select-sm w-full"
+          [ngModel]="x.index"
+          (ngModelChange)="choose($event)"
+          [disabled]="busy()"
+        >
+          @for (row of x.series.rows; track row.seed + ':' + row.testedSeat; let i = $index) {
+            <option [ngValue]="i">
+              #{{ i + 1 }} · {{ result(row.result) }} · T{{ row.turns }} · seed {{ row.seed }} ·
+              {{ row.testedSeat === 0 ? t('1°', '1st') : t('2°', '2nd') }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (busy()) {
+        <button class="btn btn-sm" (click)="cancel()">{{ t('Interrompi', 'Cancel') }}</button>
+      } @else {
+        <button class="btn btn-sm btn-primary" (click)="run()">
+          {{ t('Rigenera replay', 'Rerun replay') }}
+        </button>
+      }
+    </div>
+    @if (busy()) {
+      <div class="flex gap-2 items-center text-sm" role="status">
+        <span class="loading loading-spinner loading-sm"></span
+        >{{
+          t(
+            'Il motore EDOPro sta ripetendo il duello originale…',
+            'EDOPro is replaying the original duel…'
+          )
+        }}
+      </div>
+    }
+    @if (error()) {
+      <p role="alert" class="alert alert-warning">{{ error() }}</p>
+    }
+    @if (report(); as r) {
+      <div class="replay-status" [class.bad-replay]="!r.matched">
+        <b>{{
+          r.matched
+            ? t('Digest e risultato originale confermati', 'Original digest and outcome confirmed')
+            : t(
+                'Riproduzione differente dal batch originale',
+                'Reconstruction differs from original batch'
+              )
+        }}</b>
+        <span
+          >{{ r.engineVersion }} · {{ x.series.cpuProfile }} vs {{ x.series.opponentCpuProfile }} ·
+          seed {{ r.outcome.seed }} · seat {{ r.outcome.testedSeat }}</span
+        >
+        @if (!r.matched) {
+          <span
+            >{{ t('Differenze: ', 'Differences: ') }}{{ r.issues.join(', ') }}.
+            {{
+              t(
+                'Non è una prova del duello originale.',
+                'This is not evidence of the original duel.'
+              )
+            }}</span
+          >
+        }
+      </div>
+      <div class="replay-metrics">
+        <div>
+          <small>{{ t('Esito', 'Outcome') }}</small
+          ><b>{{ result(r.outcome.result) }}</b>
+        </div>
+        <div>
+          <small>{{ t('Turni', 'Turns') }}</small
+          ><b>{{ r.outcome.turns }}</b>
+        </div>
+        <div>
+          <small>{{ t('Decisioni del motore', 'Core decisions') }}</small
+          ><b>{{ r.outcome.decisions }}</b>
+        </div>
+        @if (x.series.goalId !== null) {
+          <div>
+            <small>{{ name(x.series.goalId) }}</small
+            ><b>{{
+              r.outcome.goalReached ? 'T' + r.outcome.goalTurn : t('Non osservato', 'Not observed')
+            }}</b>
+          </div>
+        }
+      </div>
+      @if (r.outcome.result === 'failed' || r.outcome.result === 'capped') {
+        <p class="alert alert-warning">
+          {{
+            t(
+              'Duello incompleto: non è una sconfitta e non entra nel win rate.',
+              'Incomplete duel: not a loss and excluded from win rate.'
+            )
+          }}
+        </p>
+      }
+      @if (r.trace; as trace) {
+        <div class="replay-controls">
+          <div>
+            <h3 class="font-semibold">{{ t('Timeline osservata', 'Observed timeline') }}</h3>
+            <span class="text-xs opacity-70"
+              >{{ trace.frames.length }} / {{ trace.totalObservedFrames }}
+              {{ t('stati pubblici cambiati', 'changed public states') }}</span
+            >
+          </div>
+          @if (goalIndex() >= 0) {
+            <button class="btn btn-sm btn-outline" (click)="step(goalIndex())">
+              {{ t('Vai al boss osservato', 'Jump to observed boss') }}
+            </button>
+          }
+        </div>
+        @if (trace.omittedFrames > 0) {
+          <p class="text-xs opacity-70">
+            {{ trace.omittedFrames }}
+            {{
+              t(
+                'stati intermedi omessi dal limite di memoria; gli indici delle decisioni mostrano i salti.',
+                'intermediate states omitted by the memory bound; decision numbers show gaps.'
+              )
+            }}
+          </p>
+        }
+        @if (trace.captureError) {
+          <p class="alert alert-warning">
+            {{
+              t(
+                'La cattura di alcuni stati è fallita: la timeline è parziale.',
+                'Some state capture failed: the timeline is partial.'
+              )
+            }}
+          </p>
+        }
+        @if (frame(); as f) {
+          <div class="replay-timeline">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline"
+              (click)="step(frameIndex() - 1)"
+              [disabled]="frameIndex() <= 0"
+            >
+              ←
+            </button>
+            <label class="sr-only" for="cpu-replay-slider">{{
+              t('Posizione timeline', 'Timeline position')
+            }}</label>
+            <input
+              id="cpu-replay-slider"
+              class="range range-sm range-primary"
+              type="range"
+              min="0"
+              [max]="frames().length - 1"
+              [value]="frameIndex()"
+              (input)="step($any($event.target).value)"
+            />
+            <button
+              type="button"
+              class="btn btn-sm btn-outline"
+              (click)="step(frameIndex() + 1)"
+              [disabled]="frameIndex() >= frames().length - 1"
+            >
+              →
+            </button>
+          </div>
+          <div class="replay-action">
+            <span class="badge badge-outline">T{{ f.turn }} · {{ phase(f.phase) }}</span>
+            <b>{{ action(f.action) }} · {{ actor(f.actor) }}</b>
+            <small
+              >{{ t('Decisione', 'Decision') }} #{{ f.decision }} · {{ frameIndex() + 1 }}/{{
+                frames().length
+              }}</small
+            >
+          </div>
+          <div class="replay-position">
+            <div class="replay-seat">
+              <h4>
+                {{ t('Avversario', 'Opponent') }} · LP
+                {{ f.lp?.[1 - x.series.rows[x.index].testedSeat] ?? '—' }}
+              </h4>
+              <p class="text-xs opacity-70">
+                {{ f.enemy.handCount }} {{ t('carte coperte in mano', 'hidden hand cards') }} · Deck
+                {{ f.enemy.deckCount }} · Extra {{ f.enemy.extraCount }}
+              </p>
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: { cards: f.enemy.spells, title: t('Magie / Trappole', 'Spells / Traps') }
+                "
+              ></ng-container>
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: { cards: f.enemy.monsters, title: t('Mostri', 'Monsters') }
+                "
+              ></ng-container>
+              <details>
+                <summary>
+                  {{ t('Cimitero / bandite visibili', 'Grave / visible banished') }} ({{
+                    f.enemy.grave.length
+                  }}
+                  / {{ f.enemy.banished.length }})
+                </summary>
+                <div class="replay-piles">
+                  @for (c of f.enemy.grave; track $index) {
+                    <span>{{ name(c) }}</span>
+                  }
+                  @for (c of f.enemy.banished; track $index) {
+                    <span>{{ name(c) }}</span>
+                  }
+                </div>
+              </details>
+            </div>
+            <div class="replay-seat own-seat">
+              <h4>
+                {{ t('Mazzo in prova', 'Tested deck') }} · LP
+                {{ f.lp?.[x.series.rows[x.index].testedSeat] ?? '—' }}
+              </h4>
+              <p class="text-xs opacity-70">
+                {{ f.own.handCount }} {{ t('in mano', 'in hand') }} · Deck {{ f.own.deckCount }} ·
+                Extra {{ f.own.extraCount }}
+              </p>
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: { cards: f.own.monsters, title: t('Mostri', 'Monsters') }
+                "
+              ></ng-container>
+              <ng-container
+                *ngTemplateOutlet="
+                  field;
+                  context: { cards: f.own.spells, title: t('Magie / Trappole', 'Spells / Traps') }
+                "
+              ></ng-container>
+              <h5 class="text-xs font-semibold">{{ t('Mano osservata', 'Observed hand') }}</h5>
+              <div class="replay-hand">
+                @for (c of f.own.hand ?? []; track $index) {
+                  <div class="replay-card">
+                    <ng-container *ngTemplateOutlet="cardArt; context: { id: c }"></ng-container>
+                  </div>
+                }
+              </div>
+              <details>
+                <summary>
+                  {{ t('Cimitero / bandite', 'Grave / banished') }} ({{ f.own.grave.length }} /
+                  {{ f.own.banished.length }})
+                </summary>
+                <div class="replay-piles">
+                  @for (c of f.own.grave; track $index) {
+                    <span>{{ name(c) }}</span>
+                  }
+                  @for (c of f.own.banished; track $index) {
+                    <span>{{ name(c) }}</span>
+                  }
+                </div>
+              </details>
+            </div>
+          </div>
+          <label class="text-xs font-semibold"
+            >{{ t('Vai a uno stato osservato', 'Go to an observed state') }}
+            <select
+              class="select select-sm w-full"
+              [ngModel]="frameIndex()"
+              (ngModelChange)="step($event)"
+            >
+              @for (fr of frames(); track fr.decision; let i = $index) {
+                <option [ngValue]="i">
+                  T{{ fr.turn }} · #{{ fr.decision }} · {{ action(fr.action) }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+      } @else {
+        <p class="alert alert-warning">
+          {{
+            t(
+              'Il motore non ha prodotto uno stato osservabile per questa esecuzione.',
+              'The engine produced no observable state for this run.'
+            )
+          }}
+        </p>
+      }
+    }
+    <p class="text-xs opacity-70">
+      {{
+        t(
+          'Sono mostrati solo gli stati dopo risposte che hanno cambiato informazioni visibili. Non ricostruisce tutte le chain né le azioni invisibili; non rivela la mano, il Deck o le carte coperte dell’avversario. Nessun dato inviato a servizi AI.',
+          'Only states after responses changing visible information are shown. It does not reconstruct every chain or invisible action; it never reveals the opponent hand, Deck or face-down identities. No data sent to AI services.'
+        )
+      }}
+    </p>
+    <a
+      class="btn btn-sm btn-ghost"
+      [routerLink]="x.series.source === 'adaptive' ? '/adaptive-lab' : '/intent'"
+      >{{ t('Torna al laboratorio', 'Return to lab') }}</a
+    >
+  } @else {
+    <p class="alert alert-info">
+      {{
+        t(
+          'Apri un duello specifico dai risultati di Adaptive o Intent per ricostruirlo qui.',
+          'Open a particular duel result from Adaptive or Intent to replay it here.'
+        )
+      }}
+    </p>
+    <div class="flex flex-wrap gap-2">
+      <a class="btn btn-sm" routerLink="/adaptive-lab">Adaptive</a
+      ><a class="btn btn-sm" routerLink="/intent">Intent</a>
+    </div>
+  }
+</section>
+<ng-template #field let-cards="cards" let-title="title">
+  <h5 class="text-xs font-semibold">{{ title }}</h5>
+  <div class="replay-board-row">
+    @for (c of cards; track $index) {
+      <div class="replay-zone" [class.has-card]="!!c">
+        @if (c) {
+          <div class="replay-card">
+            <ng-container *ngTemplateOutlet="cardArt; context: { id: c.code }"></ng-container>
+            @if (c.code !== null && c.atk !== null) {
+              <small>ATK {{ c.atk }} / DEF {{ c.def ?? '?' }}</small>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</ng-template>
+<ng-template #cardArt let-id="id">
+  @if (art(id); as src) {
+    <img [src]="src" [alt]="name(id)" loading="lazy" />
+  } @else {
+    <span class="replay-card-back" [class.unknown]="id === null">{{
+      id === null ? '?' : name(id)
+    }}</span>
+  }
+  @if (id !== null) {
+    <span class="replay-card-name">{{ name(id) }}</span>
+  }
+</ng-template>
