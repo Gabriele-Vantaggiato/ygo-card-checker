@@ -312,3 +312,55 @@ test('Yubel Nightmare prioritizes face-up ATK payoff without inspecting unknown 
   });
   assert.deepEqual(run(e)?.response.indicies, [1]);
 });
+
+test('replay v2 preserves legal costly negate vs isolated small burn at high LP', () => {
+  const make = (lp = 8000, cards = [{ code: 77538567, controller: 0 }]) => {
+    const e = mock(
+      { type: M.SELECT_CHAIN, player: 0, selects: cards },
+      { lp: [lp, 8000], choices: [opt(R.SELECT_CHAIN, 0), opt(R.SELECT_CHAIN, null)] },
+    );
+    e.activeChain = [{ code: 19523799, player: 1 }];
+    return e;
+  };
+  assert.equal(run(make(), createTacticalMemory(true))?.rule, 'tactical.replay-save-costly-negate');
+  assert.equal(run(make(), createTacticalMemory(true))?.response.index, null);
+  assert.notEqual(run(make(), createTacticalMemory())?.rule, 'tactical.replay-save-costly-negate');
+  assert.notEqual(
+    run(make(800), createTacticalMemory(true))?.rule,
+    'tactical.replay-save-costly-negate',
+  );
+  assert.notEqual(
+    run(
+      make(8000, [
+        { code: 77538567, controller: 0 },
+        { code: 55713623, controller: 0 },
+      ]),
+      createTacticalMemory(true),
+    )?.rule,
+    'tactical.replay-save-costly-negate',
+  );
+});
+test('replay v2 saves Shrink only after observed protection and legal pass', () => {
+  const make = (protectedNow, pass = true) => {
+    const e = mock(
+      { type: M.SELECT_CHAIN, player: 0, selects: [{ code: 55713623, controller: 0 }] },
+      {
+        player: 1,
+        attackCard: { controller: 1, sequence: 0 },
+        attackTarget: null,
+        choices: [opt(R.SELECT_CHAIN, 0), ...(pass ? [opt(R.SELECT_CHAIN, null)] : [])],
+      },
+    );
+    e.battleProtected = [protectedNow, false];
+    return e;
+  };
+  assert.equal(run(make(true), createTacticalMemory(true))?.rule, 'tactical.replay-save-shrink');
+  assert.notEqual(
+    run(make(false), createTacticalMemory(true))?.rule,
+    'tactical.replay-save-shrink',
+  );
+  assert.notEqual(
+    run(make(true, false), createTacticalMemory(true))?.rule,
+    'tactical.replay-save-shrink',
+  );
+});

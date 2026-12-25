@@ -53,10 +53,11 @@ Worker has per-duel 30-second and batch 180-second watchdogs to contain blocking
 
 ## Format-specific CPU profiles and scenario training
 
-The rule engine remains EDOPro under historical HAT pool/banlist and MR2. No profile changes rules, game scripts, or draw mechanics. GET health now returns **cpuProfiles** (objects with id, label, format, status) and **trainingSupported** (true only for locally verified runtime 0.2.67).
+The rule engine remains EDOPro under historical HAT pool/banlist and MR2. No profile changes rules, game scripts, or draw mechanics. GET health now returns **cpuProfiles** (objects with id, label, format, status) and **trainingSupported** (true only for locally verified runtimes 0.2.67 and 0.2.68).
 
 - **rogue-goat**: unchanged upstream GOAT-tuned CPU; recommended comparison baseline. Omit cpuProfile/opponentCpuProfile to keep the old behaviour unchanged.
 - **hat-v1**: opt-in experimental vertical for either seat. Includes narrowly scoped Rank 4 assembly (Photon Thrasher, Tin Goldfish/Goblindbergh, Kagetokage, Geargiaccelerator), Geargia resource targeting, Infernity recovery, select opening control Xyz/Synchros, removal prioritization, Cowboy lethal, and visible engine interruption. Unknown choices fall back to upstream. It is not a comprehensive HAT archetype solver.
+- **hat-tactical-v2**: optional replay-inspired conservative cost/protection rules, keeps v1 available and does not change the default.
 - **hat-tactical-v1**: opt-in HAT tactical preferences for legal materials at multiple ranks, effective targets, costs, revival and visible battle threats. Falls back to HAT v1; the development cohort did not improve wins. See [policy and evidence](TACTICAL-POLICY.md).
 
 Example extended request (add these fields to the complete deck/opponent request shown earlier):
@@ -71,7 +72,7 @@ The registry is in cpu-profiles.mjs and the HAT vertical is in hat-policy.mjs. A
     "training": { "seat": 0, "opening": [/* exactly six legal Main Deck IDs */] },
     "games": 1
 
-Use seat 0 for six cards seen in Main Phase 1 (five + first-turn draw under MR2), seat 1 for the five cards held while the opponent has first turn. Chosen IDs must be actual physical copies from the tested player's legal Main Deck, including multiplicity. Deck order for all other cards is seeded; the opponent's deck is shuffled normally. The actual engine must observe the requested multiset on startup or the test fails before any moves. The submitted order is not guaranteed. Returns training:true, trainingOpening, results[0].openingIds and openingMatch; rates (winRate, scoreRate, goalRate) are null even when the duel completes. Never combine this biased training sample with random-opening comparison metrics. The training feature is available only on runtime version 0.2.67 for now.
+Use seat 0 for six cards seen in Main Phase 1 (five + first-turn draw under MR2), seat 1 for the five cards held while the opponent has first turn. Chosen IDs must be actual physical copies from the tested player's legal Main Deck, including multiplicity. Deck order for all other cards is seeded; the opponent's deck is shuffled normally. The actual engine must observe the requested multiset on startup or the test fails before any moves. The submitted order is not guaranteed. Returns training:true, trainingOpening, results[0].openingIds and openingMatch; rates (winRate, scoreRate, goalRate) are null even when the duel completes. Never combine this biased training sample with random-opening comparison metrics. The training feature is available on the explicitly verified 0.2.67 and 0.2.68 runtimes.
 
 Verification (Node 26, installed 0.2.67, 24 December 2026):
 

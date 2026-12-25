@@ -1,3 +1,4 @@
+import { normalizeChoices } from './filter-selection';
 import { validEvidenceFilter } from './public-effect-evidence.model';
 import { CYCLE_OPTIONS } from '../core/duel-lab/cycle-options';
 export interface CardSearchFilters {
@@ -45,6 +46,7 @@ export interface AdvancedCardSearchFilters {
   sort?: string;
   scaleMin?: number;
   scaleMax?: number;
+  levels?: string;
   levelMin?: number;
   levelMax?: number;
   atkMin?: number;
@@ -67,6 +69,7 @@ export const ADVANCED_STRING_KEYS = [
   'nameTerms',
   'legalOnly',
   'sort',
+  'levels',
 ] as const;
 const ADVANCED_RANGE_PAIRS = [
   ['levelMin', 'levelMax'],
@@ -90,10 +93,22 @@ export function normalizeAdvancedSearchFilters(
     if (key === 'nameTerms' && (value.length > 120 || !/[\p{L}\p{N}]/u.test(value))) continue;
     if (key === 'legalOnly' && value !== 'yes') continue;
     if (key === 'sort' && !['atk', 'level', 'def'].includes(value)) continue;
-    if (key === 'nativeType' && !/^mdpro:type:\d+$/.test(value)) continue;
+    if (['type', 'race', 'attribute', 'nativeType', 'nativeCategory', 'levels'].includes(key)) {
+      const valid = (x: string) =>
+        key === 'nativeType'
+          ? /^mdpro:type:\d+$/.test(x)
+          : key === 'nativeCategory'
+            ? /^mdpro:category:\d+$/.test(x)
+            : key === 'levels'
+              ? /^(?:[0-9]|1[0-3])$/.test(x)
+              : x.length <= 80;
+      const choices = normalizeChoices(value, valid);
+      if (choices) result[key] = choices;
+      continue;
+    }
     if (key === 'nativeEvidence' && !validEvidenceFilter(value)) continue;
     if (key === 'cycleProfile' && !CYCLE_OPTIONS.some((o) => o.value === value)) continue;
-    if (key === 'nativeCategory' && !/^mdpro:category:\d+$/.test(value)) continue;
+
     result[key] = value;
   }
   for (const [minKey, maxKey] of ADVANCED_RANGE_PAIRS) {
@@ -120,7 +135,14 @@ export function readAdvancedSearchParams(params: {
   const filters: AdvancedCardSearchFilters = {};
   for (const key of ADVANCED_STRING_KEYS) {
     const value = params.get(key)?.trim();
-    if (value && value.length <= 120) filters[key] = value;
+    if (
+      value &&
+      value.length <=
+        (['type', 'race', 'attribute', 'nativeType', 'nativeCategory', 'levels'].includes(key)
+          ? 512
+          : 120)
+    )
+      filters[key] = value;
   }
   for (const keys of ADVANCED_RANGE_PAIRS) {
     for (const key of keys) {

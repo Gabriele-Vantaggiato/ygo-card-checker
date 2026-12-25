@@ -111,7 +111,7 @@ export class ProtocolloPage {
       string,
       NonNullable<ReturnType<typeof this.data>>['opponents'][number]
     >();
-    for (const d of this.data()?.opponents ?? [])
+    for (const d of [...(this.data()?.opponents ?? []), ...(this.data()?.trainingOpponents ?? [])])
       if (!unique.has(d.archetype || d.name)) unique.set(d.archetype || d.name, d);
     return [...unique.values()];
   });

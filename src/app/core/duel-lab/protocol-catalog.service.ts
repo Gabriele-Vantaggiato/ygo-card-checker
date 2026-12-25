@@ -1,3 +1,4 @@
+import { validTrainingOpponents } from './training-opponents';
 import { type BatchCpuProfile, supportedBatchProfiles } from './cpu-profile';
 import { replaySeriesFromReport } from './cpu-replay.models';
 import { Injectable, inject, signal } from '@angular/core';
@@ -64,6 +65,7 @@ export class ProtocolCatalogService {
           aliases: dictionary.italian,
           profiles: new Map(Object.entries(semantic.profiles).map(([id, p]) => [Number(id), p])),
           opponents,
+          trainingOpponents: validTrainingOpponents(catalog),
         };
         this.data.set(data);
         return data;

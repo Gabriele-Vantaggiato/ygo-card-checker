@@ -128,7 +128,8 @@ export class IntentWorkspacePage {
     () => this.runtime.active()?.panels.filter((p) => p.visible) ?? [],
   );
   protected readonly opponents = computed(() => {
-    const refs = this.protocolEngine.data()?.opponents ?? [],
+    const data = this.protocolEngine.data(),
+      refs = data?.opponents ?? [],
       seen = new Set<string>();
     const result: ReferenceDeck[] = [];
     for (const ref of refs) {
@@ -138,7 +139,8 @@ export class IntentWorkspacePage {
         result.push(ref);
       }
     }
-    return result.slice(0, 100);
+    const training = data?.trainingOpponents ?? [];
+    return [...result.slice(0, 100 - training.length), ...training];
   });
   constructor() {
     this.destroy.onDestroy(() => this.duelController?.abort());
@@ -332,7 +334,9 @@ export class IntentWorkspacePage {
     try {
       const data = await this.protocolEngine.load();
       const opponent =
-        data.opponents.find((d) => d.id === this.opponentChoice()) ?? this.opponents()[0];
+        [...data.opponents, ...(data.trainingOpponents ?? [])].find(
+          (d) => d.id === this.opponentChoice(),
+        ) ?? this.opponents()[0];
       if (!opponent) throw Error('Avversario HAT non disponibile.');
       const count = Number(this.duelCount());
       const match = await this.protocolEngine.match(

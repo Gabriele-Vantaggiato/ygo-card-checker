@@ -706,14 +706,47 @@
             [placeholder]="t('Cerca carta, ID o archetipo', 'Search card, ID or archetype')"
           />
           <div class="lab-filters">
+            <p class="text-xs opacity-70">
+              {{
+                t(
+                  'Seleziona più opzioni nella stessa riga. Righe diverse si combinano; Main ed Extra restano separati.',
+                  'Select multiple options per row. Separate rows combine; Main and Extra stay separate.'
+                )
+              }}
+            </p>
+            <div class="lab-filter-group">
+              <small>{{ t('Livello / Rango', 'Level / Rank') }}</small>
+              <div class="flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  class="btn btn-xs"
+                  [class.btn-primary]="selected(filterLevels(), 'all')"
+                  (click)="chooseLevel('all')"
+                >
+                  {{ t('Tutti', 'All') }}
+                </button>
+                @for (level of levelChoices; track level) {
+                  <button
+                    type="button"
+                    class="btn btn-xs"
+                    [class.btn-primary]="selected(filterLevels(), level)"
+                    [attr.aria-pressed]="selected(filterLevels(), level)"
+                    [attr.data-testid]="'lab-level-' + level"
+                    (click)="chooseLevel(level)"
+                  >
+                    {{ level }}
+                  </button>
+                }
+              </div>
+            </div>
             <div class="lab-filter-group">
               <small>{{ t('Tipo carta', 'Card type') }}</small>
               <div class="lab-icon-strip">
                 @for (f of kindFilters; track f.id) {
                   <button
                     class="lab-filter-icon kind-{{ f.id }}"
-                    [class.active]="filterKind() === f.id"
-                    [attr.aria-pressed]="filterKind() === f.id"
+                    [class.active]="selected(filterKind(), f.id)"
+                    [attr.aria-pressed]="selected(filterKind(), f.id)"
                     [attr.aria-label]="t(f.it, f.en)"
                     [title]="t(f.it, f.en)"
                     (click)="chooseKind(f.id)"
@@ -734,11 +767,11 @@
                 @for (f of attributeFilters; track f.id) {
                   <button
                     class="lab-filter-icon attr-{{ f.id.toLowerCase() }}"
-                    [class.active]="filterAttr() === f.id"
-                    [attr.aria-pressed]="filterAttr() === f.id"
+                    [class.active]="selected(filterAttr(), f.id)"
+                    [attr.aria-pressed]="selected(filterAttr(), f.id)"
                     [attr.aria-label]="f.id"
                     [title]="f.id"
-                    (click)="filterAttr.set(f.id); filterPage.set(0)"
+                    (click)="chooseAttr(f.id)"
                   >
                     <img
                       class="lab-game-icon attr-icon"
@@ -756,11 +789,11 @@
                 @for (f of supportFilters; track f.id) {
                   <button
                     class="lab-filter-icon support-{{ f.id }}"
-                    [class.active]="filterSupport() === f.id"
-                    [attr.aria-pressed]="filterSupport() === f.id"
+                    [class.active]="selected(filterSupport(), f.id)"
+                    [attr.aria-pressed]="selected(filterSupport(), f.id)"
                     [attr.aria-label]="t(f.it, f.en)"
                     [title]="t(f.it, f.en)"
-                    (click)="filterSupport.set(f.id); filterPage.set(0)"
+                    (click)="chooseSupport(f.id)"
                   >
                     <img
                       class="lab-game-icon"
@@ -775,7 +808,7 @@
             <details class="lab-race-icons">
               <summary>
                 {{ t('Tipi mostro', 'Monster types') }} ·
-                {{ filterRace() === 'all' ? t('Tutti', 'All') : filterRace() }}
+                {{ selectionLabel(filterRace()) || t('Tutti', 'All') }}
               </summary>
               <div class="lab-icon-strip">
                 <button
@@ -793,9 +826,9 @@
                 @for (r of races(); track r) {
                   <button
                     class="lab-filter-icon race-real"
-                    [class.active]="filterRace() === r"
+                    [class.active]="selected(filterRace(), r)"
                     [attr.aria-label]="r"
-                    [attr.aria-pressed]="filterRace() === r"
+                    [attr.aria-pressed]="selected(filterRace(), r)"
                     [title]="r"
                     (click)="chooseRace(r)"
                   >
@@ -816,8 +849,8 @@
                   @for (a of quickArchetypes(); track a) {
                     <button
                       class="lab-filter-icon archetype-real"
-                      [class.active]="filterArchetype() === a"
-                      [attr.aria-pressed]="filterArchetype() === a"
+                      [class.active]="selected(filterArchetype(), a)"
+                      [attr.aria-pressed]="selected(filterArchetype(), a)"
                       (click)="chooseArchetype(a)"
                     >
                       <img
@@ -844,10 +877,13 @@
                 ><span>◈ {{ t('Archetipo', 'Archetype') }}</span
                 ><select
                   class="select select-sm"
-                  [ngModel]="filterArchetype()"
+                  [ngModel]="filterArchetype().includes('|') ? 'multi' : filterArchetype()"
                   (ngModelChange)="filterArchetype.set($event); filterPage.set(0)"
                 >
                   <option value="all">{{ t('Tutti gli archetipi', 'All archetypes') }}</option>
+                  @if (filterArchetype().includes('|')) {
+                    <option value="multi" disabled>{{ selectionLabel(filterArchetype()) }}</option>
+                  }
                   @for (a of archetypes(); track a) {
                     <option [value]="a">{{ a }}</option>
                   }
@@ -857,10 +893,13 @@
                 ><span>♞ {{ t('Tipo mostro', 'Monster type') }}</span
                 ><select
                   class="select select-sm"
-                  [ngModel]="filterRace()"
+                  [ngModel]="filterRace().includes('|') ? 'multi' : filterRace()"
                   (ngModelChange)="filterRace.set($event); filterPage.set(0)"
                 >
                   <option value="all">{{ t('Tutti i tipi', 'All types') }}</option>
+                  @if (filterRace().includes('|')) {
+                    <option value="multi" disabled>{{ selectionLabel(filterRace()) }}</option>
+                  }
                   @for (a of races(); track a) {
                     <option [value]="a">{{ a }}</option>
                   }

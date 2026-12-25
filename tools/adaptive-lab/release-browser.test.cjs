@@ -128,6 +128,13 @@ async function scenario(browser, base, mobile) {
     await p.getByRole('button', { name: /Continua in Adaptive/ }).click();
     await layout('Adaptive Deck Lab');
     await p.getByText('Controlli HAT OK', { exact: true }).waitFor();
+
+    await p.getByTestId('lab-level-4').click();
+    await p.getByTestId('lab-level-6').click();
+    await p.locator('[data-testid="lab-level-4"][aria-pressed="true"]').waitFor();
+    await p.locator('[data-testid="lab-level-6"][aria-pressed="true"]').waitFor();
+    await p.getByTestId('lab-level-4').click();
+    await p.getByTestId('lab-level-6').click();
     const helper = p.getByTestId('deck-fit-helper');
     await helper.getByTestId('deck-fit-run').click();
     await helper.getByText('Scambi da provare', { exact: true }).waitFor();
@@ -176,6 +183,18 @@ async function scenario(browser, base, mobile) {
     await filters.getByLabel('Cerca famiglia', { exact: true }).fill('HERO');
     await filters.locator('#search-setcode').selectOption('8');
     await filters.getByTestId('native-type-chip-64').click();
+    await filters.getByTestId('native-type-chip-8192').click();
+    await p.locator('[data-testid="native-type-chip-64"][aria-pressed="true"]').waitFor();
+    await p.locator('[data-testid="native-type-chip-8192"][aria-pressed="true"]').waitFor();
+    await filters.getByTestId('native-type-chip-8192').click();
+    await p.locator('[data-testid="native-type-chip-8192"][aria-pressed="false"]').waitFor();
+    await filters.getByTestId('exact-level-4').click();
+    await filters.getByTestId('exact-level-6').click();
+    await p.locator('[data-testid="exact-level-4"][aria-pressed="true"]').waitFor();
+    await p.locator('[data-testid="exact-level-6"][aria-pressed="true"]').waitFor();
+    await filters.getByTestId('exact-level-4').click();
+    await filters.getByTestId('exact-level-6').click();
+
     await filters.getByTestId('sort-filter').selectOption('atk');
     await results.getByText('1–48 / 48 carte', { exact: true }).waitFor();
     if (!mobile && process.env.CAPTURE_SEARCH_PREVIEW) {

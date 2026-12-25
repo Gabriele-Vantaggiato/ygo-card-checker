@@ -18,7 +18,15 @@ const deck = find('formatlibrary-86929'),
 const job = validateJob({ deck, opponent: opp, games: 4, seed: 64, cpuProfile: 'hat-v1' });
 assert.deepEqual(
   CPU_PROFILES.map((p) => p.id),
-  ['rogue-goat', 'hat-v1', 'hat-tactical-v1', 'hat-dark-world-v1', 'hat-scrap-v1', 'hat-astral-v1'],
+  [
+    'rogue-goat',
+    'hat-v1',
+    'hat-tactical-v1',
+    'hat-tactical-v2',
+    'hat-dark-world-v1',
+    'hat-scrap-v1',
+    'hat-astral-v1',
+  ],
 );
 assert.equal(job.cpuProfile, 'hat-v1');
 assert.equal(job.opponentCpuProfile, 'rogue-goat');

@@ -1,3 +1,4 @@
+import { matchChoice } from '../models/filter-selection';
 import { matchesPublicEffectEvidence } from '../models/public-effect-evidence.model';
 import { matchesCycleFlag } from '../core/duel-lab/cycle-options';
 import { Injectable, inject } from '@angular/core';
@@ -169,21 +170,23 @@ export function matchesAdvancedFilters(
     !matchesCycleFlag(metadata?.cycleFacts?.[card.id ?? 0]?.[0], normalized.cycleProfile)
   )
     return false;
-  if (normalized.type && card.type !== normalized.type) return false;
-  if (normalized.race && card.race !== normalized.race) return false;
-  if (normalized.attribute && card.attribute !== normalized.attribute) return false;
+  if (!matchChoice(normalized.type, (x) => card.type === x)) return false;
+  if (!matchChoice(normalized.race, (x) => card.race === x)) return false;
+  if (!matchChoice(normalized.attribute, (x) => card.attribute === x)) return false;
   if (normalized.archetype && card.archetype !== normalized.archetype) return false;
   const facts = metadata?.entries[String(card.id)]?.[2];
   if (normalized.setcode && !isSetMember(facts?.[11] ?? [], Number(normalized.setcode)))
     return false;
   if (
-    normalized.nativeType &&
-    !matchesNativeFilter(metadata?.entries[String(card.id)], normalized.nativeType)
+    !matchChoice(normalized.nativeType, (x) =>
+      matchesNativeFilter(metadata?.entries[String(card.id)], x),
+    )
   )
     return false;
   if (
-    normalized.nativeCategory &&
-    !matchesNativeFilter(metadata?.entries[String(card.id)], normalized.nativeCategory)
+    !matchChoice(normalized.nativeCategory, (x) =>
+      matchesNativeFilter(metadata?.entries[String(card.id)], x),
+    )
   )
     return false;
   if (
@@ -198,14 +201,9 @@ export function matchesAdvancedFilters(
         return false;
     } else if (!card.tags?.includes(normalized.categoryTag)) return false;
   }
-  if (
-    !inRange(
-      card.level ?? ((facts?.[2] ?? 0) & 1 ? facts?.[5] : null),
-      normalized.levelMin,
-      normalized.levelMax,
-    )
-  )
-    return false;
+  const level = card.level ?? ((facts?.[2] ?? 0) & 1 ? facts?.[5] : null);
+  if (!matchChoice(normalized.levels, (x) => level != null && Number(x) === level)) return false;
+  if (!inRange(level, normalized.levelMin, normalized.levelMax)) return false;
   if (!inRange(card.atk, normalized.atkMin, normalized.atkMax)) return false;
   if (!inRange(card.def, normalized.defMin, normalized.defMax)) return false;
   return true;

@@ -27,6 +27,7 @@ export type ProtocolCatalog = {
   cards: ReadonlyMap<number, LabCard>;
   profiles: ReadonlyMap<number, SemanticCardProfile>;
   opponents: readonly ReferenceDeck[];
+  trainingOpponents?: readonly ReferenceDeck[];
   aliases?: Readonly<Record<string, string>>;
 };
 export type ProtocolRisk = {

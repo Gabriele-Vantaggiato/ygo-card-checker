@@ -15,6 +15,7 @@ import {
   limitations,
   defaultEngine,
   checkEngine,
+  supportsFixedOpening,
   validateJob,
   gameInfo,
   summarize,
@@ -335,7 +336,7 @@ function startServer() {
           simulationSignature: fingerprintFor(labelSource, compat),
           engineCompat: { chainEnabled: compat.enabled, redmdEnabled: compat.redmdEnabled },
           effectLabels: { available: labelSource.available, source: labelSource.reason },
-          trainingSupported: spec.version === '0.2.67',
+          trainingSupported: supportsFixedOpening(spec.version),
           limitations,
         });
       } catch (e) {

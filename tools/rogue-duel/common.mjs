@@ -76,6 +76,9 @@ export function runtimeSpec(dir) {
     if (!spec[k]) throw Error('Unsupported bundled engine export: ' + k);
   return spec;
 }
+export function supportsFixedOpening(version) {
+  return ['0.2.67', '0.2.68'].includes(version);
+}
 export function checkEngine(dir) {
   return runtimeSpec(dir);
 }

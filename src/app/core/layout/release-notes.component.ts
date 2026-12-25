@@ -11,9 +11,30 @@ import { RouterLink } from '@angular/router';
 import { I18nService } from '../../services/i18n.service';
 
 // Change the release ID when shipping a new set of notes, not on ordinary hot reloads.
-const RELEASE_ID = '2026.12.25.1';
+const RELEASE_ID = '2026.12.25.2';
 const SEEN_KEY = 'ygo.release-notes.seen';
 const sections = [
+  {
+    title: 'Filtri multipli / Multi-select filters',
+    route: '/search',
+    image: null,
+    it: 'Combina piu attributi, tipi, livelli e ranghi nella stessa ricerca. In Adaptive seleziona anche piu ruoli e tipi mostro, senza confondere Main ed Extra.',
+    en: 'Combine multiple attributes, types, levels and ranks. Adaptive also supports multiple roles and monster types, keeping Main and Extra separate.',
+  },
+  {
+    title: 'YGORD Training 0.2.68',
+    route: '/protocollo',
+    image: null,
+    it: 'Forest Mage, Knights of Jackal, Ocean Mage e Sebek sono avversari di allenamento validati HAT. Restano separati dalle liste torneo e dai suggerimenti del motore. Training a mano fissa verificato sulla 0.2.68.',
+    en: 'Forest Mage, Knights of Jackal, Ocean Mage and Sebek are validated HAT training opponents. They remain separate from tournament references and recommendations. Fixed-hand training verified on 0.2.68.',
+  },
+  {
+    title: 'HAT Tactical v2 (replay)',
+    route: '/adaptive-lab',
+    image: null,
+    it: 'Profilo sperimentale aggiuntivo: evita alcuni costi inutili secondo condizioni conservative. Richiede il bridge aggiornato; non sostituisce il profilo attuale e non promette piu vittorie.',
+    en: 'Additional experimental policy avoids some unnecessary costs under conservative conditions. Requires the updated bridge; keeps the original default and makes no win-rate promise.',
+  },
   {
     title: 'Deck Helper · Adaptive',
     route: '/adaptive-lab',

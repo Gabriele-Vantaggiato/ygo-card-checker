@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { registerHooks } from 'node:module';
-import { read, asset, checkEngine, gameInfo } from './common.mjs';
+import { read, asset, checkEngine, gameInfo, supportsFixedOpening } from './common.mjs';
 import { applyEngineCompat } from './engine-compat.mjs';
 import { effectLabelSource, readEffectLabels, enrichFallbackCards } from './effect-labels.mjs';
 export async function loadRuntime(dir, job, options = {}) {
   const spec = checkEngine(dir);
-  if (job.training && spec.version !== '0.2.67')
-    throw Error('Fixed opening training is only verified on Rogue Duelist 0.2.67');
+  if (job.training && !supportsFixedOpening(spec.version))
+    throw Error('Fixed opening requires a verified Rogue Duelist runtime');
   let MobileDuel, shuffleCPUDeck;
   if (spec.mode === 'legacy') {
     ({ MobileDuel } = await import(pathToFileURL(path.join(dir, 'duel.js'))));

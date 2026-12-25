@@ -144,9 +144,9 @@ const genericProcedures = Object.freeze(
       .map(([id, r]) => [id, { required: r[1], level: r[2] }]),
   ),
 );
-export function createTacticalMemory() {
+export function createTacticalMemory(replayRules = false) {
   const hat = createHatMemory();
-  return { hat, turn: null, seen: new Set(), interventions: hat.interventions };
+  return { hat, turn: null, seen: new Set(), interventions: hat.interventions, replayRules };
 }
 function state(engine, seat, L) {
   const q = (p, l) => engine.query(p, l).filter(Boolean);
@@ -352,7 +352,7 @@ function selection(engine, m, seat, data, api, s) {
   }
   return null;
 }
-function chooseDecision(engine, seat, data, api, m, s) {
+function chooseDecision(engine, seat, data, api, m, s, replayRules) {
   const {
     OcgMessageType: M,
     OcgResponseType: R,
@@ -399,6 +399,46 @@ function chooseDecision(engine, seat, data, api, m, s) {
   }
   if (m.type === M.SELECT_IDLECMD || m.type === M.SELECT_CHAIN) {
     const cards = m.type === M.SELECT_IDLECMD ? (m.activates ?? []) : (m.selects ?? []);
+    // Replay-inspired conservative passes: decline only when pass is actually offered
+    // and there is no other legal chain activation being discarded by this choice.
+    if (
+      replayRules &&
+      m.type === M.SELECT_CHAIN &&
+      cards.length === 1 &&
+      cards[0].controller === seat
+    ) {
+      const pass = choices.find(
+        (c) => c.response?.type === R.SELECT_CHAIN && c.response.index === null,
+      )?.response;
+      const last = engine.activeChain?.at(-1);
+      const lp = Number(engine.lp?.[seat] ?? 0);
+      // HAT: Judgment is forbidden. Save costly legal negates on isolated small burn when LP is high.
+      const fixedBurn = new Map([
+        [19523799, 800],
+        [46918794, 1000],
+      ]);
+      const damage = last?.player === 1 - seat ? fixedBurn.get(last.code) : undefined;
+      if (
+        pass &&
+        [77538567, 77414722].includes(cards[0].code) &&
+        engine.activeChain?.length === 1 &&
+        damage !== undefined &&
+        lp >= Math.max(4000, 4 * damage)
+      )
+        return result(pass, 'tactical.replay-save-costly-negate');
+      // When the engine has already observed an attack-stopping effect resolved for
+      // our side during the opponent's attack, Shrink is unnecessary to protect LP/monsters.
+      if (
+        pass &&
+        cards[0].code === 55713623 &&
+        engine.player !== seat &&
+        engine.battleProtected?.[seat] === true &&
+        engine.attackCard?.controller === 1 - seat &&
+        engine.attackTarget == null &&
+        s.ownAll.length === 0
+      )
+        return result(pass, 'tactical.replay-save-shrink');
+    }
     const offeredActivation = (id) => {
       const index = cards.findIndex(
         (c) =>
@@ -539,7 +579,7 @@ export function tacticalChoice(engine, seat, data, api, memory) {
   const read = () => {
     const m = engine.promptView?.(pending) ?? pending;
     const s = state(engine, seat, api.OcgLocation);
-    const d = chooseDecision(engine, seat, data, api, m, s);
+    const d = chooseDecision(engine, seat, data, api, m, s, memory.replayRules);
     if (!d) return null;
     const key = observedKey(engine, m, s, d);
     if (memory.seen.has(key)) return null;

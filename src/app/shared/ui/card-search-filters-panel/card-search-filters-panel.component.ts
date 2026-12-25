@@ -1,3 +1,4 @@
+import { filterChoices, selectedChoice, toggleChoice } from '../../../models/filter-selection';
 import { evidenceTagOptions } from '../../../models/public-effect-evidence.model';
 import { CYCLE_OPTIONS } from '../../../core/duel-lab/cycle-options';
 import {
@@ -54,7 +55,8 @@ type StringFilterKey =
   | 'setcode'
   | 'nameTerms'
   | 'legalOnly'
-  | 'sort';
+  | 'sort'
+  | 'levels';
 type NumericFilterKey =
   | 'levelMin'
   | 'levelMax'
@@ -79,6 +81,7 @@ const STRING_KEYS: readonly StringFilterKey[] = [
   'nameTerms',
   'legalOnly',
   'sort',
+  'levels',
 ];
 const NUMERIC_KEYS: readonly NumericFilterKey[] = [
   'levelMin',
@@ -212,9 +215,21 @@ export class CardSearchFiltersPanelComponent {
   chipType(value: string) {
     const next = { ...this.filters() };
     delete next.type;
-    if (value) next.nativeType = 'mdpro:type:' + value;
+    const selected = toggleChoice(next.nativeType, value ? 'mdpro:type:' + value : '');
+    if (selected) next.nativeType = selected;
     else delete next.nativeType;
     this.filtersChange.emit(normalizeAdvancedSearchFilters(next));
+  }
+  readonly levelChoices = Array.from({ length: 14 }, (_, i) => String(i));
+  selected = selectedChoice;
+  selectionLabel(value?: string) {
+    return filterChoices(value).join(' / ');
+  }
+  singleOrMultiple(value?: string) {
+    return filterChoices(value).length > 1 ? '__multi__' : (value ?? '');
+  }
+  toggleField(key: StringFilterKey, value: string) {
+    this.setField(key, toggleChoice(this.filters()[key], value));
   }
   chipFamily(value: string) {
     const next = { ...this.filters(), setcode: value };

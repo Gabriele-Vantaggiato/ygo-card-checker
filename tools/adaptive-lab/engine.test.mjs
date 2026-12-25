@@ -1,3 +1,7 @@
+import {
+  validTrainingOpponents,
+  YGORD_0268_TRAINING,
+} from '../../src/app/core/duel-lab/training-opponents.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -210,4 +214,17 @@ test('Bujin cycle/compact prototypes are legal, distinct and share Yamato access
   assert.ok(ma.withDuality >= ma.direct && mb.withDuality >= mb.direct);
   assert.ok(mb.banishDependent < ma.banishDependent);
   assert.equal(bujinBlueprint(catalog.get(69757518), catalog), null);
+});
+
+test('0.2.68 training lists all pass both HAT validators, never contaminate historical references', () => {
+  const opponents = validTrainingOpponents(catalog);
+  assert.equal(opponents.length, 4);
+  assert.equal(new Set(opponents.map((o) => o.id)).size, 4);
+  for (const d of opponents) {
+    assert.deepEqual(deckErrors(d, catalog), []);
+    assert.doesNotThrow(() => validateJob({ deck: corpus[0], opponent: d, games: 2, seed: 64 }));
+    assert.ok(!corpus.some((x) => x.id === d.id));
+  }
+  opponents[0].main.pop();
+  assert.equal(YGORD_0268_TRAINING[0].main.length, 40);
 });

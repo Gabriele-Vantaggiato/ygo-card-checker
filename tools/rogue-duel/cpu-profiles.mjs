@@ -21,6 +21,12 @@ export const CPU_PROFILES = Object.freeze([
     format: 'hat',
     status: 'experimental',
   }),
+  Object.freeze({
+    id: 'hat-tactical-v2',
+    label: 'HAT Tactical v2 (replay)',
+    format: 'hat',
+    status: 'experimental',
+  }),
   ...DECLARATIVE_PROFILES.map((p) =>
     Object.freeze({
       id: p.id,
@@ -42,6 +48,8 @@ export function createPolicy(id) {
   // Additional formats can be registered independently after their own pool, rules and benchmarks.
   id = validatedCpuProfile(id);
   if (id === 'hat-tactical-v1') return { choose: tacticalChoice, memory: createTacticalMemory() };
+  if (id === 'hat-tactical-v2')
+    return { choose: tacticalChoice, memory: createTacticalMemory(true) };
   if (Object.hasOwn(STRATEGY_BY_ID, id)) return createDeclarativePolicy(STRATEGY_BY_ID[id]);
   return id === 'hat-v1'
     ? { choose: hatChoice, memory: createHatMemory() }

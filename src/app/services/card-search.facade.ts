@@ -36,6 +36,7 @@ export class CardSearchFacade {
       filters.setcode ||
       filters.scaleMin !== undefined ||
       filters.scaleMax !== undefined ||
+      filters.levels ||
       filters.levelMin !== undefined ||
       filters.levelMax !== undefined ||
       filters.sort === 'level'

@@ -150,10 +150,10 @@
               type="button"
               class="btn btn-sm h-auto min-h-14 flex-col gap-0.5 p-1 text-[10px]"
               [class.btn-primary]="
-                (filters().nativeType ?? '') === (chip.value ? 'mdpro:type:' + chip.value : '')
+                selected(filters().nativeType, chip.value ? 'mdpro:type:' + chip.value : '')
               "
               [attr.aria-pressed]="
-                (filters().nativeType ?? '') === (chip.value ? 'mdpro:type:' + chip.value : '')
+                selected(filters().nativeType, chip.value ? 'mdpro:type:' + chip.value : '')
               "
               [attr.data-testid]="'native-type-chip-' + chip.value"
               (click)="chipType(chip.value)"
@@ -183,9 +183,9 @@
             <button
               type="button"
               class="btn btn-sm h-auto min-h-12 flex-col gap-0.5 p-1 text-[10px]"
-              [class.btn-primary]="filters().attribute === attribute"
-              [attr.aria-pressed]="filters().attribute === attribute"
-              (click)="setField('attribute', attribute)"
+              [class.btn-primary]="selected(filters().attribute, attribute)"
+              [attr.aria-pressed]="selected(filters().attribute, attribute)"
+              (click)="toggleField('attribute', attribute)"
             >
               <img
                 class="size-7 object-contain"
@@ -193,6 +193,66 @@
                 alt=""
                 (error)="iconMissing($event)"
               />{{ attribute }}
+            </button>
+          }
+        </div>
+        <p class="text-xs opacity-70">
+          {{
+            t(
+              'Tocca più opzioni nella stessa riga; righe diverse si combinano.',
+              'Select multiple options in one row; separate rows are combined.'
+            )
+          }}
+        </p>
+        <details>
+          <summary class="text-xs font-semibold">
+            {{ t('Tipi mostro', 'Monster types') }}:
+            {{ selectionLabel(filters().race) || t('Tutti', 'All') }}
+          </summary>
+          <div class="grid grid-cols-3 gap-1 mt-2">
+            <button
+              type="button"
+              class="btn btn-xs"
+              [class.btn-primary]="!filters().race"
+              (click)="setField('race', '')"
+            >
+              {{ t('Tutti', 'All') }}
+            </button>
+            @for (race of searchRaces(); track race) {
+              <button
+                type="button"
+                class="btn btn-xs h-auto min-h-8 whitespace-normal"
+                [class.btn-primary]="selected(filters().race, race)"
+                [attr.aria-pressed]="selected(filters().race, race)"
+                (click)="toggleField('race', race)"
+              >
+                {{ race }}
+              </button>
+            }
+          </div>
+        </details>
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
+          {{ t('Livello / Rango / Link esatto', 'Exact Level / Rank / Link') }}
+        </h3>
+        <div class="grid grid-cols-8 gap-1">
+          <button
+            type="button"
+            class="btn btn-xs"
+            [class.btn-primary]="!filters().levels"
+            (click)="setField('levels', '')"
+          >
+            {{ t('Tutti', 'All') }}
+          </button>
+          @for (level of levelChoices; track level) {
+            <button
+              type="button"
+              class="btn btn-xs"
+              [class.btn-primary]="selected(filters().levels, level)"
+              [attr.aria-pressed]="selected(filters().levels, level)"
+              [attr.data-testid]="'exact-level-' + level"
+              (click)="toggleField('levels', level)"
+            >
+              {{ level }}
             </button>
           }
         </div>
@@ -301,16 +361,13 @@
             <button
               type="button"
               class="btn btn-sm h-auto min-h-12 flex-col gap-0.5 p-1 text-[10px]"
-              [class.btn-primary]="filters().nativeCategory === 'mdpro:category:' + chip.value"
-              [attr.aria-pressed]="filters().nativeCategory === 'mdpro:category:' + chip.value"
-              (click)="
-                setField(
-                  'nativeCategory',
-                  filters().nativeCategory === 'mdpro:category:' + chip.value
-                    ? ''
-                    : 'mdpro:category:' + chip.value
-                )
+              [class.btn-primary]="
+                selected(filters().nativeCategory, 'mdpro:category:' + chip.value)
               "
+              [attr.aria-pressed]="
+                selected(filters().nativeCategory, 'mdpro:category:' + chip.value)
+              "
+              (click)="toggleField('nativeCategory', 'mdpro:category:' + chip.value)"
             >
               <img
                 class="size-6 object-contain"
@@ -345,10 +402,15 @@
             >{{ 'search.filters.race' | translate }}
             <select
               class="select select-sm w-full"
-              [value]="filters().race ?? ''"
+              [value]="singleOrMultiple(filters().race)"
               (change)="setField('race', $any($event.target).value)"
             >
               <option value="">{{ 'search.filters.any' | translate }}</option>
+              @if (singleOrMultiple(filters().race) === '__multi__') {
+                <option value="__multi__" disabled selected>
+                  {{ selectionLabel(filters().race) }}
+                </option>
+              }
               @for (race of searchRaces(); track race) {
                 <option [value]="race" [selected]="filters().race === race">{{ race }}</option>
               }
@@ -359,12 +421,17 @@
             >{{ 'search.filters.attribute' | translate }}
             <select
               class="select select-sm w-full"
-              [value]="filters().attribute ?? ''"
+              [value]="singleOrMultiple(filters().attribute)"
               (change)="setField('attribute', $any($event.target).value)"
             >
               <option value="">{{ 'search.filters.any' | translate }}</option>
+              @if (singleOrMultiple(filters().attribute) === '__multi__') {
+                <option value="__multi__" disabled selected>
+                  {{ selectionLabel(filters().attribute) }}
+                </option>
+              }
               @for (attribute of searchAttributes(); track attribute) {
-                <option [value]="attribute" [selected]="filters().attribute === attribute">
+                <option [value]="attribute" [selected]="selected(filters().attribute, attribute)">
                   {{ attribute }}
                 </option>
               }
@@ -408,10 +475,15 @@
             }}<select
               class="select select-sm w-full"
               data-testid="native-type-filter"
-              [value]="filters().nativeType ?? ''"
+              [value]="singleOrMultiple(filters().nativeType)"
               (change)="setField('nativeType', $any($event.target).value)"
             >
               <option value="">{{ 'search.filters.any' | translate }}</option>
+              @if (singleOrMultiple(filters().nativeType) === '__multi__') {
+                <option value="__multi__" disabled selected>
+                  {{ selectionLabel(filters().nativeType) }}
+                </option>
+              }
               @for (option of nativeTypes(); track option.value) {
                 <option [value]="option.value" [selected]="filters().nativeType === option.value">
                   {{ option.label }}
@@ -424,10 +496,15 @@
             }}<select
               class="select select-sm w-full"
               data-testid="native-category-filter"
-              [value]="filters().nativeCategory ?? ''"
+              [value]="singleOrMultiple(filters().nativeCategory)"
               (change)="setField('nativeCategory', $any($event.target).value)"
             >
               <option value="">{{ 'search.filters.any' | translate }}</option>
+              @if (singleOrMultiple(filters().nativeCategory) === '__multi__') {
+                <option value="__multi__" disabled selected>
+                  {{ selectionLabel(filters().nativeCategory) }}
+                </option>
+              }
               @for (option of nativeCategories(); track option.value) {
                 <option
                   [value]="option.value"

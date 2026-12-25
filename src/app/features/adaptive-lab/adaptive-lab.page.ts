@@ -1,4 +1,10 @@
 import {
+  matchChoice,
+  selectedChoice,
+  toggleChoice,
+  filterChoices,
+} from '../../models/filter-selection';
+import {
   reviewDeckFit,
   type FitReport,
   type FitSwap,
@@ -212,6 +218,12 @@ export class AdaptiveLabPage {
   readonly filterRace = signal('all');
   readonly filterArchetype = signal('all');
   readonly filterSupport = signal('all');
+  readonly filterLevels = signal('all');
+  readonly levelChoices = Array.from({ length: 14 }, (_, i) => String(i));
+  selected = selectedChoice;
+  selectionLabel(v: string) {
+    return filterChoices(v).join(' / ');
+  }
   readonly filterPage = signal(0);
   readonly inspected = signal<LabCard | null>(null);
   readonly detail = signal<YgoCard | null>(null);
@@ -296,6 +308,7 @@ export class AdaptiveLabPage {
   readonly undoStack = signal<LabDeck[]>([]);
   readonly feedback = signal('');
   readonly opponentChoice = signal('');
+  readonly trainingRefs = signal<ReferenceDeck[]>([]);
   readonly duelGames = signal(20);
   readonly health = signal<Health | null>(null);
   readonly engineStatus = signal<'idle' | 'connecting' | 'ready' | 'unavailable'>('idle');
@@ -447,7 +460,8 @@ export class AdaptiveLabPage {
       attr = this.filterAttr(),
       race = this.filterRace(),
       arch = this.filterArchetype(),
-      support = this.filterSupport();
+      support = this.filterSupport(),
+      levels = this.filterLevels();
     const owned = bag([...this.draft().main, ...this.draft().extra, ...this.draft().side]);
     const effectCandidates = this.graphLinks().filter((x) => !x.excluded);
     const graphIds = new Set([
@@ -492,14 +506,16 @@ export class AdaptiveLabPage {
       const c = v.card,
         t = c.type.toLowerCase();
       return (
-        (glyph === 'all' || t.includes(glyph)) &&
-        (attr === 'all' || c.attribute === attr) &&
-        (race === 'all' || c.race === race) &&
-        (arch === 'all' || c.archetype === arch) &&
-        (support === 'all' ||
-          (support === 'rankup'
+        matchChoice(glyph, (value) => t.includes(value)) &&
+        matchChoice(attr, (value) => c.attribute === value) &&
+        matchChoice(race, (value) => c.race === value) &&
+        matchChoice(arch, (value) => c.archetype === value) &&
+        matchChoice(levels, (value) => c.level != null && Number(value) === c.level) &&
+        matchChoice(support, (value) =>
+          value === 'rankup'
             ? c.name.startsWith('Rank-Up-Magic') || v.reasons.includes('rankup')
-            : v.roles.includes(support))) &&
+            : v.roles.includes(value),
+        ) &&
         (!q ||
           c.name.toLowerCase().includes(q) ||
           String(c.id) === q ||
@@ -514,7 +530,9 @@ export class AdaptiveLabPage {
   readonly poolPages = computed(() => Math.max(1, Math.ceil(this.filteredPool().length / 42)));
   readonly selectedOpponent = computed(
     () =>
-      [...this.localRefs(), ...this.corpus()].find((d) => d.id === this.opponentChoice()) ?? null,
+      [...this.localRefs(), ...this.corpus(), ...this.trainingRefs()].find(
+        (d) => d.id === this.opponentChoice(),
+      ) ?? null,
   );
   readonly representativeOpponents = computed(() => {
     const items: ReferenceDeck[] = [],
@@ -526,7 +544,7 @@ export class AdaptiveLabPage {
         seen.add(a);
       }
     }
-    return items.slice(0, 100);
+    return [...items.slice(0, 100 - this.trainingRefs().length), ...this.trainingRefs()];
   });
   readonly paired = computed(() => {
     const r = this.duelReports();
@@ -601,6 +619,7 @@ export class AdaptiveLabPage {
       this.aliases.set(data.aliases ?? {});
       this.profiles.set(data.profiles);
       this.corpus.set([...data.opponents]);
+      this.trainingRefs.set([...(data.trainingOpponents ?? [])]);
       this.dataReady.set(true);
       this.loading.set(false);
       const active = this.store.activeDecklist();
@@ -1004,13 +1023,16 @@ export class AdaptiveLabPage {
     this.filterRace.set('all');
     this.filterArchetype.set('all');
     this.filterSupport.set('all');
+    this.filterLevels.set('all');
     this.filterPage.set(0);
   }
   chooseKind(id: string) {
-    this.filterKind.set(id);
+    this.filterKind.update((v) => toggleChoice(v, id) || 'all');
     this.filterPage.set(0);
-    if (['xyz', 'synchro', 'fusion'].includes(id)) this.section.set('extra');
-    if (['spell', 'trap'].includes(id)) this.section.set('main');
+    if (selectedChoice(this.filterKind(), id) && ['xyz', 'synchro', 'fusion'].includes(id))
+      this.section.set('extra');
+    if (selectedChoice(this.filterKind(), id) && ['spell', 'trap'].includes(id))
+      this.section.set('main');
   }
   setPoolMode(mode: 'synergy' | 'all' | 'effect') {
     if (mode === 'effect') this.loadGraph();
@@ -1076,12 +1098,23 @@ export class AdaptiveLabPage {
     t.style.display = 'none';
   }
   chooseRace(id: string) {
-    this.filterRace.set(id);
+    this.filterRace.update((v) => toggleChoice(v, id) || 'all');
     this.filterPage.set(0);
-    if (id !== 'all') this.filterKind.set('monster');
   }
   chooseArchetype(id: string) {
-    this.filterArchetype.set(id);
+    this.filterArchetype.update((v) => toggleChoice(v, id) || 'all');
+    this.filterPage.set(0);
+  }
+  chooseAttr(id: string) {
+    this.filterAttr.update((v) => toggleChoice(v, id) || 'all');
+    this.filterPage.set(0);
+  }
+  chooseSupport(id: string) {
+    this.filterSupport.update((v) => toggleChoice(v, id) || 'all');
+    this.filterPage.set(0);
+  }
+  chooseLevel(id: string) {
+    this.filterLevels.update((v) => toggleChoice(v, id) || 'all');
     this.filterPage.set(0);
   }
   art(c: LabCard | undefined) {

@@ -110,3 +110,29 @@ test('Eyes Dragon discovery is separate from native archetype membership; every 
   assert.equal(facets.archetypes.find((x) => x.value === '-Eyes Dragon').playableCount, 0);
   assert.ok(facets.sets.every((x) => x.playableCount <= x.count));
 });
+
+test('multiple options are exact unions in each row, intersections across rows', () => {
+  const single = (attribute, levels) => filter({ attribute, levels }, '', false, hat);
+  const a = single('DARK', '4'),
+    b = single('LIGHT', '4'),
+    c = single('DARK', '6'),
+    d = single('LIGHT', '6');
+  const expected = [...new Set([...a, ...b, ...c, ...d])].sort((a, b) => a - b);
+  assert.deepEqual(
+    filter({ attribute: 'DARK|LIGHT', levels: '4|6' }, '', false, hat).sort((a, b) => a - b),
+    expected,
+  );
+  assert.ok(expected.length > a.length);
+  const xyz = filter({ nativeType: 'mdpro:type:8388608' }, '', false, hat);
+  const synchro = filter({ nativeType: 'mdpro:type:8192' }, '', false, hat);
+  assert.deepEqual(
+    filter({ nativeType: 'mdpro:type:8388608|mdpro:type:8192' }, '', false, hat).sort(
+      (a, b) => a - b,
+    ),
+    [...new Set([...xyz, ...synchro])].sort((a, b) => a - b),
+  );
+  assert.deepEqual(
+    readAdvancedSearchParams(new URLSearchParams('attribute=DARK%7CLIGHT&levels=6%7C4%7C99%7C4')),
+    { attribute: 'DARK|LIGHT', levels: '4|6' },
+  );
+});
