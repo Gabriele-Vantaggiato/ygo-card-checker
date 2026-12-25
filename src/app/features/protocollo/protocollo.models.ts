@@ -37,9 +37,29 @@ export interface ArenaOption {
   id: number;
   label: string;
   code: number | null;
+  effectText?: string;
+}
+export interface ArenaEffectSource {
+  kind: 'offered' | 'chosen' | 'chain' | 'mandatory';
+  code: number | null;
+  player: number | null;
+  source?: ArenaAddress;
+  effectText: string | null;
+  number?: number;
+}
+export type ArenaChainStatus = 'pending' | 'resolving' | 'resolved' | 'negated' | 'unknown';
+export interface ArenaChainLink extends ArenaEffectSource {
+  number: number;
+  status: ArenaChainStatus;
+}
+export interface ArenaChain {
+  id: number;
+  active: boolean;
+  links: ArenaChainLink[];
 }
 export interface ArenaPrompt {
   serial: number;
+  source?: ArenaEffectSource | null;
   selectedCount?: number;
   requiredCount?: number;
   type: string;
@@ -60,6 +80,7 @@ export interface ArenaState {
   own: ArenaPlayer;
   enemy: ArenaPlayer;
   prompt: ArenaPrompt | null;
+  chain?: ArenaChain;
 }
 export interface ArenaHint {
   serial: number;

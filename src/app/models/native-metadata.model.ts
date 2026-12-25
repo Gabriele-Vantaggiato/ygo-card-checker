@@ -1,3 +1,4 @@
+import type { PublicEffectComparison } from './public-effect-evidence.model';
 export type MetadataNumbers = readonly [
   alias: number,
   region: number | null,
@@ -27,6 +28,8 @@ export interface NativeMetadataIndex {
   coverage: Record<string, number>;
   dictionary: string[];
   entries: Record<string, MetadataEntry>;
+  publicComparison?: PublicEffectComparison;
+  cycleFacts?: Record<string, readonly [number, number]>;
 }
 export interface LocalEffectLabels {
   id: number;

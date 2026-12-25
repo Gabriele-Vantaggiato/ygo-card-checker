@@ -196,6 +196,103 @@
             </button>
           }
         </div>
+        <label class="text-xs font-semibold"
+          >{{ t('Interazioni degli effetti (HAT)', 'Effect interactions (HAT)') }}
+          <select
+            class="select select-sm w-full"
+            data-testid="effect-cycle-filter"
+            [value]="filters().cycleProfile ?? ''"
+            (change)="setField('cycleProfile', $any($event.target).value)"
+          >
+            <option value="">{{ t('Tutte', 'All') }}</option>
+            @for (option of cycleOptions; track option.value) {
+              <option [value]="option.value" [selected]="filters().cycleProfile === option.value">
+                {{ t(option.it, option.en) }}
+              </option>
+            }
+          </select>
+        </label>
+        <p class="text-xs opacity-70">
+          {{
+            t(
+              'Rilevazioni conservative da testo e callback; non sono un ruling automatico. HAT soltanto.',
+              'Conservative text and callback observations, not automatic rulings. HAT only.'
+            )
+          }}
+        </p>
+        <label class="text-xs font-semibold">
+          {{ t('Evidenze MDPro4 / YGORD', 'MDPro4 / YGORD evidence') }}
+          <select
+            class="select select-sm w-full"
+            data-testid="public-evidence-filter"
+            [value]="filters().nativeEvidence ?? ''"
+            (change)="setField('nativeEvidence', $any($event.target).value)"
+          >
+            <option value="" [selected]="!filters().nativeEvidence">{{ t('Tutte', 'All') }}</option>
+            <optgroup [label]="t('Confronto delle fonti', 'Source comparison')">
+              <option value="sources:both" [selected]="filters().nativeEvidence === 'sources:both'">
+                {{ t('Nome e ID verificati in entrambe', 'Name and ID verified in both') }}
+              </option>
+              <option
+                value="sources:conflict"
+                [selected]="filters().nativeEvidence === 'sources:conflict'"
+              >
+                {{
+                  t(
+                    'Divergenza numerica tra fonti pubbliche',
+                    'Numerical differences across public sources'
+                  )
+                }}
+              </option>
+              <option
+                value="sources:unknown"
+                [selected]="filters().nativeEvidence === 'sources:unknown'"
+              >
+                {{ t('Nessuna fonte nominale verificata', 'No name-verified source') }}
+              </option>
+            </optgroup>
+            <optgroup
+              [label]="t('Registrazioni Lua / operazioni', 'Lua registrations / operations')"
+            >
+              @for (option of publicEvidenceOptions; track option.value) {
+                <option
+                  [value]="'script:' + option.value"
+                  [selected]="filters().nativeEvidence === 'script:' + option.value"
+                >
+                  {{ t(option.it, option.en) }}
+                </option>
+              }
+            </optgroup>
+            <optgroup [label]="t('Etichette delle azioni MDPro4', 'MDPro4 action prompts')">
+              @for (option of publicEvidenceOptions; track option.value) {
+                <option
+                  [value]="'md-prompt:' + option.value"
+                  [selected]="filters().nativeEvidence === 'md-prompt:' + option.value"
+                >
+                  {{ t(option.it, option.en) }}
+                </option>
+              }
+            </optgroup>
+            <optgroup [label]="t('Etichette delle azioni YGORD', 'YGORD action prompts')">
+              @for (option of publicEvidenceOptions; track option.value) {
+                <option
+                  [value]="'rd-prompt:' + option.value"
+                  [selected]="filters().nativeEvidence === 'rd-prompt:' + option.value"
+                >
+                  {{ t(option.it, option.en) }}
+                </option>
+              }
+            </optgroup>
+          </select>
+        </label>
+        <p class="text-xs opacity-70">
+          {{
+            t(
+              'Il confronto preserva la fonte; una registrazione o un prompt non garantisce che l’effetto sia attivabile.',
+              'Source-specific evidence: a registration or prompt does not guarantee an effect can be activated.'
+            )
+          }}
+        </p>
         <h3 class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
           {{ t('Effetti', 'Effects') }}
         </h3>

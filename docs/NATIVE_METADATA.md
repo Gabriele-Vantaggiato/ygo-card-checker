@@ -16,3 +16,7 @@ The site has a compact additive numeric index (`native-metadata.json`), independ
 `node --import tsx tools/card-index/native-metadata.test.mjs` (add `--real` for installed database checks).
 
 Optional local environment overrides: `YGOCC_MDPRO_LOCALES` (locale root with `en-US` / `it-IT`), `YGOCC_ROGUE_INSTALL` (YGORD Data folder with `last-version.txt`), `YGOCC_ROGUE_MOD_ZIP` (known local All-in-One archive). No path is accepted from browser input. Local GET `/card-metadata?id=<catalog ID>&lang=it|en` uses existing loopback host/origin restrictions and rate caps. It reads a closed/read-only SQLite snapshot or one exact bounded ZIP member without extraction or script execution. No external service, AI, telemetry or label text storage.
+
+## Public cross-source reconciliation and export
+
+The additive `publicComparison` snapshot is produced by `tools/card-index/audit-public-native.py` from pinned, separately acquired text/database inputs and the existing local snapshot. It uses exact name/ID verification and keeps script registrations separate from MDPro and YGORD prompt tags, as well as local/public and Arena ID-only conflicts. The original numeric entries, HAT catalog and banlists remain untouched. Every card carries an evidence row, including explicit unknowns. Search offers source-quality, source-specific evidence and resource-cycle filters; card details expose source revisions and a local JSON export. None of these structural labels is a historical ruling or a legal action guarantee. See [mod-inspired changes](YGORD_MOD_LESSONS.md).

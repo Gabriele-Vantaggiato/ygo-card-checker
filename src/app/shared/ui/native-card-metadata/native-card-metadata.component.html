@@ -249,3 +249,163 @@
     }}
   </p>
 }
+
+@if (!compact() && crosswalk(); as cross) {
+  @if (crosswalkLabels(); as labels) {
+    <section class="group" data-testid="public-card-crosswalk">
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm w-full justify-start whitespace-normal text-left h-auto min-h-9"
+        [attr.aria-expanded]="crosswalkOpen()"
+        (click)="crosswalkOpen.set(!crosswalkOpen())"
+      >
+        {{
+          t('Confronto fonti ed evidenze degli effetti', 'Source comparison and effect evidence')
+        }}
+      </button>
+      @if (crosswalkOpen()) {
+        <div class="evidence-actions">
+          <button type="button" class="btn btn-xs btn-outline mt-2" (click)="exportEvidence()">
+            {{ t('Esporta evidenze JSON', 'Export evidence JSON') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-xs btn-outline mt-2"
+            [attr.aria-expanded]="showEvidenceJson()"
+            (click)="showEvidenceJson.set(!showEvidenceJson())"
+          >
+            {{ t('Mostra JSON da copiare', 'Show JSON to copy') }}
+          </button>
+          @if (showEvidenceJson()) {
+            <textarea
+              readonly
+              rows="4"
+              class="textarea textarea-bordered w-full mt-2 text-xs"
+              [value]="evidenceJson()"
+              [attr.aria-label]="t('Evidenze JSON da copiare', 'Evidence JSON to copy')"
+              (click)="$any($event.target).select()"
+            ></textarea>
+          }
+        </div>
+        <p class="muted">
+          @if (bit(cross[0], 1)) {
+            MDPro4 ({{ t('pubblico', 'public') }}) ·
+          }
+          @if (bit(cross[0], 2)) {
+            YGORD ({{ t('base', 'base') }}) ·
+          }
+          @if (bit(cross[0], 4)) {
+            YGORD ({{ t('catalogo importazione EDOPro', 'EDOPro import catalog') }}) ·
+          }
+          @if (bit(cross[0], 16)) {
+            MDPro4 ({{ t('snapshot locale', 'local snapshot') }}) ·
+          }
+          @if (bit(cross[0], 32)) {
+            YGORD ({{ t('snapshot locale', 'local snapshot') }}) ·
+          }
+          @if (bit(cross[0], 64)) {
+            All-in-One ({{ t('snapshot locale', 'local snapshot') }}) ·
+          }
+          @if (bit(cross[0], 8)) {
+            Arena ({{ t('solo ID', 'ID only') }})
+          }
+        </p>
+        <p class="muted">
+          @if (cross[4] !== null) {
+            MDPro4 {{ t('maschera categorie', 'category mask') }} {{ hex(cross[4]) }} ·
+          }
+          @if (cross[5] !== null) {
+            YGORD/EDOPro {{ t('maschera categorie', 'category mask') }} {{ hex(cross[5]) }} ·
+          }
+          {{
+            t(
+              'Le maschere originali sono conservate separatamente: non equivalgono necessariamente alle stesse categorie.',
+              'Original source masks are kept separate: they need not mean the same categories.'
+            )
+          }}
+        </p>
+        @if (labels.differences.length) {
+          <p class="warn">
+            {{
+              t(
+                'Campi numerici diversi nelle fonti pubbliche:',
+                'Different numeric fields in public sources:'
+              )
+            }}
+            {{ labels.differences.join(', ') }}.
+            {{ t('Nessuna sovrascrittura automatica.', 'No automatic overwrite.') }}
+          </p>
+        }
+        @if (evidenceManifest(); as manifest) {
+          <div class="group muted">
+            @for (source of manifest.sourceRevisions | keyvalue; track source.key) {
+              <p class="break-all">{{ source.value }}</p>
+            }
+            @if (manifest.conflicts.mdPublicVsLocal?.length) {
+              <p class="warn">
+                {{ t('MDPro4 pubblico vs locale:', 'MDPro4 public vs local:') }}
+                {{ manifest.conflicts.mdPublicVsLocal?.join(', ') }}
+              </p>
+            }
+            @if (manifest.conflicts.arenaNumeric?.length) {
+              <p class="warn">
+                {{
+                  t('Arena: differenze numeriche, solo ID:', 'Arena: numeric differences, ID only:')
+                }}
+                {{ manifest.conflicts.arenaNumeric?.join(', ') }}
+              </p>
+            }
+          </div>
+        }
+        @if (labels.script.length) {
+          <h5 class="text-xs font-semibold mt-2">
+            {{ t('Registrazioni / operazioni Lua', 'Lua registrations / operations') }}
+          </h5>
+          <div class="chips">
+            @for (tag of labels.script; track tag) {
+              <span class="chip">{{ tag }}</span>
+            }
+          </div>
+        }
+        @if (labels.md.length) {
+          <h5 class="text-xs font-semibold mt-2">
+            {{ t('Etichette di azione MDPro4', 'MDPro4 action prompts') }}
+          </h5>
+          <div class="chips">
+            @for (tag of labels.md; track tag) {
+              <span class="chip">{{ tag }}</span>
+            }
+          </div>
+        }
+        @if (labels.rd.length) {
+          <h5 class="text-xs font-semibold mt-2">
+            {{ t('Etichette di azione YGORD', 'YGORD action prompts') }}
+          </h5>
+          <div class="chips">
+            @for (tag of labels.rd; track tag) {
+              <span class="chip">{{ tag }}</span>
+            }
+          </div>
+        }
+        @if (!labels.script.length && !labels.md.length && !labels.rd.length) {
+          <p class="muted">
+            {{
+              t(
+                'Nessuna etichetta specifica dimostrata; può essere un mostro normale o una fonte incompleta.',
+                'No specific label established; may be a Normal Monster or incomplete source.'
+              )
+            }}
+          </p>
+        }
+        <p class="muted">
+          {{
+            t(
+              'Le etichette delle due fonti e le registrazioni Lua non sono ruling automatici.',
+              'Source prompts and Lua registrations are not automatic rulings.'
+            )
+          }}
+        </p>
+      }
+    </section>
+  }
+}

@@ -39,11 +39,13 @@ export function xyzMaterialChoice(
   m = engine.pending,
   allowedSubjects = null,
   scoreCard = (card) => materialValue(data, card),
+  procedures = null,
 ) {
   const { OcgMessageType: M, OcgResponseType: R, OcgLocation: L } = api;
   if (!m || m.player !== seat || engine.selectionHint !== HINT_XYZ_MATERIAL) return null;
   const subject = Number(engine.materialSubject ?? 0),
-    required = R4_MATERIALS[subject];
+    procedure = procedures ? procedures[subject] : { required: R4_MATERIALS[subject], level: 4 },
+    required = procedure?.required;
   if (
     !required ||
     (allowedSubjects && !allowedSubjects.has(subject)) ||
@@ -58,7 +60,7 @@ export function xyzMaterialChoice(
             field.sequence === c.sequence &&
             field.code === c.code &&
             !isXyz(data, field) &&
-            cardLevel(data, field) === 4,
+            cardLevel(data, field) === procedure.level,
         )
       : null;
   if (m.type === M.SELECT_UNSELECT_CARD) {
@@ -69,6 +71,7 @@ export function xyzMaterialChoice(
     // Null can mean cancel before the minimum. Confirm only when the actual selected count
     // reaches this known summon procedure and the core offers confirmation.
     if (selected.length >= required) {
+      if (procedures && m.can_finish === false) return null;
       const confirm = choices.find(
         (c) => c.response?.type === R.SELECT_UNSELECT_CARD && c.response.index === null,
       );

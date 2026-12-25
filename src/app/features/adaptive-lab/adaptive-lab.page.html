@@ -489,6 +489,173 @@
       </section>
     }
     @if (workspaceTab() === 'build') {
+      <section class="lab-panel lab-fit-helper" data-testid="deck-fit-helper">
+        <div class="lab-heading">
+          <div>
+            <p class="lab-kicker">
+              {{ t('DECK HELPER · ANALISI DEL MAZZO', 'DECK HELPER · DECK ANALYSIS') }}
+            </p>
+            <h2>{{ t('Connessioni e punti deboli', 'Connections and weak spots') }}</h2>
+          </div>
+          <button
+            class="btn btn-sm btn-primary"
+            data-testid="deck-fit-run"
+            [disabled]="!draft().main.length || duelBusy()"
+            (click)="analyzeDeckFit()"
+          >
+            {{
+              fitReport() ? t('Ricalcola', 'Recalculate') : t('Analizza il mazzo', 'Review deck')
+            }}
+          </button>
+        </div>
+        <p class="lab-muted">
+          {{
+            t(
+              'Valuta le carte insieme: requisiti, risorse, starter e materiali. Nessuna modifica automatica; i risultati statici sono ipotesi da testare, non win rate.',
+              'Review cards together: requirements, resources, starters and materials. No automatic changes; static results are hypotheses to test, not win rates.'
+            )
+          }}
+        </p>
+        @if (fitReport(); as fit) {
+          <div class="lab-fit-metrics">
+            <div>
+              <small>{{ t('Mostri / Magie / Trappole', 'Monsters / Spells / Traps') }}</small
+              ><b>{{ fit.monsters }} / {{ fit.spells }} / {{ fit.traps }}</b>
+            </div>
+            <div>
+              <small>{{ t('Starter / Extender (etichette)', 'Starters / Extenders (tags)') }}</small
+              ><b>{{ fit.starters }} / {{ fit.extenders }}</b>
+            </div>
+            <div>
+              <small>{{ t('Interazioni (etichette)', 'Interaction (tags)') }}</small
+              ><b>{{ fit.interaction }}</b>
+            </div>
+            <div>
+              <small>{{
+                t('Tipi di carta con legami indicizzati', 'Distinct cards with indexed links')
+              }}</small
+              ><b>{{ fit.linkedNames }} / {{ fit.mainNames }}</b>
+            </div>
+            <div>
+              <small>{{
+                t('Mano senza marker (non brick rate)', 'Opening without marker (not brick rate)')
+              }}</small
+              ><b
+                >{{ pct(fit.noMarker) }}
+                <small>({{ fit.handSize }} {{ t('carte', 'cards') }})</small></b
+              >
+            </div>
+            <div>
+              <small>{{
+                t('Marker alla pescata seguente, se assente', 'Next draw marker, if absent')
+              }}</small
+              ><b>{{ pct(fit.nextMarker) }}</b>
+            </div>
+          </div>
+          @if (fit.dependencies.length) {
+            <details class="lab-note">
+              <summary>
+                {{ t('Possibili requisiti non coperti', 'Possibly uncovered requirements') }} ·
+                {{ fit.dependencies.length }}
+              </summary>
+              <p class="lab-muted">
+                {{
+                  t(
+                    'L’indice non trova nessun bersaglio per le operazioni selettive riconosciute. Verifica gli altri effetti.',
+                    'The index finds no eligible target for the recognized selective operations. Check other effects.'
+                  )
+                }}
+              </p>
+              <div class="lab-inline">
+                @for (id of fit.dependencies; track id) {
+                  <button class="btn btn-xs" (click)="inspectCard(catalog().get(id))">
+                    {{ name(id) }}
+                  </button>
+                }
+              </div>
+            </details>
+          }
+          <h3>{{ t('Scambi da provare', 'Swaps to try') }}</h3>
+          @if (fit.swaps.length) {
+            <div class="lab-fit-swaps">
+              @for (swap of fit.swaps; track swap.cut + ':' + swap.add) {
+                <article class="lab-fit-swap" data-testid="deck-fit-swap">
+                  <div class="lab-fit-swap-cards">
+                    <button
+                      class="lab-fit-card"
+                      [cardPreview]="preview(catalog().get(swap.cut))"
+                      (click)="inspectCard(catalog().get(swap.cut))"
+                    >
+                      <img [src]="art(catalog().get(swap.cut))" alt="" loading="lazy" />
+                      <span
+                        ><small>{{ t('−1 copia', '−1 copy') }}</small
+                        ><b>{{ name(swap.cut) }}</b></span
+                      >
+                    </button>
+                    <span aria-hidden="true">→</span>
+                    <button
+                      class="lab-fit-card"
+                      [cardPreview]="preview(catalog().get(swap.add))"
+                      (click)="inspectCard(catalog().get(swap.add))"
+                    >
+                      <img [src]="art(catalog().get(swap.add))" alt="" loading="lazy" />
+                      <span
+                        ><small>{{ t('+1 copia', '+1 copy') }}</small
+                        ><b>{{ name(swap.add) }}</b></span
+                      >
+                    </button>
+                  </div>
+                  <p>
+                    {{ t('Partner distinti nell’indice', 'Distinct indexed partners') }}:
+                    <b>{{ swap.previousPartners }} → {{ swap.newPartners }}</b>
+                  </p>
+                  <ul>
+                    @for (link of swap.links.slice(0, 4); track link.partnerId) {
+                      <li>
+                        {{ fitReason(link.kind) }} · {{ name(link.sourceId) }} →
+                        {{ name(link.sourceId === swap.add ? link.partnerId : swap.add) }}
+                      </li>
+                    }
+                  </ul>
+                  @if (swap.links.length > 4) {
+                    <small
+                      >{{ t('Altri partner:', 'More partners:') }}
+                      {{ swap.links.length - 4 }}</small
+                    >
+                  }
+                  @if (swap.goalAccess; as g) {
+                    <p class="lab-muted">
+                      {{ t('Accesso obiettivo modellato', 'Modeled goal access') }}:
+                      {{ pct(g.baseline) }} → {{ pct(g.proposed) }} · {{ g.trials }}
+                      {{ t('mani appaiate', 'paired openings') }}
+                    </p>
+                  }
+                  <button class="btn btn-sm" [disabled]="duelBusy()" (click)="applyFitSwap(swap)">
+                    {{ t('Prova sulla variante', 'Try in variant') }}
+                  </button>
+                </article>
+              }
+            </div>
+          } @else {
+            <p class="lab-muted">
+              {{
+                t(
+                  'Nessuno scambio sufficientemente motivato tra i candidati esaminati. Il mazzo resta invariato.',
+                  'No sufficiently supported swap among the examined candidates. Deck remains unchanged.'
+                )
+              }}
+            </p>
+          }
+          <p class="lab-muted">
+            {{
+              t(
+                'Le carte marcate, il focus, i requisiti già coperti e i materiali noti sono protetti. Le carte senza evidenza non sono necessariamente deboli. Confronta la variante con l’originale nel Duel Lab.',
+                'Marked cards, focus, covered requirements and known material sets are protected. Cards without evidence are not necessarily weak. Compare the variant against the original in Duel Lab.'
+              )
+            }}
+          </p>
+        }
+      </section>
       <div class="lab-columns">
         <section class="lab-panel">
           <div class="lab-heading">

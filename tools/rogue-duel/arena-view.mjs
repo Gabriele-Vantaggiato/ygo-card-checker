@@ -1,4 +1,5 @@
-import { address, describeAction } from './arena-actions.mjs';
+import { address, describeAction, offeredCard } from './arena-actions.mjs';
+import { exactEffectText, publicIdentity } from './arena-telemetry.mjs';
 /** Public view and response validation. Never serialize the raw pending message or hidden opponent cards. */
 export function visibleCard(card, owner, seat, zone) {
   if (!card) return null;
@@ -46,34 +47,28 @@ export function arenaView(engine, state, seat, api) {
   };
 }
 const key = (r) => JSON.stringify(r, (_k, v) => (typeof v === 'bigint' ? String(v) : v));
-export function createPrompt(engine, api, seat, view, serial, name) {
+export function createPrompt(engine, api, seat, view, serial, name, telemetry, cards = new Map()) {
   const m = engine.pending,
     M = api.OcgMessageType,
     R = api.OcgResponseType;
   if (!m || m.player !== seat) return null;
-  const visible = new Set(
-    [
-      ...view.own.hand,
-      ...view.own.extra,
-      ...view.own.grave,
-      ...view.own.banished,
-      ...view.own.monsters,
-      ...view.own.spells,
-      ...view.enemy.monsters,
-      ...view.enemy.spells,
-      ...view.enemy.grave,
-      ...view.enemy.banished,
-    ]
-      .filter(Boolean)
-      .map((c) => c.code),
-  );
   const options = engine.choices(m).map((c, i) => {
-    const { ownTarget, ...descriptor } = describeAction(m, c.response, api, seat);
-    const code = visible.has(c.code) || ownTarget ? (c.code ?? null) : null;
+    const { ownTarget: _ownTarget, ...descriptor } = describeAction(m, c.response, api, seat);
+    const offered = offeredCard(m, c.response, api);
+    const code = offered
+      ? publicIdentity(offered, api, seat, view, { ownDeckCandidate: true })
+      : m.type === M.ANNOUNCE_CARD && c.response?.card === c.code
+        ? c.code
+        : null;
+    const effectText =
+      code && descriptor.action === 'activate'
+        ? exactEffectText(code, offered?.description, cards)
+        : null;
     return {
       id: i,
-      label: c.code && !code ? 'Offered action ' + (i + 1) : String(c.label).slice(0, 160),
+      label: c.code && !code ? 'Offered action ' + (i + 1) : String(c.label).slice(0, 360),
       code,
+      ...(effectText ? { effectText } : {}),
       response: c.response,
       ...descriptor,
     };
@@ -81,10 +76,7 @@ export function createPrompt(engine, api, seat, view, serial, name) {
   const isSelection = m.type === M.SELECT_CARD && Array.isArray(m.selects);
   const selection = isSelection
     ? m.selects.map((c, i) => {
-        const publicCode =
-          c.controller === seat ||
-          (visible.has(c.code) &&
-            (c.location === api.OcgLocation.GRAVE || Boolean(c.position & 5)));
+        const publicCode = publicIdentity(c, api, seat, view, { ownDeckCandidate: true });
         return {
           id: i,
           code: publicCode ? c.code : null,
@@ -97,6 +89,7 @@ export function createPrompt(engine, api, seat, view, serial, name) {
     public: {
       serial,
       type: M[m.type] ?? String(m.type),
+      source: telemetry?.promptSource(m, view) ?? null,
       options: options
         .map(({ response, ...option }) => option)
         .sort((a, b) =>

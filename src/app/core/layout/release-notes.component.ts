@@ -11,9 +11,38 @@ import { RouterLink } from '@angular/router';
 import { I18nService } from '../../services/i18n.service';
 
 // Change the release ID when shipping a new set of notes, not on ordinary hot reloads.
-const RELEASE_ID = '2026.12.24.2';
+const RELEASE_ID = '2026.12.25.1';
 const SEEN_KEY = 'ygo.release-notes.seen';
 const sections = [
+  {
+    title: 'Deck Helper · Adaptive',
+    route: '/adaptive-lab',
+    image: null,
+    it: 'Analizza il mazzo intero: risorse, partner compatibili, dipendenze, marker e scambi motivati. Applica uno scambio solo se lo scegli; lista originale intatta. I suggerimenti misurano il fit, non promettono vittorie.',
+    en: 'Review the whole deck: resources, compatible partners, dependencies, markers and explained swaps. Apply individual swaps only by choice; the original list is preserved. Fit is not a win prediction.',
+  },
+  {
+    title: 'HAT Tactical · CPU sperimentale / Experimental CPU',
+    route: '/protocollo',
+    image: null,
+    it: 'Nuovo profilo CPU deterministico opzionale: ragiona sulle risorse, i materiali e i bersagli consentiti. Il motore resta autorevole; la modalità originale resta predefinita. Serve il bridge aggiornato.',
+    en: 'New optional deterministic CPU profile: considers resources, materials and legal targets. The core stays authoritative; the original profile remains default. Requires the updated bridge.',
+  },
+  {
+    title: 'Protocollo · Catene e selezioni / Chains and prompts',
+    route: '/protocollo',
+    image: null,
+    it: 'Catene numerate e stato di risoluzione osservato, origine ed effetto della richiesta di selezione quando disponibili. Consulta le zone pubbliche durante le richieste senza perdere la selezione.',
+    en: 'Numbered chains and observed resolution state, with prompt source and effect where available. Inspect public zones without losing the current selection.',
+  },
+  {
+    title: 'Evidenze e scenari / Evidence and scenarios',
+    route: '/search',
+    image: null,
+    it: 'Confronta MDPro4, YGORD e le evidenze Lua separatamente; filtra costo/effetto e cicli di risorse. Esporta evidenze della carta oppure uno scenario CPU dal Replay per ripetere la prova con lo stesso motore.',
+    en: 'Compare MDPro4, YGORD and Lua evidence separately; filter cost/effect and resource cycles. Export card evidence or a CPU scenario from Replay to reproduce the test with the same engine.',
+  },
+
   {
     title: 'Ricerca avanzata / Advanced Search',
     route: '/search',

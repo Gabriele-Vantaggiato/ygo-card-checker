@@ -57,6 +57,7 @@ The rule engine remains EDOPro under historical HAT pool/banlist and MR2. No pro
 
 - **rogue-goat**: unchanged upstream GOAT-tuned CPU; recommended comparison baseline. Omit cpuProfile/opponentCpuProfile to keep the old behaviour unchanged.
 - **hat-v1**: opt-in experimental vertical for either seat. Includes narrowly scoped Rank 4 assembly (Photon Thrasher, Tin Goldfish/Goblindbergh, Kagetokage, Geargiaccelerator), Geargia resource targeting, Infernity recovery, select opening control Xyz/Synchros, removal prioritization, Cowboy lethal, and visible engine interruption. Unknown choices fall back to upstream. It is not a comprehensive HAT archetype solver.
+- **hat-tactical-v1**: opt-in HAT tactical preferences for legal materials at multiple ranks, effective targets, costs, revival and visible battle threats. Falls back to HAT v1; the development cohort did not improve wins. See [policy and evidence](TACTICAL-POLICY.md).
 
 Example extended request (add these fields to the complete deck/opponent request shown earlier):
 

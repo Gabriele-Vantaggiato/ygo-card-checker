@@ -1,3 +1,9 @@
+import {
+  reviewDeckFit,
+  type FitReport,
+  type FitSwap,
+  type FitLinkKind,
+} from '../../core/duel-lab/deck-fit-helper';
 import { type BatchCpuProfile, supportedBatchProfiles } from '../../core/duel-lab/cpu-profile';
 import { pairedGoalDelta } from '../../core/duel-lab/duel-comparison';
 import { CpuReplayService } from '../../core/duel-lab/cpu-replay.service';
@@ -327,6 +333,7 @@ export class AdaptiveLabPage {
       .slice(0, 12),
   );
   readonly protocolReport = signal<ReturnType<typeof studyProtocol>>(null);
+  readonly fitReport = signal<FitReport | null>(null);
   readonly evolutionDuelResult = signal<{
     opponent: string;
     games: number;
@@ -727,6 +734,7 @@ export class AdaptiveLabPage {
     }
   }
   setAnchor(id: number) {
+    this.fitReport.set(null);
     this.anchor.set(id);
     this.query.set('');
     this.poolMode.set('synergy');
@@ -790,6 +798,7 @@ export class AdaptiveLabPage {
     })();
   }
   invalidate() {
+    this.fitReport.set(null);
     this.controller?.abort();
     this.evolutionResults.set([]);
     this.evolutionDuelResult.set(null);
@@ -873,6 +882,52 @@ export class AdaptiveLabPage {
     return a == null || b == null
       ? '—'
       : (b - a >= 0 ? '+' : '') + ((b - a) * 100).toFixed(1) + ' pp';
+  }
+  analyzeDeckFit() {
+    const deck = this.draft();
+    const candidates = recommend(
+      deck,
+      this.anchor(),
+      this.catalog(),
+      this.profiles(),
+      this.corpus(),
+      'main',
+      this.rogue(),
+      48,
+    );
+    this.fitReport.set(
+      reviewDeckFit(deck, candidates, this.catalog(), this.profiles(), {
+        markers: this.marked(),
+        anchor: this.anchor(),
+        goal: this.goalCard(),
+        seed: Number(this.seed()) >>> 0,
+        handSize: this.handSize(),
+      }),
+    );
+  }
+  fitReason(kind: FitLinkKind) {
+    return {
+      named: this.t('Riferimento positivo', 'Positive named reference'),
+      'family-support': this.t('Supporto famiglia', 'Family support'),
+      resource: this.t('Risorsa compatibile', 'Compatible resource'),
+      'discard-effect': this.t('Scarto per effetto', 'Discard by effect'),
+      'grave-setup': this.t('Setup cimitero', 'Graveyard setup'),
+      'banish-cycle': this.t('Recupero dal banish (condizionale)', 'Banish recovery (conditional)'),
+      'detach-trigger': this.t('Materiale Xyz con trigger GY', 'Xyz material with GY trigger'),
+    }[kind];
+  }
+  applyFitSwap(swap: FitSwap) {
+    // The report is invalidated on every draft change, including undo/reset.
+    if (!this.fitReport()?.swaps.includes(swap)) return;
+    const next = editDeck(this.draft(), 'main', swap.add, swap.cut, this.catalog());
+    if (!next || deckErrors(next, this.catalog()).length) return;
+    this.commitDraft(next);
+    this.feedback.set(
+      this.t(
+        'Scambio applicato alla variante; originale intatto.',
+        'Swap applied to variant; original unchanged.',
+      ),
+    );
   }
   reason(r: string) {
     return (

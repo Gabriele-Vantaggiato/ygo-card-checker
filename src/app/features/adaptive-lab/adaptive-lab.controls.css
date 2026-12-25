@@ -188,3 +188,67 @@
   font-size: 0.77rem;
   color: var(--ygo-muted);
 }
+
+.lab-fit-metrics,
+.lab-fit-swaps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+  margin-block: 10px;
+}
+.lab-fit-metrics > div,
+.lab-fit-swap {
+  min-width: 0;
+  background: var(--ygo-surface-raised);
+  border: 1px solid var(--ygo-edge);
+  border-radius: 10px;
+  padding: 10px;
+}
+.lab-fit-metrics small,
+.lab-fit-card small {
+  color: var(--ygo-muted);
+  font-size: 0.75rem;
+  display: block;
+}
+.lab-fit-metrics b {
+  display: block;
+  font-size: 1.2rem;
+  color: var(--color-base-content);
+}
+.lab-fit-swap {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.lab-fit-swap-cards {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lab-fit-card {
+  display: flex;
+  flex: 1 1 120px;
+  align-items: center;
+  text-align: left;
+  min-width: 0;
+  gap: 6px;
+  border-radius: 6px;
+}
+.lab-fit-card img {
+  width: 34px;
+  flex-shrink: 0;
+  border-radius: 2px;
+}
+.lab-fit-card span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lab-fit-card:hover {
+  background: var(--ygo-selected);
+}
+.lab-fit-swap ul {
+  padding-inline-start: 1.1rem;
+  list-style: disc;
+  font-size: 0.8rem;
+}

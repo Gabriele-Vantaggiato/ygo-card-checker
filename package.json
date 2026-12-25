@@ -57,7 +57,7 @@
     "format": "prettier --write \"src/**/*.{ts,html,css}\" \"tools/**/*.{ts,js,mjs,cjs,html,css}\" \"api/**/*.{ts,js,mjs,cjs}\" \"scripts/**/*.{ts,js,mjs,cjs}\" \"*.{js,mjs,cjs,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,css}\" \"tools/**/*.{ts,js,mjs,cjs,html,css}\" \"api/**/*.{ts,js,mjs,cjs}\" \"scripts/**/*.{ts,js,mjs,cjs}\" \"*.{js,mjs,cjs,json}\"",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "quality": "npm run format:check && npm run typecheck && npm run lab:test && npm run intent:test && npm run test:protocollo && npm run test:native-metadata && npm run test:catalog-data",
+    "quality": "npm run format:check && npm run typecheck && npm run lab:test && npm run intent:test && npm run test:protocollo && npm run test:native-metadata && npm run test:catalog-data && npm run test:mod-tactical",
     "test:protocollo": "node --import tsx --test tools/protocollo/*.test.mjs",
     "test:protocollo:real": "node tools/rogue-duel/arena-test.mjs && node tools/rogue-duel/arena-combo-test.mjs",
     "protocollo:serve": "node tools/rogue-duel/cli.mjs serve",
@@ -69,7 +69,8 @@
     "index:native": "node --import tsx tools/card-index/build-native-metadata.mjs",
     "test:native-metadata": "node --import tsx tools/card-index/native-metadata.test.mjs",
     "test:release:browser": "node tools/adaptive-lab/release-browser.test.cjs",
-    "test:catalog-data": "node --import tsx tools/card-index/reconcile-catalog-setcodes.mjs && node --import tsx tools/card-index/reconcile-printed-stats.mjs"
+    "test:catalog-data": "node --import tsx tools/card-index/reconcile-catalog-setcodes.mjs && node --import tsx tools/card-index/reconcile-printed-stats.mjs",
+    "test:mod-tactical": "node --import tsx --test tools/rogue-duel/tactical-policy.test.mjs"
   },
   "private": true,
   "dependencies": {

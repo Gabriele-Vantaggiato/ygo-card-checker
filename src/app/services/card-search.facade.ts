@@ -31,6 +31,8 @@ export class CardSearchFacade {
     return filters.categoryTag?.startsWith('mdpro:') ||
       filters.nativeType ||
       filters.nativeCategory ||
+      filters.nativeEvidence ||
+      filters.cycleProfile ||
       filters.setcode ||
       filters.scaleMin !== undefined ||
       filters.scaleMax !== undefined ||

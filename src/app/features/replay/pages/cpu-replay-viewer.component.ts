@@ -10,7 +10,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../../services/i18n.service';
+import { buildReplayManifest, readReplayManifest } from '../../../core/duel-lab/replay-manifest';
 import { CpuReplayService } from '../../../core/duel-lab/cpu-replay.service';
+import { deckErrors } from '../../../core/duel-lab/deck-rules';
 import { ProtocolCatalogService } from '../../../core/duel-lab/protocol-catalog.service';
 
 @Component({
@@ -29,6 +31,11 @@ export class CpuReplayViewerComponent {
   readonly selected = this.replay.selection;
   readonly report = this.replay.report;
   readonly busy = signal(false);
+  readonly showScenarioJson = signal(false);
+  readonly scenarioJson = computed(() => {
+    const manifest = buildReplayManifest(this.selected());
+    return manifest ? JSON.stringify(manifest, null, 2) : '';
+  });
   readonly error = signal('');
   readonly frameIndex = signal(0);
   readonly frame = computed(() => this.report()?.trace?.frames[this.frameIndex()] ?? null);
@@ -68,6 +75,52 @@ export class CpuReplayViewerComponent {
         this.controller = null;
         this.busy.set(false);
       }
+    }
+  }
+  exportScenario() {
+    const manifest = buildReplayManifest(this.selected());
+    if (!manifest) return;
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/json' }),
+    );
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download =
+      'ygocc-cpu-scenario-' +
+      manifest.selection.series.rows[manifest.selection.index].seed +
+      '.json';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  async importScenario(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.busy()) return;
+    this.error.set('');
+    try {
+      if (file.size > 200_000) throw Error('File troppo grande / File too large');
+      const selection = readReplayManifest(await file.text());
+      if (!selection || this.busy())
+        throw Error(this.t('Scenario CPU non valido.', 'Invalid CPU scenario.'));
+      const data = await this.catalog.load();
+      if (
+        this.busy() ||
+        deckErrors(selection.series.deck, data.cards).length ||
+        deckErrors(selection.series.opponent, data.cards).length
+      )
+        throw Error(
+          this.t(
+            'Decklist dello scenario non valida per HAT.',
+            'Scenario decklist is not HAT legal.',
+          ),
+        );
+      this.replay.select(selection.series, selection.index);
+      this.frameIndex.set(0);
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
     }
   }
   cancel() {

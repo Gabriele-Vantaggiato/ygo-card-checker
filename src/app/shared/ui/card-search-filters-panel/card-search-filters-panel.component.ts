@@ -1,3 +1,5 @@
+import { evidenceTagOptions } from '../../../models/public-effect-evidence.model';
+import { CYCLE_OPTIONS } from '../../../core/duel-lab/cycle-options';
 import {
   ChangeDetectionStrategy,
   afterNextRender,
@@ -47,6 +49,8 @@ type StringFilterKey =
   | 'categoryTag'
   | 'nativeType'
   | 'nativeCategory'
+  | 'cycleProfile'
+  | 'nativeEvidence'
   | 'setcode'
   | 'nameTerms'
   | 'legalOnly'
@@ -69,6 +73,8 @@ const STRING_KEYS: readonly StringFilterKey[] = [
   'categoryTag',
   'nativeType',
   'nativeCategory',
+  'cycleProfile',
+  'nativeEvidence',
   'setcode',
   'nameTerms',
   'legalOnly',
@@ -188,6 +194,7 @@ export class CardSearchFiltersPanelComponent {
     { value: '8192', icon: 'type-synchro', it: 'Synchro', en: 'Synchro' },
     { value: '8388608', icon: 'type-xyz', it: 'Xyz', en: 'Xyz' },
   ];
+  readonly cycleOptions = CYCLE_OPTIONS;
   readonly categoryChips = [
     { value: '9', icon: 'genres-search-deck', it: 'Ricerca', en: 'Search' },
     { value: '18', icon: 'genres-special-summon', it: 'Ev. Speciale', en: 'Special Summon' },
@@ -215,6 +222,7 @@ export class CardSearchFiltersPanelComponent {
     this.filtersChange.emit(normalizeAdvancedSearchFilters(next));
   }
   readonly searchCategoryTags = SEARCH_CATEGORY_TAGS;
+  readonly publicEvidenceOptions = evidenceTagOptions;
   readonly nativeOptions = computed(() => nativeFilterOptions(this.nativeI18n.lang() === 'en'));
   readonly nativeTypes = computed(() =>
     this.nativeOptions().filter((x) => x.value.startsWith('mdpro:type:')),

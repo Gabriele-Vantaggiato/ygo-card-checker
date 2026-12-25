@@ -18,6 +18,52 @@
       t('Importa MDPro4', 'Import MDPro4')
     }}</a>
   </header>
+  <div class="flex flex-wrap gap-2 items-center">
+    <label class="btn btn-sm btn-outline" [class.btn-disabled]="busy()">
+      {{ t('Importa scenario CPU', 'Import CPU scenario') }}
+      <input
+        type="file"
+        accept=".json,application/json"
+        class="sr-only"
+        [disabled]="busy()"
+        (change)="importScenario($event)"
+      />
+    </label>
+    @if (selected()) {
+      <button type="button" class="btn btn-sm btn-outline" (click)="exportScenario()">
+        {{ t('Esporta scenario CPU', 'Export CPU scenario') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline"
+        [attr.aria-expanded]="showScenarioJson()"
+        (click)="showScenarioJson.set(!showScenarioJson())"
+      >
+        {{ t('Mostra scenario da copiare', 'Show scenario to copy') }}
+      </button>
+      @if (showScenarioJson()) {
+        <textarea
+          readonly
+          rows="4"
+          class="textarea textarea-bordered w-full text-xs"
+          [value]="scenarioJson()"
+          [attr.aria-label]="t('Scenario CPU JSON da copiare', 'CPU scenario JSON to copy')"
+          (click)="$any($event.target).select()"
+        ></textarea>
+      }
+    }
+    <p class="text-xs opacity-70">
+      {{
+        t(
+          'Il JSON contiene le due decklist simulate, il seed e il fingerprint del motore; non contiene la mano o le carte nascoste del replay.',
+          'JSON contains the two simulated decklists, seed and engine fingerprint; not hidden hands or replay cards.'
+        )
+      }}
+    </p>
+  </div>
+  @if (!selected() && error()) {
+    <p role="alert" class="alert alert-warning">{{ error() }}</p>
+  }
   @if (selected(); as x) {
     <div class="replay-controls">
       <label

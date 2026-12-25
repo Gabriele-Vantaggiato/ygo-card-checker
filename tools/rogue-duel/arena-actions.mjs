@@ -1,6 +1,7 @@
 /** Convert the core's offered action to a public UI descriptor. Responses stay server-side. */
 export function address(card, api, owner) {
-  if (!card || !Number.isInteger(card.sequence)) return undefined;
+  if (!card || !Number.isInteger(card.sequence) || card.location === api.OcgLocation.DECK)
+    return undefined;
   const zone = Object.entries(api.OcgLocation).find(
     ([key, value]) =>
       value === card.location &&
@@ -9,6 +10,40 @@ export function address(card, api, owner) {
   return zone
     ? { owner: card.controller ?? card.player ?? owner, zone, sequence: card.sequence }
     : undefined;
+}
+// The exact offered card, used only inside the bridge for privacy checks and effect labels.
+export function offeredCard(message, response, api) {
+  if (!response) return null;
+  const R = api.OcgResponseType;
+  if (response.type === R.SELECT_IDLECMD) {
+    const keys = [
+      'summons',
+      'special_summons',
+      'pos_changes',
+      'monster_sets',
+      'spell_sets',
+      'activates',
+    ];
+    return message[keys[response.action]]?.[response.index] ?? null;
+  }
+  if (response.type === R.SELECT_BATTLECMD)
+    return (
+      (response.action === 0 ? message.chains : response.action === 1 ? message.attacks : null)?.[
+        response.index
+      ] ?? null
+    );
+  if (response.type === R.SELECT_CHAIN && response.index != null)
+    return message.selects?.[response.index] ?? null;
+  if (response.type === R.SELECT_UNSELECT_CARD && response.index != null) {
+    const choices = message.select_cards ?? [];
+    return (
+      (response.index < choices.length
+        ? choices[response.index]
+        : message.unselect_cards?.[response.index - choices.length]) ?? null
+    );
+  }
+  if (response.type === R.SELECT_EFFECTYN) return message;
+  return null;
 }
 export function describeAction(message, response, api, seat) {
   if (!response) return { action: 'other' };
@@ -54,6 +89,11 @@ export function describeAction(message, response, api, seat) {
     };
   }
 
+  if (response.type === R.SELECT_EFFECTYN)
+    return {
+      action: response.yes ? 'confirm-effect' : 'decline-effect',
+      source: address(message, api, seat),
+    };
   if (response.type === R.SELECT_POSITION) return { action: 'position' };
   return { action: 'other' };
 }

@@ -1,6 +1,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { loadRuntime } from './runtime.mjs';
 import { arenaView, createPrompt } from './arena-view.mjs';
+import { createArenaTelemetry } from './arena-telemetry.mjs';
 import { createPolicy } from './cpu-profiles.mjs';
 import { goalChoice } from './goal-policy.mjs';
 const { dir, job, seat } = workerData;
@@ -13,6 +14,12 @@ let engine,
 try {
   const { MobileDuel, shuffleCPUDeck, api, data, scripts, cards } = await loadRuntime(dir, job);
   engine = await new MobileDuel([...cards.values()]).init([data, scripts]);
+  const telemetry = createArenaTelemetry(api, seat, cards);
+  const onMessage = engine.onMessage?.bind(engine);
+  engine.onMessage = (message) => {
+    telemetry.observe(message);
+    return onMessage?.(message);
+  };
   const pair = seat === 0 ? [job.deck, job.opponent] : [job.opponent, job.deck];
   const shuffled = pair.map((d, i) => {
     if (!job.training || i !== seat) return shuffleCPUDeck(d.main, job.seed, i);
@@ -67,8 +74,17 @@ try {
     const view = arenaView(engine, state, seat, api);
     const capped = !state.finished && (decisions >= job.maxDecisions || state.turn > job.maxTurns);
     prompt =
-      state.finished || capped ? null : createPrompt(engine, api, seat, view, ++serial, name);
-    return { ...view, seat, decisions, capped, prompt: prompt?.public ?? null };
+      state.finished || capped
+        ? null
+        : createPrompt(engine, api, seat, view, ++serial, name, telemetry, cards);
+    return {
+      ...view,
+      seat,
+      decisions,
+      capped,
+      chain: telemetry.snapshot(),
+      prompt: prompt?.public ?? null,
+    };
   }
   function respond(command) {
     if (!prompt) throw Error('No current decision');
@@ -89,6 +105,7 @@ try {
       command.kind === 'apply-hint' && command.serial === serial && hintResponse
         ? hintResponse
         : prompt.resolve(command);
+    telemetry.beforeResponse(engine.pending, chosen, arenaView(engine, state, seat, api));
     state = engine.respond(chosen);
     decisions++;
     if (engine.errors?.length) throw Error('Engine reported a script error');

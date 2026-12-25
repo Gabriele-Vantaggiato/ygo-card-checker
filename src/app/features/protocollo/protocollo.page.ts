@@ -1,3 +1,4 @@
+import { arenaScenarioParams, parseArenaScenario } from './arena-scenario';
 import { observedMonsterGoal } from '../../core/duel-lab/protocol-analysis';
 import { ArenaGestureDirective, type ArenaDrag } from './arena-gesture.directive';
 import {
@@ -7,7 +8,14 @@ import {
   placeAction,
   addressKey,
 } from './arena-interaction';
-import type { ArenaAddress, ArenaZone, ArenaCard, ArenaOption } from './protocollo.models';
+import type {
+  ArenaAddress,
+  ArenaZone,
+  ArenaCard,
+  ArenaOption,
+  ArenaChainStatus,
+  ArenaEffectSource,
+} from './protocollo.models';
 import {
   afterNextRender,
   ElementRef,
@@ -24,6 +32,7 @@ import { ActivatedRoute, RouterLink, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { YgoApiService } from '../../services/ygo-api.service';
 import { I18nService } from '../../services/i18n.service';
 import {
   parseYdkeUrl,
@@ -69,7 +78,7 @@ import type {
     ArenaGestureDirective,
   ],
   templateUrl: './protocollo.page.html',
-  styleUrl: './protocollo.page.css',
+  styleUrls: ['./protocollo.page.css', './protocollo.arena-extras.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProtocolloPage {
@@ -81,6 +90,7 @@ export class ProtocolloPage {
   private readonly protocol = inject(ProtocolCatalogService);
   private readonly bridge = inject(ProtocolloBridgeService);
   private readonly i18n = inject(I18nService);
+  private readonly cardApi = inject(YgoApiService);
   private readonly destroy = inject(DestroyRef);
   readonly store = inject(DecklistStore);
   readonly tab = signal<'study' | 'arena' | 'academy'>('study');
@@ -125,10 +135,69 @@ export class ProtocolloPage {
   readonly cpu = signal<'rogue-goat' | 'hat-v1'>('hat-v1');
   readonly busy = signal(false);
   readonly local = signal<'unchecked' | 'ready' | 'unavailable'>('unchecked');
+  readonly scenarioUrl = signal('');
+  readonly scenarioCopied = signal(false);
+  readonly scenarioInvalid = signal(false);
   readonly archiveReady = signal(false);
   readonly arena = signal<ArenaState | null>(null);
   readonly hint = signal<ArenaHint | null>(null);
   readonly selected = signal<number[]>([]);
+  readonly inspection = signal<{ code: number | null; address?: ArenaAddress } | null>(null);
+  readonly inspectionText = signal('');
+  readonly inspectionLoading = signal(false);
+  private inspectionSerial = 0;
+  inspectReserve(address: ArenaAddress) {
+    const card = this.cardAt(address);
+    if (card) this.inspectCard(card.code, address);
+  }
+  inspectCard(code: number | null, address?: ArenaAddress) {
+    const serial = ++this.inspectionSerial;
+    this.inspection.set({ code, address });
+    this.inspectionText.set('');
+    this.inspectionLoading.set(!!code);
+    if (!code) return;
+    // Local inspection never submits a duel command or changes the current selection.
+    void firstValueFrom(this.cardApi.getCardById$(code, this.i18n.lang()))
+      .then((detail) => {
+        if (serial === this.inspectionSerial) this.inspectionText.set(detail?.desc ?? '');
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (serial === this.inspectionSerial) this.inspectionLoading.set(false);
+      });
+  }
+  closeInspection() {
+    this.inspectionSerial++;
+    this.inspection.set(null);
+    this.inspectionLoading.set(false);
+    this.inspectionText.set('');
+  }
+  canReserveAct(address: ArenaAddress): boolean {
+    const prompt = this.arena()?.prompt;
+    return (
+      !!prompt &&
+      (cardActions(prompt.options, address).length > 0 ||
+        prompt.selection.some((o) => sameAddress(o.source, address)))
+    );
+  }
+  chainStatus(status: ArenaChainStatus) {
+    const labels: Record<ArenaChainStatus, [string, string]> = {
+      pending: ['In attesa', 'Pending'],
+      resolving: ['In risoluzione', 'Resolving'],
+      resolved: ['Risolta', 'Resolved'],
+      negated: ['Negata', 'Negated'],
+      unknown: ['Esito non osservato', 'Outcome not observed'],
+    };
+    return this.t(...labels[status]);
+  }
+  effectSourceLabel(source: ArenaEffectSource) {
+    return source.number
+      ? this.t('Catena', 'Chain') + ' ' + source.number
+      : source.kind === 'mandatory'
+        ? this.t('Effetto obbligatorio (fonte dal motore)', 'Mandatory effect (engine source)')
+        : this.t('Fonte indicata dal motore', 'Engine-provided source');
+  }
+
   readonly logs = signal<string[]>([]);
   readonly drillKind = signal<DrillKind>('opening');
   readonly drillOpponent = signal(-1);
@@ -190,11 +259,40 @@ export class ProtocolloPage {
     const focus = this.focused();
     return focus ? this.cardAt(focus) : null;
   }
-  reserveGroups(a: ArenaState): { label: string; zone: ArenaZone; cards: ArenaCard[] }[] {
+  reserveGroups(
+    a: ArenaState,
+  ): { label: string; owner: number; zone: ArenaZone; cards: ArenaCard[] }[] {
     return [
-      { label: 'GY', zone: 'GRAVE', cards: a.own.grave },
-      { label: 'Extra', zone: 'EXTRA', cards: a.own.extra },
-      { label: this.t('Bandite', 'Banished'), zone: 'REMOVED', cards: a.own.banished },
+      {
+        label: this.t('Tuo cimitero', 'Your graveyard'),
+        owner: a.seat,
+        zone: 'GRAVE',
+        cards: a.own.grave,
+      },
+      {
+        label: this.t('Tuo Extra Deck', 'Your Extra Deck'),
+        owner: a.seat,
+        zone: 'EXTRA',
+        cards: a.own.extra,
+      },
+      {
+        label: this.t('Tue bandite', 'Your banished cards'),
+        owner: a.seat,
+        zone: 'REMOVED',
+        cards: a.own.banished,
+      },
+      {
+        label: this.t('Cimitero avversario', 'Opponent graveyard'),
+        owner: 1 - a.seat,
+        zone: 'GRAVE',
+        cards: a.enemy.grave,
+      },
+      {
+        label: this.t('Bandite avversario', 'Opponent banished cards'),
+        owner: 1 - a.seat,
+        zone: 'REMOVED',
+        cards: a.enemy.banished,
+      },
     ];
   }
   cardAt(address: ArenaAddress): ArenaCard | null {
@@ -270,9 +368,24 @@ export class ProtocolloPage {
       place: ['Scegli zona', 'Choose zone'],
     };
     const pair = labels[option.action ?? ''];
-    return pair && option.code
-      ? this.t(...pair) + ' · ' + this.cardName(option.code)
-      : option.label;
+    if (!pair || !option.code) return option.label;
+    const localized = this.t(...pair) + ' · ' + this.cardName(option.code);
+    // Preserve the core's description; otherwise two effects of one card get identical buttons.
+    const suffix = option.effectText || option.label.split(' — ').slice(1).join(' — ');
+    if (suffix) return localized + ' — ' + suffix;
+    if (
+      option.action === 'activate' &&
+      this.arena()?.prompt?.options.some(
+        (other) =>
+          other.id !== option.id &&
+          other.code === option.code &&
+          other.action === option.action &&
+          sameAddress(other.source, option.source),
+      )
+    ) {
+      return localized + ' · ' + this.t('Opzione motore', 'Engine option') + ' ' + (option.id + 1);
+    }
+    return localized;
   }
 
   private session: string | null = null;
@@ -294,9 +407,14 @@ export class ProtocolloPage {
         firstValueFrom(this.http.get<Academy>('/assets/data/protocollo/academy.json')),
       ]);
       this.academy.set(academy);
-      const query = this.route.snapshot.queryParamMap;
+      const fragment = this.route.snapshot.fragment;
+      const scenarioFragment = fragment?.startsWith('scenario=') ?? false;
+      const query = scenarioFragment
+        ? new URLSearchParams(fragment!.length <= 3500 ? fragment! : 'scenario=invalid')
+        : this.route.snapshot.queryParamMap;
       const code = query.get('ydke');
       const imported = code && code.length < 2000 ? parseYdkeUrl(code) : null;
+      const scenarioRequested = query.get('scenario') !== null;
       const saved = this.store.decklists().find((d) => d.id === query.get('deckId'));
       this.setDeck(
         imported ?? (saved ? splitDeckIntoYdkeSections(saved.cards) : parseYdk(academy.deck)),
@@ -324,8 +442,34 @@ export class ProtocolloPage {
       }
       this.tab.set(query.get('tab') === 'arena' ? 'arena' : 'study');
       this.opponentId.set(this.opponents()[0]?.id ?? '');
+      if (scenarioRequested) {
+        const scenario =
+          imported && !deckErrors(imported, data.cards).length
+            ? parseArenaScenario(
+                query,
+                imported,
+                this.opponents().map((d) => d.id),
+              )
+            : null;
+        if (scenario) {
+          this.seed.set(scenario.seed);
+          this.seat.set(scenario.seat);
+          this.cpu.set(scenario.cpu);
+          this.opponentId.set(scenario.opponent);
+          this.opening.set(scenario.opening);
+          this.tab.set('arena');
+        } else {
+          this.scenarioInvalid.set(true);
+          this.error.set(
+            this.t(
+              'Scenario non valido: controlla il mazzo, l’avversario e la mano prima di iniziare.',
+              'Invalid scenario: check deck, opponent and opening before starting.',
+            ),
+          );
+        }
+      }
       this.analyze();
-      if (query.keys.length)
+      if (scenarioFragment || this.route.snapshot.queryParamMap.keys.length)
         await this.router.navigate([], {
           relativeTo: this.route,
           queryParams: {},
@@ -474,8 +618,49 @@ export class ProtocolloPage {
       this.archiveReady.set(false);
     }
   }
+  async copyScenario() {
+    if (
+      !this.opponent() ||
+      this.listErrors().length ||
+      !this.openingValid() ||
+      !Number.isSafeInteger(Number(this.seed())) ||
+      Number(this.seed()) < 0 ||
+      Number(this.seed()) > 0xffffffff
+    )
+      return;
+    const params = new URLSearchParams({
+      ...arenaScenarioParams({
+        seed: Number(this.seed()),
+        seat: this.seat(),
+        cpu: this.cpu(),
+        opponent: this.opponentId(),
+        opening: this.opening(),
+      }),
+      ydke: ydkeSectionsToUrl(this.deck()),
+      name: this.name().slice(0, 180),
+      seedGoal: this.goal() === null ? '' : String(this.goal()),
+      markers: this.markers().join(','),
+      tab: 'arena',
+    });
+    // Fragment is client-only and does not send the deck as a server query or referrer.
+    const url = new URL(
+      this.router.serializeUrl(
+        this.router.createUrlTree(['/protocollo'], { fragment: params.toString() }),
+      ),
+      location.origin,
+    ).href;
+    this.scenarioUrl.set(url);
+    this.scenarioCopied.set(false);
+    try {
+      await navigator.clipboard.writeText(url);
+      this.scenarioCopied.set(true);
+    } catch {
+      /* Visible readonly fallback can be copied manually. */
+    }
+  }
   async startArena() {
     if (
+      this.scenarioInvalid() ||
       this.busy() ||
       this.arena() ||
       this.listErrors().length ||
@@ -538,6 +723,7 @@ export class ProtocolloPage {
           label ?? (kind === 'apply-hint' ? (this.hint()?.label ?? 'Hint') : 'Selection'),
         ]);
         this.arena.set(response.state);
+        this.closeInspection();
         const target = this.desiredPlace();
         this.desiredPlace.set(null);
         this.focused.set(null);
@@ -551,6 +737,8 @@ export class ProtocolloPage {
             });
             if (next.state && session === this.session) {
               this.arena.set(next.state);
+              this.closeInspection();
+              this.clearFocus();
               this.logs.update((v) => [...v, placement.label]);
             }
           }
@@ -583,6 +771,8 @@ export class ProtocolloPage {
       this.otherBranch = original;
       this.session = b.id;
       this.arena.set(b.state);
+      this.closeInspection();
+      this.clearFocus();
       this.logs.set(original.logs.slice(0, b.decisions));
       this.alternative.set(true);
       this.hasBranch.set(true);
@@ -600,6 +790,8 @@ export class ProtocolloPage {
     this.otherBranch = { id: this.session, state: this.arena()!, logs: [...this.logs()] };
     this.session = next.id;
     this.arena.set(next.state);
+    this.closeInspection();
+    this.clearFocus();
     this.logs.set(next.logs);
     this.alternative.update((v) => !v);
     this.hint.set(null);
@@ -614,6 +806,7 @@ export class ProtocolloPage {
     this.hasBranch.set(false);
     if (other) void this.bridge.close(other.id).catch(() => {});
     this.arena.set(null);
+    this.closeInspection();
     this.clearFocus();
     this.dragging.set(null);
     this.hint.set(null);

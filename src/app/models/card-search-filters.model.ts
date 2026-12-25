@@ -1,3 +1,5 @@
+import { validEvidenceFilter } from './public-effect-evidence.model';
+import { CYCLE_OPTIONS } from '../core/duel-lab/cycle-options';
 export interface CardSearchFilters {
   type?: string;
   race?: string;
@@ -35,6 +37,8 @@ export interface AdvancedCardSearchFilters {
   categoryTag?: string;
   nativeType?: string;
   nativeCategory?: string;
+  cycleProfile?: string;
+  nativeEvidence?: string;
   setcode?: string;
   nameTerms?: string;
   legalOnly?: string;
@@ -57,6 +61,8 @@ export const ADVANCED_STRING_KEYS = [
   'categoryTag',
   'nativeType',
   'nativeCategory',
+  'cycleProfile',
+  'nativeEvidence',
   'setcode',
   'nameTerms',
   'legalOnly',
@@ -85,6 +91,8 @@ export function normalizeAdvancedSearchFilters(
     if (key === 'legalOnly' && value !== 'yes') continue;
     if (key === 'sort' && !['atk', 'level', 'def'].includes(value)) continue;
     if (key === 'nativeType' && !/^mdpro:type:\d+$/.test(value)) continue;
+    if (key === 'nativeEvidence' && !validEvidenceFilter(value)) continue;
+    if (key === 'cycleProfile' && !CYCLE_OPTIONS.some((o) => o.value === value)) continue;
     if (key === 'nativeCategory' && !/^mdpro:category:\d+$/.test(value)) continue;
     result[key] = value;
   }

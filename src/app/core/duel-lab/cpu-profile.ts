@@ -2,6 +2,7 @@
 export const BATCH_CPU_PROFILES = [
   { id: 'rogue-goat', label: 'Rogue GOAT', experimental: false },
   { id: 'hat-v1', label: 'HAT v1', experimental: true },
+  { id: 'hat-tactical-v1', label: 'HAT Tactical v1', experimental: true },
   { id: 'hat-dark-world-v1', label: 'Dark World', experimental: true },
   { id: 'hat-scrap-v1', label: 'Scrap', experimental: true },
   { id: 'hat-astral-v1', label: 'Astral Rank-Up', experimental: true },

@@ -194,7 +194,7 @@ const dw = 'hat-dark-world-v1',
   sc = 'hat-scrap-v1',
   ast = 'hat-astral-v1';
 assert.equal(DECLARATIVE_PROFILES.length, 3);
-assert.equal(CPU_PROFILES.length, 5);
+assert.equal(CPU_PROFILES.length, 6);
 const clone = (p) => JSON.parse(JSON.stringify(p));
 const p = clone(STRATEGY_BY_ID[dw]);
 // Validation tests use original raw JSON, not the normalized runtime object.

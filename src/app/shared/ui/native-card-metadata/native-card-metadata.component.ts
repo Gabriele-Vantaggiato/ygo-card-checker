@@ -1,3 +1,4 @@
+import { cardEvidenceManifest, evidenceLabel } from '../../../models/public-effect-evidence.model';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -7,6 +8,7 @@ import {
   signal,
   computed,
 } from '@angular/core';
+import { KeyValuePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CardSearchIndexService } from '../../../services/card-search-index.service';
@@ -27,7 +29,7 @@ import { I18nService } from '../../../services/i18n.service';
 @Component({
   selector: 'app-native-card-metadata',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, KeyValuePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './native-card-metadata.component.html',
   styles: [
@@ -84,6 +86,20 @@ import { I18nService } from '../../../services/i18n.service';
       .compact {
         margin: 0.25rem 0;
       }
+      .evidence-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-block: 0.4rem;
+      }
+      @media (max-width: 640px) {
+        .evidence-actions > button {
+          min-height: 44px;
+          width: 100%;
+          margin: 0;
+          scroll-margin-block: 7rem;
+        }
+      }
       .warn {
         color: inherit;
         background: color-mix(in srgb, orange 14%, transparent);
@@ -112,6 +128,25 @@ export class NativeCardMetadataComponent {
   readonly labelsRequested = signal(false);
   readonly row = computed(() => this.index()?.entries[String(this.cardId())]);
   readonly facts = computed(() => this.row()?.[2]);
+  readonly crosswalkOpen = signal(false);
+  readonly showEvidenceJson = signal(false);
+  readonly crosswalk = computed(() => this.index()?.publicComparison?.cards[this.cardId()]);
+  readonly evidenceManifest = computed(() =>
+    cardEvidenceManifest(this.index()?.publicComparison, this.cardId()),
+  );
+  readonly crosswalkLabels = computed(() => {
+    const r = this.crosswalk(),
+      comparison = this.index()?.publicComparison;
+    if (!r || !comparison) return null;
+    const label = (idx: number) =>
+      evidenceLabel(comparison.tagDictionary[idx], this.lang() === 'en');
+    return {
+      script: r[8].map(label),
+      md: r[9].map(label),
+      rd: r[10].map(label),
+      differences: comparison.fields.filter((_, i) => ((r[1] ?? 0) & (1 << i)) !== 0),
+    };
+  });
   readonly lang = computed(() => this.i18n.lang());
   readonly families = computed(() => {
     const codes = new Set<number>();
@@ -178,6 +213,8 @@ export class NativeCardMetadataComponent {
       this.cardId();
       this.lang();
       this.detailsOpen.set(false);
+      this.crosswalkOpen.set(false);
+      this.showEvidenceJson.set(false);
       this.labelsRequested.set(false);
       this.labels.set(null);
       this.loadingLabels.set(false);
@@ -193,6 +230,23 @@ export class NativeCardMetadataComponent {
       });
       onCleanup(() => sub.unsubscribe());
     });
+  }
+  readonly evidenceJson = computed(() =>
+    this.evidenceManifest() ? JSON.stringify(this.evidenceManifest(), null, 2) : '',
+  );
+  exportEvidence() {
+    const manifest = this.evidenceManifest();
+    if (!manifest) return;
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/json' }),
+    );
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'ygocc-card-' + manifest.cardId + '-evidence.json';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
   t(it: string, en: string) {
     return this.lang() === 'en' ? en : it;

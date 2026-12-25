@@ -1,3 +1,5 @@
+import { matchesPublicEffectEvidence } from '../models/public-effect-evidence.model';
+import { matchesCycleFlag } from '../core/duel-lab/cycle-options';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, shareReplay, catchError, of, map } from 'rxjs';
@@ -153,6 +155,20 @@ export function matchesAdvancedFilters(
   metadata?: NativeMetadataIndex | null,
 ): boolean {
   const normalized = normalizeAdvancedSearchFilters(filters);
+  if (
+    normalized.nativeEvidence &&
+    !matchesPublicEffectEvidence(
+      metadata?.publicComparison,
+      card.id ?? 0,
+      normalized.nativeEvidence,
+    )
+  )
+    return false;
+  if (
+    normalized.cycleProfile &&
+    !matchesCycleFlag(metadata?.cycleFacts?.[card.id ?? 0]?.[0], normalized.cycleProfile)
+  )
+    return false;
   if (normalized.type && card.type !== normalized.type) return false;
   if (normalized.race && card.race !== normalized.race) return false;
   if (normalized.attribute && card.attribute !== normalized.attribute) return false;

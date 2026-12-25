@@ -254,12 +254,60 @@
               {{ t('Controlla motore', 'Check engine') }}</button
             ><button
               class="btn btn-primary"
-              [disabled]="busy() || listErrors().length > 0 || !openingValid() || !opponent()"
+              [disabled]="
+                scenarioInvalid() ||
+                busy() ||
+                listErrors().length > 0 ||
+                !openingValid() ||
+                !opponent()
+              "
               (click)="startArena()"
             >
               {{ t('Inizia duello', 'Start duel') }}
             </button>
           </div>
+          <div class="controls">
+            <button
+              type="button"
+              class="btn btn-sm"
+              [disabled]="
+                scenarioInvalid() || listErrors().length > 0 || !openingValid() || !opponent()
+              "
+              (click)="copyScenario()"
+            >
+              {{ t('Condividi scenario iniziale', 'Share starting scenario') }}
+            </button>
+            @if (scenarioInvalid()) {
+              <button
+                type="button"
+                class="btn btn-sm"
+                (click)="scenarioInvalid.set(false); error.set('')"
+              >
+                {{ t('Usa configurazione corrente', 'Use current configuration') }}
+              </button>
+            }
+          </div>
+          @if (scenarioUrl()) {
+            <label class="scenario-share"
+              ><small>{{
+                scenarioCopied()
+                  ? t('Link copiato', 'Link copied')
+                  : t('Copia il link qui sotto', 'Copy the link below')
+              }}</small>
+              <input
+                class="input input-sm"
+                readonly
+                [value]="scenarioUrl()"
+                (focus)="$any($event.target).select()"
+              />
+              <small>{{
+                t(
+                  'Contiene la tua lista YDKE, avversario di riferimento, seed, posto, CPU e mano opzionale. Nessun avvio automatico.',
+                  'Contains your YDKE, reference opponent, seed, seat, CPU and optional opening. Never starts automatically.'
+                )
+              }}</small>
+            </label>
+          }
           <p class="muted">
             {{
               t(
@@ -435,56 +483,168 @@
                   </button>
                 }
               </div>
-              <details>
+              <details class="reserve-inspector">
                 <summary>
-                  GY · {{ a.own.grave.length }} / {{ a.enemy.grave.length }} ·
-                  {{ t('Bandite', 'Banished') }} {{ a.own.banished.length }} /
-                  {{ a.enemy.banished.length }} · Extra {{ a.own.extraCount }}
+                  {{ t('Ispeziona zone', 'Inspect zones') }} · GY {{ a.own.grave.length }} /
+                  {{ a.enemy.grave.length }} · {{ t('Bandite', 'Banished') }}
+                  {{ a.own.banished.length }} / {{ a.enemy.banished.length }} · Extra
+                  {{ a.own.extraCount }}
                 </summary>
-                @for (group of reserveGroups(a); track group.label) {
-                  <h4>{{ group.label }}</h4>
+                <p class="muted">
+                  {{
+                    t(
+                      'Tocca una carta per leggerla, senza modificare la selezione in corso.',
+                      'Tap a card to read it without changing your current selection.'
+                    )
+                  }}
+                </p>
+                @for (group of reserveGroups(a); track group.owner + ':' + group.zone) {
+                  <h4>{{ group.label }} · {{ group.cards.length }}</h4>
                   <div class="arena-reserve">
                     @for (c of group.cards; track $index) {
-                      <button
-                        class="reserve-card"
-                        [cardPreview]="preview(c.code)"
-                        [arenaSource]="addr(a.seat, group.zone, c.sequence)"
-                        [arenaCanDrag]="true"
-                        (arenaPick)="pickCard($event)"
-                        (arenaDrop)="dropCard($event.source, $event.destination)"
-                        (arenaDrag)="dragging.set($event)"
-                        [class.zone-focused]="isFocused(addr(a.seat, group.zone, c.sequence))"
-                        [class.zone-material]="isMaterial(addr(a.seat, group.zone, c.sequence))"
-                        [disabled]="busy()"
-                        [attr.aria-label]="cardName(c.code)"
-                      >
-                        @if (c.code) {
-                          <img draggable="false" [src]="art(c.code)" [alt]="cardName(c.code)" />
+                      @let address = addr(group.owner, group.zone, c.sequence);
+                      <div class="reserve-item">
+                        <button
+                          type="button"
+                          class="reserve-card"
+                          [cardPreview]="preview(c.code)"
+                          [arenaSource]="address"
+                          [arenaCanDrag]="
+                            group.owner === a.seat && canReserveAct(address) && !busy()
+                          "
+                          (arenaPick)="inspectReserve($event)"
+                          (arenaDrop)="dropCard($event.source, $event.destination)"
+                          (arenaDrag)="dragging.set($event)"
+                          [class.zone-focused]="isFocused(address)"
+                          [class.zone-material]="isMaterial(address)"
+                          [attr.aria-label]="t('Ispeziona', 'Inspect') + ' ' + cardName(c.code)"
+                        >
+                          @if (c.code) {
+                            <img draggable="false" [src]="art(c.code)" [alt]="cardName(c.code)" />
+                          } @else {
+                            <span
+                              class="reserve-back"
+                              [attr.aria-label]="t('Carta coperta', 'Hidden card')"
+                              >◇</span
+                            >
+                          }
+                        </button>
+                        @if (canReserveAct(address)) {
+                          <button
+                            type="button"
+                            class="btn btn-xs reserve-use"
+                            [disabled]="busy()"
+                            (click)="pickCard(address)"
+                            [attr.aria-label]="t('Usa', 'Use') + ' ' + cardName(c.code)"
+                          >
+                            {{ t('Usa', 'Use') }}
+                          </button>
                         }
-                      </button>
+                      </div>
+                    } @empty {
+                      <span class="muted">{{ t('Nessuna carta', 'No cards') }}</span>
                     }
                   </div>
                 }
-                <h4>{{ t('Cimitero avversario', 'Opponent GY') }}</h4>
-                <div class="arena-reserve">
-                  @for (c of a.enemy.grave; track $index) {
-                    <button
-                      class="reserve-card"
-                      [cardPreview]="preview(c.code)"
-                      [arenaSource]="addr(1 - a.seat, 'GRAVE', c.sequence)"
-                      (arenaPick)="pickCard($event)"
-                      [class.zone-material]="isMaterial(addr(1 - a.seat, 'GRAVE', c.sequence))"
-                      [disabled]="busy()"
-                    >
-                      @if (c.code) {
-                        <img [src]="art(c.code)" [alt]="cardName(c.code)" />
-                      }
-                    </button>
-                  }
-                </div>
               </details>
             </div>
             <aside class="decision">
+              @if (a.chain; as chain) {
+                @if (chain.links.length) {
+                  <details class="chain-tracker" [open]="chain.active">
+                    <summary>
+                      {{
+                        chain.active
+                          ? t('Catena attiva', 'Active chain')
+                          : t('Ultima catena osservata', 'Last observed chain')
+                      }}
+                      · #{{ chain.id }} · {{ chain.links.length }}
+                    </summary>
+                    <ol class="chain-links">
+                      @for (link of chain.links; track link.number) {
+                        <li
+                          [class.chain-resolving]="link.status === 'resolving'"
+                          [class.chain-negated]="link.status === 'negated'"
+                        >
+                          <span
+                            class="chain-number"
+                            [attr.aria-label]="t('Anello', 'Link') + ' ' + link.number"
+                            >{{ link.number }}</span
+                          >
+                          <button
+                            type="button"
+                            class="chain-effect"
+                            [cardPreview]="preview(link.code)"
+                            (click)="inspectCard(link.code)"
+                          >
+                            <strong>{{ cardName(link.code) }}</strong>
+                            <span class="muted"
+                              >{{ chainStatus(link.status) }} ·
+                              {{
+                                link.player === a.seat
+                                  ? t('Tu', 'You')
+                                  : link.player === 1 - a.seat
+                                    ? t('Avversario', 'Opponent')
+                                    : t('Giocatore non indicato', 'Player not supplied')
+                              }}</span
+                            >
+                            @if (link.effectText) {
+                              <span>{{ link.effectText }}</span>
+                            }
+                          </button>
+                        </li>
+                      }
+                    </ol>
+                    <p class="muted">
+                      {{
+                        t(
+                          'Anelli osservati dal motore; la risoluzione parte dall’ultimo.',
+                          'Engine-observed links; resolution starts from the last.'
+                        )
+                      }}
+                    </p>
+                  </details>
+                }
+              }
+              @if (inspection(); as current) {
+                <section class="inspection-panel" aria-live="polite" data-testid="arena-inspection">
+                  <div class="section-title">
+                    <strong>{{ t('Ispezione carta', 'Card inspection') }}</strong>
+                    <button class="btn btn-xs" (click)="closeInspection()">
+                      {{ t('Chiudi', 'Close') }}
+                    </button>
+                  </div>
+                  <div class="inspection-content">
+                    @if (current.code; as code) {
+                      <img [src]="art(code)" [alt]="cardName(code)" />
+                      <div>
+                        <strong>{{ cardName(code) }}</strong>
+                        @if (inspectionLoading()) {
+                          <p class="muted" role="status">
+                            {{ t('Caricamento descrizione…', 'Loading description…') }}
+                          </p>
+                        } @else {
+                          <p>
+                            {{
+                              inspectionText() ||
+                                t('Descrizione non disponibile.', 'Description unavailable.')
+                            }}
+                          </p>
+                        }
+                      </div>
+                    } @else {
+                      <p class="muted">
+                        {{
+                          t(
+                            'Il motore non rende visibile il contenuto della carta.',
+                            'The engine does not expose this card identity.'
+                          )
+                        }}
+                      </p>
+                    }
+                  </div>
+                </section>
+              }
               @if (a.finished) {
                 <h3>
                   {{
@@ -505,6 +665,28 @@
                     · {{ p.selectedCount }}/{{ p.requiredCount }}
                   }
                 </small>
+                @if (p.source; as source) {
+                  <div class="prompt-source" data-testid="arena-prompt-source">
+                    <small>{{ effectSourceLabel(source) }}</small>
+                    <button
+                      type="button"
+                      [cardPreview]="preview(source.code)"
+                      (click)="inspectCard(source.code)"
+                    >
+                      @if (source.code) {
+                        <img
+                          class="choice-art"
+                          [src]="art(source.code)"
+                          [alt]="cardName(source.code)"
+                        />
+                      }
+                      <strong>{{ cardName(source.code) }}</strong>
+                    </button>
+                    @if (source.effectText) {
+                      <p>{{ source.effectText }}</p>
+                    }
+                  </div>
+                }
                 @if (focused(); as f) {
                   <div class="context-bar">
                     <strong>{{ cardName(focusedCard()?.code) }}</strong

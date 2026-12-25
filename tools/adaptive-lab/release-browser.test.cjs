@@ -12,6 +12,8 @@ const contentTypes = {
   '.html': 'text/html',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
 };
@@ -70,7 +72,15 @@ async function scenario(browser, base, mobile) {
     assert.equal(await whatsNew.locator('img[src*="/assets/changelog/"]').count(), 5);
     for (const img of await whatsNew.locator('img[src*="/assets/changelog/"]').all()) {
       await img.scrollIntoViewIfNeeded();
-      await img.evaluate((e) => e.decode());
+      await img.evaluate((e) => {
+        e.loading = 'eager';
+      });
+      await img
+        .evaluate((e) => e.decode())
+        .catch(async (err) => {
+          console.log('IMAGE DEBUG', await img.getAttribute('src'));
+          throw err;
+        });
       assert.ok(await img.evaluate((e) => e.naturalWidth > 0));
     }
     await whatsNew.getByRole('button', { name: 'Inizia a esplorare' }).click();
@@ -118,6 +128,12 @@ async function scenario(browser, base, mobile) {
     await p.getByRole('button', { name: /Continua in Adaptive/ }).click();
     await layout('Adaptive Deck Lab');
     await p.getByText('Controlli HAT OK', { exact: true }).waitFor();
+    const helper = p.getByTestId('deck-fit-helper');
+    await helper.getByTestId('deck-fit-run').click();
+    await helper.getByText('Scambi da provare', { exact: true }).waitFor();
+    assert.match(await helper.innerText(), /non brick rate/);
+    await p.getByText('Controlli HAT OK', { exact: true }).waitFor();
+
     if (!mobile && process.env.CAPTURE_RELEASE_PREVIEWS)
       await p
         .locator('.lab-path')
@@ -202,6 +218,36 @@ async function scenario(browser, base, mobile) {
     await results.locator('app-card-search-result-row').first().getByRole('button').first().click();
     await p.getByRole('heading', { name: /Numero C5|Number C5/ }).waitFor();
     assert.match(await p.locator('#checker-detail').innerText(), /69757518/);
+    const crosswalk = p.getByTestId('public-card-crosswalk');
+    await crosswalk
+      .getByRole('button', { name: 'Confronto fonti ed evidenze degli effetti' })
+      .click();
+    await crosswalk.getByText('Attacca materiale Xyz', { exact: true }).first().waitFor();
+    assert.match(
+      await crosswalk.innerText(),
+      /Nessuna sovrascrittura automatica|maschere originali/,
+    );
+    let evidence;
+    if (mobile) {
+      const copyEvidence = crosswalk.getByRole('button', { name: 'Mostra JSON da copiare' });
+      await copyEvidence.evaluate((el) =>
+        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }),
+      );
+      await copyEvidence.tap();
+      evidence = JSON.parse(
+        await crosswalk.getByRole('textbox', { name: 'Evidenze JSON da copiare' }).inputValue(),
+      );
+    } else {
+      const [evidenceFile] = await Promise.all([
+        p.waitForEvent('download'),
+        crosswalk.getByRole('button', { name: 'Esporta evidenze JSON' }).click(),
+      ]);
+      assert.equal(evidenceFile.suggestedFilename(), 'ygocc-card-69757518-evidence.json');
+      evidence = JSON.parse(fs.readFileSync(await evidenceFile.path(), 'utf8'));
+    }
+    assert.equal(evidence.cardId, 69757518);
+    assert.ok(evidence.tags.lua.includes('attach-material'));
+
     await p.goto(base + '/adaptive-lab?seed=46986414');
     await p
       .locator('.lab-goal')
@@ -233,6 +279,72 @@ async function scenario(browser, base, mobile) {
     await p.getByRole('heading', { name: 'Dark Magician', exact: true }).waitFor();
     assert.ok((await p.locator('main').innerText()).includes('40 Main / 7 Extra'));
     assert.ok((await p.locator('main').innerText()).includes('Curtain / Ancient Rules'));
+    await p.goto(base + '/protocollo/replay?cpu=1');
+    const references = JSON.parse(
+      fs.readFileSync(
+        path.resolve(__dirname, '../../src/assets/data/deck-roulette/hat.json'),
+        'utf8',
+      ),
+    ).decks;
+    const legalDeck = (id) => {
+      const d = references.find((x) => x.id === 'formatlibrary-' + id);
+      return { main: d.main, extra: d.extra, side: d.side };
+    };
+    const setup = {
+      schema: 'ygocc.cpu-scenario.v1',
+      format: 'HAT',
+      selection: {
+        index: 0,
+        series: {
+          source: 'adaptive',
+          label: 'Scenario test',
+          deck: legalDeck('86929'),
+          opponent: legalDeck('81727'),
+          opponentName: 'CPU test',
+          cpuProfile: 'rogue-goat',
+          opponentCpuProfile: 'rogue-goat',
+          goalId: null,
+          goalPolicy: false,
+          engineVersion: '0.2.67',
+          simulationSignature: 'a'.repeat(64),
+          maxTurns: 50,
+          maxDecisions: 1500,
+          rows: [
+            {
+              seed: 64,
+              testedSeat: 0,
+              result: 'win',
+              turns: 6,
+              decisions: 90,
+              lp: [8000, 0],
+              decisionTranscriptHash: 'b'.repeat(64),
+            },
+          ],
+        },
+      },
+    };
+    await p.locator('app-cpu-replay-viewer input[type=file]').setInputFiles({
+      name: 'scenario.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(setup)),
+    });
+    await p.getByText('Scenario test vs CPU test', { exact: false }).waitFor();
+    if (mobile) {
+      await p.getByRole('button', { name: 'Mostra scenario da copiare' }).tap();
+      assert.deepEqual(
+        JSON.parse(
+          await p.getByRole('textbox', { name: 'Scenario CPU JSON da copiare' }).inputValue(),
+        ),
+        setup,
+      );
+    } else {
+      const [scenarioFile] = await Promise.all([
+        p.waitForEvent('download'),
+        p.getByRole('button', { name: 'Esporta scenario CPU' }).click(),
+      ]);
+      assert.equal(scenarioFile.suggestedFilename(), 'ygocc-cpu-scenario-64.json');
+      assert.deepEqual(JSON.parse(fs.readFileSync(await scenarioFile.path(), 'utf8')), setup);
+    }
     await p.goto(base + '/search?q=&nameTerms=Eyes%20Dragon&legalOnly=yes');
     await results.getByText('1–20 / 20 carte', { exact: true }).waitFor();
 
@@ -255,7 +367,7 @@ async function scenario(browser, base, mobile) {
     args: ['--disable-gpu'],
   });
   try {
-    await scenario(browser, base, false);
+    if (!process.env.MOBILE_ONLY) await scenario(browser, base, false);
     await scenario(browser, base, true);
   } finally {
     await browser.close();
