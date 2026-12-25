@@ -192,7 +192,7 @@
             </p>
             @if (goalBlueprint() || bujinPlan()) {
               <span class="badge badge-success">{{
-                t('Prototipo generato · 40 carte', 'Generated prototype · 40 cards')
+                t('Mazzo attivo', 'Active deck') + ' · ' + draft().main.length + ' Main'
               }}</span>
             } @else if (generalPlan(); as g) {
               @if (g.deck) {
@@ -229,65 +229,34 @@
           </div>
         </div>
         @if (cyclePlan(); as construction) {
-          <div class="lab-blueprint-notes" data-testid="cycle-construction">
+          <div class="lab-cycle-list" data-testid="cycle-construction">
             <div class="lab-heading">
-              <div>
-                <p class="lab-kicker">{{ t('GENERATORE CICLICO', 'CYCLIC GENERATOR') }}</p>
-                <h3>{{ t('Costruisci intorno agli effetti', 'Build around effects') }}</h3>
-              </div>
+              <h3>{{ t('Scegli una variante', 'Choose a variant') }}</h3>
               <span class="badge badge-outline">{{ t('Sperimentale', 'Experimental') }}</span>
             </div>
-            <p>
-              {{
-                t(
-                  'Confronto fra pacchetti scoperti nel pool HAT e motori di riferimento. Le connessioni sono ipotesi indicizzate, non combo eseguite o win rate.',
-                  'Compare packages discovered across HAT and reference engines. Connections are indexed hypotheses, not played combos or win rate.'
-                )
-              }}
-            </p>
-            @if (construction.baseline; as b) {
-              <div class="lab-metrics">
-                <div>
-                  <b>{{
-                    t('Riferimento: carte collegate al focus', 'Reference: cards linked to focus')
-                  }}</b
-                  ><strong>{{ b.anchorPartners }}</strong>
-                </div>
-                <div>
-                  <b>{{
-                    t('Nodi con alimentazione e recupero', 'Nodes with setup and recovery')
-                  }}</b
-                  ><strong>{{ b.recoveryPaths }}</strong>
-                </div>
-                <div>
-                  <b>{{
-                    t(
-                      'Mani con coppia collegata + corpo normale',
-                      'Hands with linked pair + normal body'
-                    )
-                  }}</b
-                  ><strong>{{ pct(b.openingSupport) }}</strong
-                  ><small
-                    >384
-                    {{ t('mani: proxy, non brick rate', 'hands: proxy, not brick rate') }}</small
-                  >
-                </div>
-              </div>
-              <button
-                class="btn btn-xs"
-                (click)="selectCycleVariant(null)"
-                [class.btn-primary]="cycleChoice() === null && ydkeCode() === referenceYdke()"
-              >
-                {{ t('Usa riferimento originale', 'Use original reference') }}
-              </button>
-            }
             @for (v of construction.variants; track v.id) {
-              <div class="lab-panel" data-testid="cycle-variant">
-                <div class="lab-heading">
-                  <b>{{ v.title }}</b
-                  ><button
-                    class="btn btn-xs"
+              <div
+                class="lab-cycle-row"
+                [class.lab-cycle-selected]="cycleChoice() === v.id"
+                data-testid="cycle-variant"
+                [attr.data-source]="v.source"
+              >
+                <div class="lab-cycle-row-head">
+                  <div class="lab-cycle-title">
+                    <b>{{ cycleTitle(v) }}</b
+                    ><small
+                      >{{ v.deck.main.length }} Main / {{ v.deck.extra.length }} Extra ·
+                      {{
+                        v.validation
+                          ? t('Test CPU disponibile', 'CPU test available')
+                          : t('Da testare', 'Needs testing')
+                      }}</small
+                    >
+                  </div>
+                  <button
+                    class="btn btn-sm"
                     [class.btn-primary]="cycleChoice() === v.id"
+                    [attr.aria-pressed]="cycleChoice() === v.id"
                     (click)="selectCycleVariant(v)"
                   >
                     {{
@@ -297,268 +266,359 @@
                     }}
                   </button>
                 </div>
-                <p>
-                  {{ v.deck.main.length }} Main / {{ v.deck.extra.length }} Extra · +{{
-                    v.added.length
-                  }}
-                  / -{{ v.removed.length }} {{ t('rispetto al riferimento', 'vs reference') }}
-                </p>
-                <p>
-                  {{ v.metrics.anchorPartners }} {{ t('partner del focus', 'focus partners') }} ·
-                  {{ v.metrics.recoveryPaths }} {{ t('nodi cooperanti', 'cooperating nodes') }} ·
-                  {{ pct(v.metrics.openingSupport) }}
-                  {{ t('mani con coppia collegata + corpo', 'hands with linked pair + body') }}
-                </p>
-                @if (v.validation; as validation) {
-                  <p>
-                    <b>{{
-                      t(
-                        'Duelli CPU reali, campione di sviluppo',
-                        'Real CPU duels, development cohort'
-                      )
-                    }}</b
-                    >: {{ pct(validation.baseScore) }} → {{ pct(validation.variantScore) }} ·
-                    {{ validation.paired }}/{{ validation.scheduled }}
-                    {{
-                      t(
-                        'coppie completate, nessun miglioramento dimostrato',
-                        'completed pairs, no demonstrated improvement'
-                      )
-                    }}
-                  </p>
-                  <p>
-                    {{
-                      t(
-                        'Boss osservato con CPU senza forzatura',
-                        'Boss observed with unforced CPU'
-                      )
-                    }}: {{ validation.baseGoal }} → {{ validation.variantGoal }}
-                  </p>
-                } @else {
-                  <p>
-                    {{ t('Ancora da confrontare in duelli CPU', 'Not yet compared in CPU duels') }}
-                  </p>
-                }
-                @for (e of v.metrics.connections; track e.card + ':' + e.partner + ':' + e.kind) {
-                  @if (e.card === goal.id || e.partner === goal.id) {
-                    <p>
-                      <b>{{ name(e.card) }}</b> → {{ cycleLabel(e.kind) }} →
-                      <b>{{ name(e.partner) }}</b>
-                    </p>
+                <div class="lab-cycle-keycards" data-testid="cycle-keycards">
+                  @for (c of cycleKeyCards(v, goal.id); track c.id) {
+                    <button
+                      class="lab-cycle-keycard"
+                      [cardPreview]="preview(c)"
+                      (click)="inspectCard(c)"
+                      [attr.aria-label]="t('Dettagli ', 'Details ') + c.name"
+                    >
+                      <img [src]="art(c)" alt="" loading="lazy" /><span>{{ c.name }}</span>
+                    </button>
                   }
-                }
+                </div>
+                <details class="lab-mini-disclosure" data-testid="cycle-variant-details">
+                  <summary>{{ t('Perché questa variante?', 'Why this variant?') }}</summary>
+                  <div class="lab-blueprint-notes lab-cycle-evidence">
+                    <p>
+                      {{ v.deck.main.length }} Main / {{ v.deck.extra.length }} Extra · +{{
+                        v.added.length
+                      }}
+                      / -{{ v.removed.length }} {{ t('rispetto al riferimento', 'vs reference') }}
+                    </p>
+                    <p>
+                      {{ v.metrics.anchorPartners }}
+                      {{ t('partner del focus', 'focus partners') }} ·
+                      {{ v.metrics.recoveryPaths }}
+                      {{ t('nodi cooperanti', 'cooperating nodes') }} ·
+                      {{ pct(v.metrics.openingSupport) }}
+                      {{ t('mani con coppia collegata + corpo', 'hands with linked pair + body') }}
+                    </p>
+                    @if (v.validation; as validation) {
+                      <p>
+                        <b>{{
+                          t(
+                            'Duelli CPU reali, campione di sviluppo',
+                            'Real CPU duels, development cohort'
+                          )
+                        }}</b
+                        >: {{ pct(validation.baseScore) }} → {{ pct(validation.variantScore) }} ·
+                        {{ validation.paired }}/{{ validation.scheduled }}
+                        {{
+                          t(
+                            'coppie completate, nessun miglioramento dimostrato',
+                            'completed pairs, no demonstrated improvement'
+                          )
+                        }}
+                      </p>
+                      <p>
+                        {{
+                          t(
+                            'Boss osservato con CPU senza forzatura',
+                            'Boss observed with unforced CPU'
+                          )
+                        }}: {{ validation.baseGoal }} → {{ validation.variantGoal }}
+                      </p>
+                    } @else {
+                      <p>
+                        {{
+                          t('Ancora da confrontare in duelli CPU', 'Not yet compared in CPU duels')
+                        }}
+                      </p>
+                    }
+                    @for (
+                      e of v.metrics.connections;
+                      track e.card + ':' + e.partner + ':' + e.kind
+                    ) {
+                      @if (e.card === goal.id || e.partner === goal.id) {
+                        <p>
+                          <b>{{ name(e.card) }}</b> → {{ cycleLabel(e.kind) }} →
+                          <b>{{ name(e.partner) }}</b>
+                        </p>
+                      }
+                    }
+                  </div>
+                </details>
               </div>
             } @empty {
-              <p>
+              <p class="lab-muted">
                 {{
                   t(
-                    'Nessun candidato supera i vincoli del riferimento.',
+                    'Nessuna variante supera i vincoli del riferimento.',
                     'No candidate clears the reference constraints.'
                   )
                 }}
               </p>
             }
-          </div>
-        }
-        @if (goalRequirement()) {
-          <p class="lab-muted">
-            {{ t('Procedura nativa (LUA)', 'Native procedure (LUA)') }}: {{ materialLabel(goal) }}
-          </p>
-        }
-        @if (generalPlan(); as g) {
-          <div class="lab-blueprint-notes" data-testid="anchor-plan-notes">
-            @if (g.referenceName) {
-              <p>{{ t('Base di confronto', 'Reference baseline') }}: {{ g.referenceName }}</p>
-            }
-            @for (note of i18n.lang() === 'it' ? g.notes : g.englishNotes; track $index) {
-              <p>{{ note }}</p>
-            }
-            <p>
-              {{
-                t(
-                  'Legalità e marker non equivalgono a una combo verificata o a un win rate. Confronta le mani e i duelli CPU.',
-                  'Legality and markers do not prove a combo or win rate. Compare openings and CPU games.'
-                )
-              }}
-            </p>
-          </div>
-          @if (directDarkMagician() !== null) {
-            <div class="lab-metrics">
-              <div>
-                <b>{{ t('Accesso diretto Mago Nero', 'Direct Dark Magician access') }}</b
-                ><strong>{{ pct(directDarkMagician()) }}</strong
-                ><small>{{
-                  t(
-                    'Solo Dark Magic Curtain o Ancient Rules + Mago Nero/Summoner’s Art. Mani senza interruzioni, non win rate.',
-                    'Only Dark Magic Curtain or Ancient Rules + Dark Magician/Summoner’s Art. Uninterrupted openings, not win rate.'
-                  )
-                }}</small>
-              </div>
-            </div>
-          }
-          @if (g.candidates.length) {
-            <details class="lab-route-details">
-              <summary>
-                {{ t('Carte consigliate e motivi', 'Suggested cards and reasons') }} ·
-                {{ g.candidates.length }}
-              </summary>
-              <div class="lab-blueprint-notes">
-                @for (c of g.candidates.slice(0, 12); track c.id) {
-                  <p>
-                    <b>{{ name(c.id) }}</b> ·
-                    {{ (i18n.lang() === 'it' ? c.reasons : c.englishReasons).join(' · ') }}
-                  </p>
-                }
-              </div>
-            </details>
-          }
-        }
-        @if (goalBlueprint(); as bp) {
-          <div class="lab-path">
-            <span>{{ materialLabel(bp.bridge) }}</span
-            ><b>→</b>
-            @if (bp.route; as route) {
-              <span>{{ bp.bridge.name }}</span
-              ><b>→</b><span>{{ route.spell.name }}</span
-              ><b>→</b>
-            }
-            @if (goal.type.includes('Fusion') && !bp.route) {
-              <span>{{ t('Polymerization / Magia Fusione', 'Polymerization / Fusion Spell') }}</span
-              ><b>→</b>
-            }
-            <strong>{{ goal.name }}</strong>
-          </div>
-          <div class="lab-blueprint-notes">
-            @if (cyclePlan()?.variants?.length) {
-              <p>
-                <b>{{ t('Note del prototipo di riferimento', 'Reference prototype notes') }}</b>
-              </p>
-            }
-            @for (note of i18n.lang() === 'it' ? bp.notes : bp.englishNotes; track note) {
-              <p>{{ note }}</p>
-            }
-          </div>
-          @if (samples(); as r) {
-            @if (r.goalDraft != null) {
-              <div class="lab-metrics">
-                <div>
-                  <b>{{
-                    t(
-                      'Accesso obiettivo: linee di apertura modellate',
-                      'Goal access: modeled opening lines'
-                    )
-                  }}</b
-                  ><strong>{{ pct(r.goalDraft) }}</strong
-                  ><small
-                    >{{ r.draft?.trials }}
+            @if (construction.baseline; as b) {
+              <div class="lab-cycle-reference">
+                <button
+                  class="btn btn-sm btn-outline"
+                  (click)="selectCycleVariant(null)"
+                  [class.btn-primary]="cycleChoice() === null && ydkeCode() === referenceYdke()"
+                >
+                  {{ t('Usa riferimento originale', 'Use original reference') }}
+                </button>
+                <details class="lab-mini-disclosure" data-testid="cycle-reference-details">
+                  <summary>
+                    {{ t('Come funziona il confronto', 'How the comparison works') }}
+                  </summary>
+                  <p class="lab-muted">
                     {{
                       t(
-                        'mani, stima dei percorsi modellati senza interruzioni (non verifica EDOPro)',
-                        'hands, modeled paths without disruption (not EDOPro verification)'
+                        'Connessioni potenziali nel pool HAT: non sono combo eseguite o percentuali di vittoria.',
+                        'Potential connections in the HAT pool: not played combos or win rates.'
                       )
-                    }}</small
-                  >
-                </div>
+                    }}
+                  </p>
+                  <div class="lab-metrics">
+                    <div>
+                      <b>{{
+                        t(
+                          'Riferimento: carte collegate al focus',
+                          'Reference: cards linked to focus'
+                        )
+                      }}</b
+                      ><strong>{{ b.anchorPartners }}</strong>
+                    </div>
+                    <div>
+                      <b>{{
+                        t('Nodi con alimentazione e recupero', 'Nodes with setup and recovery')
+                      }}</b
+                      ><strong>{{ b.recoveryPaths }}</strong>
+                    </div>
+                    <div>
+                      <b>{{
+                        t(
+                          'Mani con coppia collegata + corpo normale',
+                          'Hands with linked pair + normal body'
+                        )
+                      }}</b
+                      ><strong>{{ pct(b.openingSupport) }}</strong
+                      ><small
+                        >384
+                        {{
+                          t('mani: proxy, non brick rate', 'hands: proxy, not brick rate')
+                        }}</small
+                      >
+                    </div>
+                  </div>
+                </details>
               </div>
             }
-          }
-        }
-        @if (bujinPlan()) {
-          <div class="lab-path">
-            <span>Yamato / Foolish Burial → GY</span><b>→</b><span>Hirume → Arasuda</span><b>→</b
-            ><span>Amaterasu / Bujincarnation</span><b>→</b
-            ><strong>{{ t('Recupera risorse', 'Recycle resources') }}</strong>
           </div>
-          <div class="lab-blueprint-notes">
-            <p>
-              {{
-                t(
-                  'Tenki e Duality trovano Yamato. Duality impedisce Special Summon quel turno.',
-                  'Tenki and Duality find Yamato. Duality prevents Special Summons that turn.'
-                )
-              }}
-            </p>
-            <p>
-              {{
-                t(
-                  'Hirume bandisce un Bujin dal GY: Arasuda può entrare dalla mano. Servono tre corpi per Amaterasu.',
-                  'Hirume banishes a Bujin from GY: Arasuda can enter from hand. Amaterasu needs three bodies.'
-                )
-              }}
-            </p>
-            <p>
-              {{
-                t(
-                  'Regalia Sword e Burial riportano i banditi al GY; Bujincarnation recupera due mostri quando sei senza campo.',
-                  'Regalia Sword and Burial return banished cards to GY; Bujincarnation recovers two monsters from an empty field.'
-                )
-              }}
-            </p>
-            <p>
-              {{
-                t(
-                  'Lightray Sorcerer è una tech tardiva: richiede tre LIGHT banditi. DDR e Light of Redemption sono da confrontare, non starter.',
-                  'Lightray Sorcerer is a late tech requiring three banished LIGHTs. DDR and Light of Redemption need testing, not openers.'
-                )
-              }}
-            </p>
-          </div>
-          @if (bujinReport(); as r) {
-            <div class="lab-metrics">
-              <div>
-                <b>{{ t('Yamato o Tenki', 'Yamato or Tenki') }}</b
-                ><strong>{{ pct(r.direct) }}</strong
-                ><small>{{ r.trials }} {{ t('mani campionate', 'sampled hands') }}</small>
-              </div>
-              <div>
-                <b>{{ t('Accesso con Duality', 'Access including Duality') }}</b
-                ><strong>{{ pct(r.withDuality) }}</strong
-                ><small>{{ t('Top 3 senza interruzioni', 'Top 3 without disruption') }}</small>
-              </div>
-              <div>
-                <b>Foolish + Hirume + Arasuda</b><strong>{{ pct(r.foolishHirumeArasuda) }}</strong
-                ><small>{{
-                  t(
-                    'Presenza in mano, non combo verificata',
-                    'Opening access, not a verified combo'
-                  )
-                }}</small>
-              </div>
-              <div>
-                <b>{{ t('Mani con tech banish-dipendenti', 'Hands with banish-dependent tech') }}</b
-                ><strong>{{ pct(r.banishDependent) }}</strong
-                ><small>{{ t('Non è brick rate', 'Not brick rate') }}</small>
-              </div>
-            </div>
-          }
-          <button class="btn btn-primary btn-sm" (click)="compareBujinCompact()">
-            {{ t('Confronta Cycle vs Compact', 'Compare Cycle vs Compact') }}
-          </button>
         }
-        @if (goalRoutes().length) {
-          <details class="lab-route-details">
-            <summary>
-              {{ t('Tutte le vie Rank-Up compatibili', 'All compatible Rank-Up routes') }} ·
-              {{ goalRoutes().length }}
-            </summary>
-            <div class="lab-routes">
-              @for (r of goalRoutes(); track r.key) {
-                <article>
-                  <strong>{{ r.spell.name }}</strong>
-                  <p>{{ i18n.lang() === 'it' ? r.description : r.english }}</p>
-                  <div class="lab-route-targets">
-                    @for (c of r.targets.slice(0, 12); track c.id) {
-                      <span class="lab-card-chip">{{ c.name }}</span>
-                    }
-                    @if (r.targets.length > 12) {
-                      <span>+{{ r.targets.length - 12 }}</span>
+        <details class="lab-mini-disclosure lab-goal-tech" data-testid="lab-goal-details">
+          <summary>{{ t('Strategia, combo e analisi', 'Strategy, combos and analysis') }}</summary>
+          <div class="lab-disclosure-body">
+            @if (goalRequirement()) {
+              <p class="lab-muted">
+                {{ t('Procedura nativa (LUA)', 'Native procedure (LUA)') }}:
+                {{ materialLabel(goal) }}
+              </p>
+            }
+            @if (generalPlan(); as g) {
+              <div class="lab-blueprint-notes" data-testid="anchor-plan-notes">
+                @if (g.referenceName) {
+                  <p>{{ t('Base di confronto', 'Reference baseline') }}: {{ g.referenceName }}</p>
+                }
+                @for (note of i18n.lang() === 'it' ? g.notes : g.englishNotes; track $index) {
+                  <p>{{ note }}</p>
+                }
+                <p>
+                  {{
+                    t(
+                      'Legalità e marker non equivalgono a una combo verificata o a un win rate. Confronta le mani e i duelli CPU.',
+                      'Legality and markers do not prove a combo or win rate. Compare openings and CPU games.'
+                    )
+                  }}
+                </p>
+              </div>
+              @if (directDarkMagician() !== null) {
+                <div class="lab-metrics">
+                  <div>
+                    <b>{{ t('Accesso diretto Mago Nero', 'Direct Dark Magician access') }}</b
+                    ><strong>{{ pct(directDarkMagician()) }}</strong
+                    ><small>{{
+                      t(
+                        'Solo Dark Magic Curtain o Ancient Rules + Mago Nero/Summoner’s Art. Mani senza interruzioni, non win rate.',
+                        'Only Dark Magic Curtain or Ancient Rules + Dark Magician/Summoner’s Art. Uninterrupted openings, not win rate.'
+                      )
+                    }}</small>
+                  </div>
+                </div>
+              }
+              @if (g.candidates.length) {
+                <details class="lab-route-details">
+                  <summary>
+                    {{ t('Carte consigliate e motivi', 'Suggested cards and reasons') }} ·
+                    {{ g.candidates.length }}
+                  </summary>
+                  <div class="lab-blueprint-notes">
+                    @for (c of g.candidates.slice(0, 12); track c.id) {
+                      <p>
+                        <b>{{ name(c.id) }}</b> ·
+                        {{ (i18n.lang() === 'it' ? c.reasons : c.englishReasons).join(' · ') }}
+                      </p>
                     }
                   </div>
-                </article>
+                </details>
               }
-            </div>
-          </details>
-        }
+            }
+            @if (goalBlueprint(); as bp) {
+              <div class="lab-path">
+                <span>{{ materialLabel(bp.bridge) }}</span
+                ><b>→</b>
+                @if (bp.route; as route) {
+                  <span>{{ bp.bridge.name }}</span
+                  ><b>→</b><span>{{ route.spell.name }}</span
+                  ><b>→</b>
+                }
+                @if (goal.type.includes('Fusion') && !bp.route) {
+                  <span>{{
+                    t('Polymerization / Magia Fusione', 'Polymerization / Fusion Spell')
+                  }}</span
+                  ><b>→</b>
+                }
+                <strong>{{ goal.name }}</strong>
+              </div>
+              <div class="lab-blueprint-notes">
+                @if (cyclePlan()?.variants?.length) {
+                  <p>
+                    <b>{{ t('Note del prototipo di riferimento', 'Reference prototype notes') }}</b>
+                  </p>
+                }
+                @for (note of i18n.lang() === 'it' ? bp.notes : bp.englishNotes; track note) {
+                  <p>{{ note }}</p>
+                }
+              </div>
+              @if (samples(); as r) {
+                @if (r.goalDraft != null) {
+                  <div class="lab-metrics">
+                    <div>
+                      <b>{{
+                        t(
+                          'Accesso obiettivo: linee di apertura modellate',
+                          'Goal access: modeled opening lines'
+                        )
+                      }}</b
+                      ><strong>{{ pct(r.goalDraft) }}</strong
+                      ><small
+                        >{{ r.draft?.trials }}
+                        {{
+                          t(
+                            'mani, stima dei percorsi modellati senza interruzioni (non verifica EDOPro)',
+                            'hands, modeled paths without disruption (not EDOPro verification)'
+                          )
+                        }}</small
+                      >
+                    </div>
+                  </div>
+                }
+              }
+            }
+            @if (bujinPlan()) {
+              <div class="lab-path">
+                <span>Yamato / Foolish Burial → GY</span><b>→</b><span>Hirume → Arasuda</span
+                ><b>→</b><span>Amaterasu / Bujincarnation</span><b>→</b
+                ><strong>{{ t('Recupera risorse', 'Recycle resources') }}</strong>
+              </div>
+              <div class="lab-blueprint-notes">
+                <p>
+                  {{
+                    t(
+                      'Tenki e Duality trovano Yamato. Duality impedisce Special Summon quel turno.',
+                      'Tenki and Duality find Yamato. Duality prevents Special Summons that turn.'
+                    )
+                  }}
+                </p>
+                <p>
+                  {{
+                    t(
+                      'Hirume bandisce un Bujin dal GY: Arasuda può entrare dalla mano. Servono tre corpi per Amaterasu.',
+                      'Hirume banishes a Bujin from GY: Arasuda can enter from hand. Amaterasu needs three bodies.'
+                    )
+                  }}
+                </p>
+                <p>
+                  {{
+                    t(
+                      'Regalia Sword e Burial riportano i banditi al GY; Bujincarnation recupera due mostri quando sei senza campo.',
+                      'Regalia Sword and Burial return banished cards to GY; Bujincarnation recovers two monsters from an empty field.'
+                    )
+                  }}
+                </p>
+                <p>
+                  {{
+                    t(
+                      'Lightray Sorcerer è una tech tardiva: richiede tre LIGHT banditi. DDR e Light of Redemption sono da confrontare, non starter.',
+                      'Lightray Sorcerer is a late tech requiring three banished LIGHTs. DDR and Light of Redemption need testing, not openers.'
+                    )
+                  }}
+                </p>
+              </div>
+              @if (bujinReport(); as r) {
+                <div class="lab-metrics">
+                  <div>
+                    <b>{{ t('Yamato o Tenki', 'Yamato or Tenki') }}</b
+                    ><strong>{{ pct(r.direct) }}</strong
+                    ><small>{{ r.trials }} {{ t('mani campionate', 'sampled hands') }}</small>
+                  </div>
+                  <div>
+                    <b>{{ t('Accesso con Duality', 'Access including Duality') }}</b
+                    ><strong>{{ pct(r.withDuality) }}</strong
+                    ><small>{{ t('Top 3 senza interruzioni', 'Top 3 without disruption') }}</small>
+                  </div>
+                  <div>
+                    <b>Foolish + Hirume + Arasuda</b
+                    ><strong>{{ pct(r.foolishHirumeArasuda) }}</strong
+                    ><small>{{
+                      t(
+                        'Presenza in mano, non combo verificata',
+                        'Opening access, not a verified combo'
+                      )
+                    }}</small>
+                  </div>
+                  <div>
+                    <b>{{
+                      t('Mani con tech banish-dipendenti', 'Hands with banish-dependent tech')
+                    }}</b
+                    ><strong>{{ pct(r.banishDependent) }}</strong
+                    ><small>{{ t('Non è brick rate', 'Not brick rate') }}</small>
+                  </div>
+                </div>
+              }
+              <button class="btn btn-primary btn-sm" (click)="compareBujinCompact()">
+                {{ t('Confronta Cycle vs Compact', 'Compare Cycle vs Compact') }}
+              </button>
+            }
+            @if (goalRoutes().length) {
+              <details class="lab-route-details">
+                <summary>
+                  {{ t('Tutte le vie Rank-Up compatibili', 'All compatible Rank-Up routes') }} ·
+                  {{ goalRoutes().length }}
+                </summary>
+                <div class="lab-routes">
+                  @for (r of goalRoutes(); track r.key) {
+                    <article>
+                      <strong>{{ r.spell.name }}</strong>
+                      <p>{{ i18n.lang() === 'it' ? r.description : r.english }}</p>
+                      <div class="lab-route-targets">
+                        @for (c of r.targets.slice(0, 12); track c.id) {
+                          <span class="lab-card-chip">{{ c.name }}</span>
+                        }
+                        @if (r.targets.length > 12) {
+                          <span>+{{ r.targets.length - 12 }}</span>
+                        }
+                      </div>
+                    </article>
+                  }
+                </div>
+              </details>
+            }
+          </div>
+        </details>
       </section>
     }
     <div class="lab-stage-nav">
@@ -626,584 +686,603 @@
       </section>
     }
     @if (workspaceTab() === 'build') {
-      <section class="lab-panel lab-fit-helper" data-testid="deck-fit-helper">
-        <div class="lab-heading">
+      <details class="lab-panel lab-disclosure lab-fit-helper" data-testid="deck-fit-helper">
+        <summary class="lab-heading lab-disclosure-summary">
           <div>
             <p class="lab-kicker">
               {{ t('DECK HELPER · ANALISI DEL MAZZO', 'DECK HELPER · DECK ANALYSIS') }}
             </p>
             <h2>{{ t('Connessioni e punti deboli', 'Connections and weak spots') }}</h2>
           </div>
-          <button
-            class="btn btn-sm btn-primary"
-            data-testid="deck-fit-run"
-            [disabled]="!draft().main.length || duelBusy()"
-            (click)="analyzeDeckFit()"
-          >
-            {{
-              fitReport() ? t('Ricalcola', 'Recalculate') : t('Analizza il mazzo', 'Review deck')
-            }}
-          </button>
-        </div>
-        <p class="lab-muted">
-          {{
-            t(
-              'Valuta le carte insieme: requisiti, risorse, starter e materiali. Nessuna modifica automatica; i risultati statici sono ipotesi da testare, non win rate.',
-              'Review cards together: requirements, resources, starters and materials. No automatic changes; static results are hypotheses to test, not win rates.'
-            )
-          }}
-        </p>
-        @if (fitReport(); as fit) {
-          <div class="lab-fit-metrics">
-            <div>
-              <small>{{ t('Mostri / Magie / Trappole', 'Monsters / Spells / Traps') }}</small
-              ><b>{{ fit.monsters }} / {{ fit.spells }} / {{ fit.traps }}</b>
-            </div>
-            <div>
-              <small>{{ t('Starter / Extender (etichette)', 'Starters / Extenders (tags)') }}</small
-              ><b>{{ fit.starters }} / {{ fit.extenders }}</b>
-            </div>
-            <div>
-              <small>{{ t('Interazioni (etichette)', 'Interaction (tags)') }}</small
-              ><b>{{ fit.interaction }}</b>
-            </div>
-            <div>
-              <small>{{
-                t('Tipi di carta con legami indicizzati', 'Distinct cards with indexed links')
-              }}</small
-              ><b>{{ fit.linkedNames }} / {{ fit.mainNames }}</b>
-            </div>
-            <div>
-              <small>{{
-                t('Mano senza marker (non brick rate)', 'Opening without marker (not brick rate)')
-              }}</small
-              ><b
-                >{{ pct(fit.noMarker) }}
-                <small>({{ fit.handSize }} {{ t('carte', 'cards') }})</small></b
-              >
-            </div>
-            <div>
-              <small>{{
-                t('Marker alla pescata seguente, se assente', 'Next draw marker, if absent')
-              }}</small
-              ><b>{{ pct(fit.nextMarker) }}</b>
-            </div>
+        </summary>
+        <div class="lab-disclosure-body">
+          <div class="lab-inline">
+            <button
+              class="btn btn-sm btn-primary"
+              data-testid="deck-fit-run"
+              [disabled]="!draft().main.length || duelBusy()"
+              (click)="analyzeDeckFit()"
+            >
+              {{
+                fitReport() ? t('Ricalcola', 'Recalculate') : t('Analizza il mazzo', 'Review deck')
+              }}
+            </button>
           </div>
-          @if (fit.dependencies.length) {
-            <details class="lab-note">
-              <summary>
-                {{ t('Possibili requisiti non coperti', 'Possibly uncovered requirements') }} ·
-                {{ fit.dependencies.length }}
-              </summary>
+          <p class="lab-muted">
+            {{
+              t(
+                'Valuta le carte insieme: requisiti, risorse, starter e materiali. Nessuna modifica automatica; i risultati statici sono ipotesi da testare, non win rate.',
+                'Review cards together: requirements, resources, starters and materials. No automatic changes; static results are hypotheses to test, not win rates.'
+              )
+            }}
+          </p>
+          @if (fitReport(); as fit) {
+            <div class="lab-fit-metrics">
+              <div>
+                <small>{{ t('Mostri / Magie / Trappole', 'Monsters / Spells / Traps') }}</small
+                ><b>{{ fit.monsters }} / {{ fit.spells }} / {{ fit.traps }}</b>
+              </div>
+              <div>
+                <small>{{
+                  t('Starter / Extender (etichette)', 'Starters / Extenders (tags)')
+                }}</small
+                ><b>{{ fit.starters }} / {{ fit.extenders }}</b>
+              </div>
+              <div>
+                <small>{{ t('Interazioni (etichette)', 'Interaction (tags)') }}</small
+                ><b>{{ fit.interaction }}</b>
+              </div>
+              <div>
+                <small>{{
+                  t('Tipi di carta con legami indicizzati', 'Distinct cards with indexed links')
+                }}</small
+                ><b>{{ fit.linkedNames }} / {{ fit.mainNames }}</b>
+              </div>
+              <div>
+                <small>{{
+                  t('Mano senza marker (non brick rate)', 'Opening without marker (not brick rate)')
+                }}</small
+                ><b
+                  >{{ pct(fit.noMarker) }}
+                  <small>({{ fit.handSize }} {{ t('carte', 'cards') }})</small></b
+                >
+              </div>
+              <div>
+                <small>{{
+                  t('Marker alla pescata seguente, se assente', 'Next draw marker, if absent')
+                }}</small
+                ><b>{{ pct(fit.nextMarker) }}</b>
+              </div>
+            </div>
+            @if (fit.dependencies.length) {
+              <details class="lab-note">
+                <summary>
+                  {{ t('Possibili requisiti non coperti', 'Possibly uncovered requirements') }} ·
+                  {{ fit.dependencies.length }}
+                </summary>
+                <p class="lab-muted">
+                  {{
+                    t(
+                      'L’indice non trova nessun bersaglio per le operazioni selettive riconosciute. Verifica gli altri effetti.',
+                      'The index finds no eligible target for the recognized selective operations. Check other effects.'
+                    )
+                  }}
+                </p>
+                <div class="lab-inline">
+                  @for (id of fit.dependencies; track id) {
+                    <button class="btn btn-xs" (click)="inspectCard(catalog().get(id))">
+                      {{ name(id) }}
+                    </button>
+                  }
+                </div>
+              </details>
+            }
+            <h3>{{ t('Scambi da provare', 'Swaps to try') }}</h3>
+            @if (fit.swaps.length) {
+              <div class="lab-fit-swaps">
+                @for (swap of fit.swaps; track swap.cut + ':' + swap.add) {
+                  <article class="lab-fit-swap" data-testid="deck-fit-swap">
+                    <div class="lab-fit-swap-cards">
+                      <button
+                        class="lab-fit-card"
+                        [cardPreview]="preview(catalog().get(swap.cut))"
+                        (click)="inspectCard(catalog().get(swap.cut))"
+                      >
+                        <img [src]="art(catalog().get(swap.cut))" alt="" loading="lazy" />
+                        <span
+                          ><small>{{ t('−1 copia', '−1 copy') }}</small
+                          ><b>{{ name(swap.cut) }}</b></span
+                        >
+                      </button>
+                      <span aria-hidden="true">→</span>
+                      <button
+                        class="lab-fit-card"
+                        [cardPreview]="preview(catalog().get(swap.add))"
+                        (click)="inspectCard(catalog().get(swap.add))"
+                      >
+                        <img [src]="art(catalog().get(swap.add))" alt="" loading="lazy" />
+                        <span
+                          ><small>{{ t('+1 copia', '+1 copy') }}</small
+                          ><b>{{ name(swap.add) }}</b></span
+                        >
+                      </button>
+                    </div>
+                    <p>
+                      {{ t('Partner distinti nell’indice', 'Distinct indexed partners') }}:
+                      <b>{{ swap.previousPartners }} → {{ swap.newPartners }}</b>
+                    </p>
+                    <ul>
+                      @for (link of swap.links.slice(0, 4); track link.partnerId) {
+                        <li>
+                          {{ fitReason(link.kind) }} · {{ name(link.sourceId) }} →
+                          {{ name(link.sourceId === swap.add ? link.partnerId : swap.add) }}
+                        </li>
+                      }
+                    </ul>
+                    @if (swap.links.length > 4) {
+                      <small
+                        >{{ t('Altri partner:', 'More partners:') }}
+                        {{ swap.links.length - 4 }}</small
+                      >
+                    }
+                    @if (swap.goalAccess; as g) {
+                      <p class="lab-muted">
+                        {{ t('Accesso obiettivo modellato', 'Modeled goal access') }}:
+                        {{ pct(g.baseline) }} → {{ pct(g.proposed) }} · {{ g.trials }}
+                        {{ t('mani appaiate', 'paired openings') }}
+                      </p>
+                    }
+                    <button class="btn btn-sm" [disabled]="duelBusy()" (click)="applyFitSwap(swap)">
+                      {{ t('Prova sulla variante', 'Try in variant') }}
+                    </button>
+                  </article>
+                }
+              </div>
+            } @else {
               <p class="lab-muted">
                 {{
                   t(
-                    'L’indice non trova nessun bersaglio per le operazioni selettive riconosciute. Verifica gli altri effetti.',
-                    'The index finds no eligible target for the recognized selective operations. Check other effects.'
+                    'Nessuno scambio sufficientemente motivato tra i candidati esaminati. Il mazzo resta invariato.',
+                    'No sufficiently supported swap among the examined candidates. Deck remains unchanged.'
                   )
                 }}
               </p>
-              <div class="lab-inline">
-                @for (id of fit.dependencies; track id) {
-                  <button class="btn btn-xs" (click)="inspectCard(catalog().get(id))">
-                    {{ name(id) }}
-                  </button>
-                }
-              </div>
-            </details>
-          }
-          <h3>{{ t('Scambi da provare', 'Swaps to try') }}</h3>
-          @if (fit.swaps.length) {
-            <div class="lab-fit-swaps">
-              @for (swap of fit.swaps; track swap.cut + ':' + swap.add) {
-                <article class="lab-fit-swap" data-testid="deck-fit-swap">
-                  <div class="lab-fit-swap-cards">
-                    <button
-                      class="lab-fit-card"
-                      [cardPreview]="preview(catalog().get(swap.cut))"
-                      (click)="inspectCard(catalog().get(swap.cut))"
-                    >
-                      <img [src]="art(catalog().get(swap.cut))" alt="" loading="lazy" />
-                      <span
-                        ><small>{{ t('−1 copia', '−1 copy') }}</small
-                        ><b>{{ name(swap.cut) }}</b></span
-                      >
-                    </button>
-                    <span aria-hidden="true">→</span>
-                    <button
-                      class="lab-fit-card"
-                      [cardPreview]="preview(catalog().get(swap.add))"
-                      (click)="inspectCard(catalog().get(swap.add))"
-                    >
-                      <img [src]="art(catalog().get(swap.add))" alt="" loading="lazy" />
-                      <span
-                        ><small>{{ t('+1 copia', '+1 copy') }}</small
-                        ><b>{{ name(swap.add) }}</b></span
-                      >
-                    </button>
-                  </div>
-                  <p>
-                    {{ t('Partner distinti nell’indice', 'Distinct indexed partners') }}:
-                    <b>{{ swap.previousPartners }} → {{ swap.newPartners }}</b>
-                  </p>
-                  <ul>
-                    @for (link of swap.links.slice(0, 4); track link.partnerId) {
-                      <li>
-                        {{ fitReason(link.kind) }} · {{ name(link.sourceId) }} →
-                        {{ name(link.sourceId === swap.add ? link.partnerId : swap.add) }}
-                      </li>
-                    }
-                  </ul>
-                  @if (swap.links.length > 4) {
-                    <small
-                      >{{ t('Altri partner:', 'More partners:') }}
-                      {{ swap.links.length - 4 }}</small
-                    >
-                  }
-                  @if (swap.goalAccess; as g) {
-                    <p class="lab-muted">
-                      {{ t('Accesso obiettivo modellato', 'Modeled goal access') }}:
-                      {{ pct(g.baseline) }} → {{ pct(g.proposed) }} · {{ g.trials }}
-                      {{ t('mani appaiate', 'paired openings') }}
-                    </p>
-                  }
-                  <button class="btn btn-sm" [disabled]="duelBusy()" (click)="applyFitSwap(swap)">
-                    {{ t('Prova sulla variante', 'Try in variant') }}
-                  </button>
-                </article>
-              }
-            </div>
-          } @else {
+            }
             <p class="lab-muted">
               {{
                 t(
-                  'Nessuno scambio sufficientemente motivato tra i candidati esaminati. Il mazzo resta invariato.',
-                  'No sufficiently supported swap among the examined candidates. Deck remains unchanged.'
+                  'Le carte marcate, il focus, i requisiti già coperti e i materiali noti sono protetti. Le carte senza evidenza non sono necessariamente deboli. Confronta la variante con l’originale nel Duel Lab.',
+                  'Marked cards, focus, covered requirements and known material sets are protected. Cards without evidence are not necessarily weak. Compare the variant against the original in Duel Lab.'
                 )
               }}
             </p>
           }
-          <p class="lab-muted">
-            {{
-              t(
-                'Le carte marcate, il focus, i requisiti già coperti e i materiali noti sono protetti. Le carte senza evidenza non sono necessariamente deboli. Confronta la variante con l’originale nel Duel Lab.',
-                'Marked cards, focus, covered requirements and known material sets are protected. Cards without evidence are not necessarily weak. Compare the variant against the original in Duel Lab.'
-              )
-            }}
-          </p>
-        }
-      </section>
+        </div>
+      </details>
       <div class="lab-columns">
-        <section class="lab-panel">
-          <div class="lab-heading">
+        <details
+          class="lab-panel lab-disclosure"
+          data-testid="synergy-panel"
+          [open]="poolRevealed()"
+          (toggle)="poolRevealed.set($any($event.target).open)"
+        >
+          <summary class="lab-heading lab-disclosure-summary">
             <div>
               <p class="lab-kicker">02 / {{ t('ADATTA', 'ADAPT') }}</p>
               <h2>{{ t('Candidati sinergici', 'Synergy candidates') }}</h2>
             </div>
             <span class="badge badge-outline">HAT</span>
-          </div>
-          <div class="lab-inline lab-forge-tabs">
-            <button
-              class="btn btn-sm"
-              [class.btn-primary]="poolMode() === 'synergy'"
-              (click)="setPoolMode('synergy')"
-            >
-              ✦ {{ t('Sinergie', 'Synergies') }}</button
-            ><button
-              class="btn btn-sm"
-              [class.btn-primary]="poolMode() === 'all'"
-              (click)="setPoolMode('all')"
-            >
-              ◈ {{ t('Tutto il pool', 'All cards') }}</button
-            ><button
-              class="btn btn-sm"
-              [class.btn-primary]="poolMode() === 'effect'"
-              (click)="setPoolMode('effect')"
-            >
-              LUA</button
-            ><button
-              class="btn btn-sm"
-              [class.btn-primary]="section() === 'main'"
-              (click)="setSection('main')"
-            >
-              Main</button
-            ><button
-              class="btn btn-sm"
-              [class.btn-primary]="section() === 'extra'"
-              (click)="setSection('extra')"
-            >
-              Extra
-            </button>
-          </div>
-          <input
-            aria-label="Cerca nel pool"
-            class="input input-sm"
-            [ngModel]="poolQuery()"
-            (ngModelChange)="poolQuery.set($event); filterPage.set(0)"
-            [placeholder]="t('Cerca carta, ID o archetipo', 'Search card, ID or archetype')"
-          />
-          <div class="lab-filters">
-            <p class="text-xs opacity-70">
-              {{
-                t(
-                  'Seleziona più opzioni nella stessa riga. Righe diverse si combinano; Main ed Extra restano separati.',
-                  'Select multiple options per row. Separate rows combine; Main and Extra stay separate.'
-                )
-              }}
-            </p>
-            <div class="lab-filter-group">
-              <small>{{ t('Livello / Rango', 'Level / Rank') }}</small>
-              <div class="flex flex-wrap gap-1">
-                <button
-                  type="button"
-                  class="btn btn-xs"
-                  [class.btn-primary]="selected(filterLevels(), 'all')"
-                  (click)="chooseLevel('all')"
-                >
-                  {{ t('Tutti', 'All') }}
-                </button>
-                @for (level of levelChoices; track level) {
+          </summary>
+          <div class="lab-disclosure-body">
+            <div class="lab-inline lab-forge-tabs">
+              <button
+                class="btn btn-sm"
+                [class.btn-primary]="poolMode() === 'synergy'"
+                (click)="setPoolMode('synergy')"
+              >
+                ✦ {{ t('Sinergie', 'Synergies') }}</button
+              ><button
+                class="btn btn-sm"
+                [class.btn-primary]="poolMode() === 'all'"
+                (click)="setPoolMode('all')"
+              >
+                ◈ {{ t('Tutto il pool', 'All cards') }}</button
+              ><button
+                class="btn btn-sm"
+                [class.btn-primary]="poolMode() === 'effect'"
+                (click)="setPoolMode('effect')"
+              >
+                LUA</button
+              ><button
+                class="btn btn-sm"
+                [class.btn-primary]="section() === 'main'"
+                (click)="setSection('main')"
+              >
+                Main</button
+              ><button
+                class="btn btn-sm"
+                [class.btn-primary]="section() === 'extra'"
+                (click)="setSection('extra')"
+              >
+                Extra
+              </button>
+            </div>
+            <input
+              aria-label="Cerca nel pool"
+              class="input input-sm"
+              [ngModel]="poolQuery()"
+              (ngModelChange)="poolQuery.set($event); filterPage.set(0)"
+              [placeholder]="t('Cerca carta, ID o archetipo', 'Search card, ID or archetype')"
+            />
+            <div class="lab-filters">
+              <p class="text-xs opacity-70">
+                {{
+                  t(
+                    'Seleziona più opzioni nella stessa riga. Righe diverse si combinano; Main ed Extra restano separati.',
+                    'Select multiple options per row. Separate rows combine; Main and Extra stay separate.'
+                  )
+                }}
+              </p>
+              <div class="lab-filter-group">
+                <small>{{ t('Livello / Rango', 'Level / Rank') }}</small>
+                <div class="flex flex-wrap gap-1">
                   <button
                     type="button"
                     class="btn btn-xs"
-                    [class.btn-primary]="selected(filterLevels(), level)"
-                    [attr.aria-pressed]="selected(filterLevels(), level)"
-                    [attr.data-testid]="'lab-level-' + level"
-                    (click)="chooseLevel(level)"
+                    [class.btn-primary]="selected(filterLevels(), 'all')"
+                    (click)="chooseLevel('all')"
                   >
-                    <img
-                      class="size-4 object-contain"
-                      [src]="levelIcon()"
-                      alt=""
-                      (error)="iconMissing($event)"
-                    />{{ level }}
+                    {{ t('Tutti', 'All') }}
                   </button>
-                }
-              </div>
-            </div>
-            <div class="lab-filter-group">
-              <small>{{ t('Tipo carta', 'Card type') }}</small>
-              <div class="lab-icon-strip">
-                @for (f of kindFilters; track f.id) {
-                  <button
-                    class="lab-filter-icon kind-{{ f.id }}"
-                    [class.active]="selected(filterKind(), f.id)"
-                    [attr.aria-pressed]="selected(filterKind(), f.id)"
-                    [attr.aria-label]="t(f.it, f.en)"
-                    [title]="t(f.it, f.en)"
-                    (click)="chooseKind(f.id)"
-                  >
-                    <img
-                      class="lab-game-icon"
-                      [src]="icon('kind', f.id)"
-                      alt=""
-                      (error)="iconMissing($event)"
-                    /><small>{{ t(f.it, f.en) }}</small>
-                  </button>
-                }
-              </div>
-            </div>
-            <div class="lab-filter-group">
-              <small>{{ t('Attributo', 'Attribute') }}</small>
-              <div class="lab-icon-strip">
-                @for (f of attributeFilters; track f.id) {
-                  <button
-                    class="lab-filter-icon attr-{{ f.id.toLowerCase() }}"
-                    [class.active]="selected(filterAttr(), f.id)"
-                    [attr.aria-pressed]="selected(filterAttr(), f.id)"
-                    [attr.aria-label]="f.id"
-                    [title]="f.id"
-                    (click)="chooseAttr(f.id)"
-                  >
-                    <img
-                      class="lab-game-icon attr-icon"
-                      [src]="icon('attribute', f.id)"
-                      alt=""
-                      (error)="iconMissing($event)"
-                    /><small>{{ f.id === 'all' ? t('Tutti', 'All') : f.id }}</small>
-                  </button>
-                }
-              </div>
-            </div>
-            <div class="lab-filter-group">
-              <small>{{ t('Supporto / ruolo', 'Support / role') }}</small>
-              <div class="lab-icon-strip">
-                @for (f of supportFilters; track f.id) {
-                  <button
-                    class="lab-filter-icon support-{{ f.id }}"
-                    [class.active]="selected(filterSupport(), f.id)"
-                    [attr.aria-pressed]="selected(filterSupport(), f.id)"
-                    [attr.aria-label]="t(f.it, f.en)"
-                    [title]="t(f.it, f.en)"
-                    (click)="chooseSupport(f.id)"
-                  >
-                    <img
-                      class="lab-game-icon"
-                      [src]="icon('support', f.id)"
-                      alt=""
-                      (error)="iconMissing($event)"
-                    /><small>{{ t(f.it, f.en) }}</small>
-                  </button>
-                }
-              </div>
-            </div>
-            <details class="lab-race-icons">
-              <summary>
-                {{ t('Tipi mostro', 'Monster types') }} ·
-                {{ selectionLabel(filterRace()) || t('Tutti', 'All') }}
-              </summary>
-              <div class="lab-icon-strip">
-                <button
-                  class="lab-filter-icon"
-                  [class.active]="filterRace() === 'all'"
-                  (click)="chooseRace('all')"
-                >
-                  <img
-                    class="lab-game-icon"
-                    [src]="icon('race', 'all')"
-                    alt=""
-                    (error)="iconMissing($event)"
-                  /><small>{{ t('Tutti', 'All') }}</small>
-                </button>
-                @for (r of races(); track r) {
-                  <button
-                    class="lab-filter-icon race-real"
-                    [class.active]="selected(filterRace(), r)"
-                    [attr.aria-label]="r"
-                    [attr.aria-pressed]="selected(filterRace(), r)"
-                    [title]="r"
-                    (click)="chooseRace(r)"
-                  >
-                    <img
-                      class="lab-game-icon"
-                      [src]="icon('race', r)"
-                      alt=""
-                      (error)="iconMissing($event)"
-                    /><small>{{ r }}</small>
-                  </button>
-                }
-              </div>
-            </details>
-            @if (quickArchetypes().length) {
-              <div class="lab-filter-group">
-                <small>{{ t('Archetipi del mazzo', 'Deck archetypes') }}</small>
-                <div class="lab-icon-strip">
-                  @for (a of quickArchetypes(); track a.value) {
+                  @for (level of levelChoices; track level) {
                     <button
-                      class="lab-filter-icon archetype-real"
-                      [class.active]="selected(filterArchetype(), a.value)"
-                      [attr.aria-pressed]="selected(filterArchetype(), a.value)"
-                      [attr.aria-label]="a.label"
-                      [attr.data-testid]="'lab-family-chip-' + a.value"
-                      (click)="chooseArchetype(a.value)"
+                      type="button"
+                      class="btn btn-xs"
+                      [class.btn-primary]="selected(filterLevels(), level)"
+                      [attr.aria-pressed]="selected(filterLevels(), level)"
+                      [attr.data-testid]="'lab-level-' + level"
+                      (click)="chooseLevel(level)"
                     >
                       <img
-                        class="lab-game-icon"
-                        [src]="icon('archetype', a.value)"
+                        class="size-4 object-contain"
+                        [src]="levelIcon()"
                         alt=""
                         (error)="iconMissing($event)"
-                      /><small>{{ a.label }}</small>
+                      />{{ level }}
                     </button>
                   }
                 </div>
               </div>
-            }
-            <p class="lab-muted">
-              {{
-                t(
-                  'Icone dal tuo YGORD locale. Se il bridge non è avviato, restano le etichette.',
-                  'Icons from your local YGORD. Labels remain when the bridge is offline.'
-                )
-              }}
-            </p>
-            <div class="lab-race-arch">
-              <label
-                ><span>◈ {{ t('Archetipo', 'Archetype') }}</span
-                ><select
-                  class="select select-sm"
-                  [ngModel]="filterArchetype().includes('|') ? 'multi' : filterArchetype()"
-                  data-testid="lab-family-select"
-                  (ngModelChange)="selectArchetype($event)"
-                >
-                  <option value="all">{{ t('Tutti gli archetipi', 'All archetypes') }}</option>
-                  @if (filterArchetype().includes('|')) {
-                    <option value="multi" disabled>{{ familyNames() }}</option>
+              <div class="lab-filter-group">
+                <small>{{ t('Tipo carta', 'Card type') }}</small>
+                <div class="lab-icon-strip">
+                  @for (f of kindFilters; track f.id) {
+                    <button
+                      class="lab-filter-icon kind-{{ f.id }}"
+                      [class.active]="selected(filterKind(), f.id)"
+                      [attr.aria-pressed]="selected(filterKind(), f.id)"
+                      [attr.aria-label]="t(f.it, f.en)"
+                      [title]="t(f.it, f.en)"
+                      (click)="chooseKind(f.id)"
+                    >
+                      <img
+                        class="lab-game-icon"
+                        [src]="icon('kind', f.id)"
+                        alt=""
+                        (error)="iconMissing($event)"
+                      /><small>{{ t(f.it, f.en) }}</small>
+                    </button>
                   }
-                  @for (a of archetypes(); track a.value) {
-                    <option [value]="a.value">
-                      {{ a.label }} ({{ a.main }} M / {{ a.extra }} E)
-                    </option>
+                </div>
+              </div>
+              <div class="lab-filter-group">
+                <small>{{ t('Attributo', 'Attribute') }}</small>
+                <div class="lab-icon-strip">
+                  @for (f of attributeFilters; track f.id) {
+                    <button
+                      class="lab-filter-icon attr-{{ f.id.toLowerCase() }}"
+                      [class.active]="selected(filterAttr(), f.id)"
+                      [attr.aria-pressed]="selected(filterAttr(), f.id)"
+                      [attr.aria-label]="f.id"
+                      [title]="f.id"
+                      (click)="chooseAttr(f.id)"
+                    >
+                      <img
+                        class="lab-game-icon attr-icon"
+                        [src]="icon('attribute', f.id)"
+                        alt=""
+                        (error)="iconMissing($event)"
+                      /><small>{{ f.id === 'all' ? t('Tutti', 'All') : f.id }}</small>
+                    </button>
                   }
-                </select></label
-              >
-              <label
-                ><span>♞ {{ t('Tipo mostro', 'Monster type') }}</span
-                ><select
-                  class="select select-sm"
-                  [ngModel]="filterRace().includes('|') ? 'multi' : filterRace()"
-                  (ngModelChange)="filterRace.set($event); filterPage.set(0)"
-                >
-                  <option value="all">{{ t('Tutti i tipi', 'All types') }}</option>
-                  @if (filterRace().includes('|')) {
-                    <option value="multi" disabled>{{ selectionLabel(filterRace()) }}</option>
+                </div>
+              </div>
+              <div class="lab-filter-group">
+                <small>{{ t('Supporto / ruolo', 'Support / role') }}</small>
+                <div class="lab-icon-strip">
+                  @for (f of supportFilters; track f.id) {
+                    <button
+                      class="lab-filter-icon support-{{ f.id }}"
+                      [class.active]="selected(filterSupport(), f.id)"
+                      [attr.aria-pressed]="selected(filterSupport(), f.id)"
+                      [attr.aria-label]="t(f.it, f.en)"
+                      [title]="t(f.it, f.en)"
+                      (click)="chooseSupport(f.id)"
+                    >
+                      <img
+                        class="lab-game-icon"
+                        [src]="icon('support', f.id)"
+                        alt=""
+                        (error)="iconMissing($event)"
+                      /><small>{{ t(f.it, f.en) }}</small>
+                    </button>
                   }
-                  @for (a of races(); track a) {
-                    <option [value]="a">{{ a }}</option>
+                </div>
+              </div>
+              <details class="lab-race-icons">
+                <summary>
+                  {{ t('Tipi mostro', 'Monster types') }} ·
+                  {{ selectionLabel(filterRace()) || t('Tutti', 'All') }}
+                </summary>
+                <div class="lab-icon-strip">
+                  <button
+                    class="lab-filter-icon"
+                    [class.active]="filterRace() === 'all'"
+                    (click)="chooseRace('all')"
+                  >
+                    <img
+                      class="lab-game-icon"
+                      [src]="icon('race', 'all')"
+                      alt=""
+                      (error)="iconMissing($event)"
+                    /><small>{{ t('Tutti', 'All') }}</small>
+                  </button>
+                  @for (r of races(); track r) {
+                    <button
+                      class="lab-filter-icon race-real"
+                      [class.active]="selected(filterRace(), r)"
+                      [attr.aria-label]="r"
+                      [attr.aria-pressed]="selected(filterRace(), r)"
+                      [title]="r"
+                      (click)="chooseRace(r)"
+                    >
+                      <img
+                        class="lab-game-icon"
+                        [src]="icon('race', r)"
+                        alt=""
+                        (error)="iconMissing($event)"
+                      /><small>{{ r }}</small>
+                    </button>
                   }
-                </select></label
-              >
-              <button class="btn btn-xs" (click)="resetFilters()">
-                {{ t('Reset filtri', 'Reset filters') }}
-              </button>
-            </div>
-          </div>
-          <details class="lab-note">
-            <summary>{{ t('Opzioni di adattamento', 'Adaptation options') }}</summary>
-            <div class="lab-inline">
-              <label class="lab-check"
-                ><input
-                  class="checkbox checkbox-sm"
-                  type="checkbox"
-                  [ngModel]="rogue()"
-                  (ngModelChange)="rogue.set($event)"
-                />
-                {{ t('Favorisci tech esotiche', 'Favor unusual techs') }}</label
-              >
-            </div>
-            <label
-              >{{ t('Sostituisci 1 copia (facoltativo)', 'Replace 1 copy (optional)')
-              }}<select
-                class="select select-sm w-full"
-                [ngModel]="cut()"
-                (ngModelChange)="cut.set($event)"
-              >
-                <option [ngValue]="null">{{ t('Nessuna: aggiungi', 'None: add instead') }}</option>
-                @for (row of cards(); track row.section + row.id) {
-                  @if (row.section === section()) {
-                    <option [ngValue]="row.id">{{ name(row.id) }} ×{{ row.cards }}</option>
-                  }
-                }
-              </select></label
-            >
-          </details>
-          @if (poolMode() === 'effect') {
-            <p class="lab-muted">
-              {{
-                graphStatus() === 'loading'
-                  ? t('Caricamento LUA…', 'Loading Lua…')
-                  : graphStatus() === 'error'
-                    ? t(
-                        'Indice non disponibile; riprova dal Protocollo.',
-                        'Index unavailable; retry in Protocollo.'
-                      )
-                    : t(
-                        'Compatibilità strutturale con il focus, da verificare nel duello.',
-                        'Structural compatibility with focus, to verify in a duel.'
-                      )
-              }}
-            </p>
-          }
-          @if (selectedFamilies().length) {
-            <p class="lab-muted" data-testid="lab-family-summary">
-              @for (a of selectedFamilies(); track a.value) {
-                <span>{{ a.label }}: {{ a.main }} Main / {{ a.extra }} Extra. </span>
+                </div>
+              </details>
+              @if (quickArchetypes().length) {
+                <div class="lab-filter-group">
+                  <small>{{ t('Archetipi del mazzo', 'Deck archetypes') }}</small>
+                  <div class="lab-icon-strip">
+                    @for (a of quickArchetypes(); track a.value) {
+                      <button
+                        class="lab-filter-icon archetype-real"
+                        [class.active]="selected(filterArchetype(), a.value)"
+                        [attr.aria-pressed]="selected(filterArchetype(), a.value)"
+                        [attr.aria-label]="a.label"
+                        [attr.data-testid]="'lab-family-chip-' + a.value"
+                        (click)="chooseArchetype(a.value)"
+                      >
+                        <img
+                          class="lab-game-icon"
+                          [src]="icon('archetype', a.value)"
+                          alt=""
+                          (error)="iconMissing($event)"
+                        /><small>{{ a.label }}</small>
+                      </button>
+                    }
+                  </div>
+                </div>
               }
-              {{
-                t(
-                  'Le carte al limite restano visibili nel pool completo.',
-                  'Cards at the copy limit stay visible in the full pool.'
-                )
-              }}
-            </p>
-          }
-          <div class="lab-results-head">
-            <span data-testid="lab-pool-count"
-              >{{ filteredPool().length }} {{ t('carte', 'cards') }}</span
-            >
-            <div>
-              <button
-                class="btn btn-xs"
-                (click)="changePage(filterPage() - 1)"
-                [disabled]="filterPage() === 0"
-              >
-                ‹
-              </button>
-              {{ filterPage() + 1 }}/{{ poolPages() }}
-              <button
-                class="btn btn-xs"
-                (click)="changePage(filterPage() + 1)"
-                [disabled]="filterPage() + 1 >= poolPages()"
-              >
-                ›
-              </button>
-            </div>
-          </div>
-          <div class="lab-card-grid">
-            @for (c of suggestions(); track c.card.id) {
-              <article class="lab-card-tile frame-{{ kind(c.card) }}">
-                <button
-                  class="lab-card-art"
-                  [cardPreview]="preview(c.card)"
-                  (click)="inspectCard(c.card)"
-                  [attr.aria-label]="t('Dettagli ', 'Details ') + c.card.name"
-                >
-                  <img
-                    [src]="art(c.card)"
-                    loading="lazy"
-                    decoding="async"
-                    [alt]="c.card.name"
-                  /><span class="lab-tile-role">{{
-                    c.reasons.includes('rankup')
-                      ? '↟'
-                      : c.roles.includes('starter')
-                        ? '⚡'
-                        : c.roles.includes('extender')
-                          ? '⤴'
-                          : '✦'
-                  }}</span>
-                </button>
-                <button
-                  class="lab-tile-name"
-                  [cardPreview]="preview(c.card)"
-                  (click)="inspectCard(c.card)"
-                  [title]="c.card.name"
-                >
-                  {{ c.card.name }}
-                </button>
-                <small [title]="reason(c.reasons[0])">{{ reason(c.reasons[0]) }}</small>
-                <button
-                  class="lab-add btn btn-sm"
-                  [disabled]="!canTryAdd(c.card)"
-                  [title]="ownedCopies(c.card) + '/' + c.card.max"
-                  (click)="tryAdd(c)"
-                  [attr.aria-label]="t('Prova ', 'Try ') + c.card.name"
-                >
-                  {{
-                    !canTryAdd(c.card) && ownedCopies(c.card) >= c.card.max
-                      ? ownedCopies(c.card) + '/' + c.card.max
-                      : cut() !== null
-                        ? t('Scambia', 'Swap')
-                        : '+1'
-                  }}
-                </button>
-              </article>
-            } @empty {
               <p class="lab-muted">
                 {{
                   t(
-                    'Nessuna carta con questi filtri. Prova il pool completo o resetta.',
-                    'No cards match these filters. Try all cards or reset.'
+                    'Icone dal tuo YGORD locale. Se il bridge non è avviato, restano le etichette.',
+                    'Icons from your local YGORD. Labels remain when the bridge is offline.'
+                  )
+                }}
+              </p>
+              <div class="lab-race-arch">
+                <label
+                  ><span>◈ {{ t('Archetipo', 'Archetype') }}</span
+                  ><select
+                    class="select select-sm"
+                    [ngModel]="filterArchetype().includes('|') ? 'multi' : filterArchetype()"
+                    data-testid="lab-family-select"
+                    (ngModelChange)="selectArchetype($event)"
+                  >
+                    <option value="all">{{ t('Tutti gli archetipi', 'All archetypes') }}</option>
+                    @if (filterArchetype().includes('|')) {
+                      <option value="multi" disabled>{{ familyNames() }}</option>
+                    }
+                    @for (a of archetypes(); track a.value) {
+                      <option [value]="a.value">
+                        {{ a.label }} ({{ a.main }} M / {{ a.extra }} E)
+                      </option>
+                    }
+                  </select></label
+                >
+                <label
+                  ><span>♞ {{ t('Tipo mostro', 'Monster type') }}</span
+                  ><select
+                    class="select select-sm"
+                    [ngModel]="filterRace().includes('|') ? 'multi' : filterRace()"
+                    (ngModelChange)="filterRace.set($event); filterPage.set(0)"
+                  >
+                    <option value="all">{{ t('Tutti i tipi', 'All types') }}</option>
+                    @if (filterRace().includes('|')) {
+                      <option value="multi" disabled>{{ selectionLabel(filterRace()) }}</option>
+                    }
+                    @for (a of races(); track a) {
+                      <option [value]="a">{{ a }}</option>
+                    }
+                  </select></label
+                >
+                <button class="btn btn-xs" (click)="resetFilters()">
+                  {{ t('Reset filtri', 'Reset filters') }}
+                </button>
+              </div>
+            </div>
+            <details class="lab-note">
+              <summary>{{ t('Opzioni di adattamento', 'Adaptation options') }}</summary>
+              <div class="lab-inline">
+                <label class="lab-check"
+                  ><input
+                    class="checkbox checkbox-sm"
+                    type="checkbox"
+                    [ngModel]="rogue()"
+                    (ngModelChange)="rogue.set($event)"
+                  />
+                  {{ t('Favorisci tech esotiche', 'Favor unusual techs') }}</label
+                >
+              </div>
+              <label
+                >{{ t('Sostituisci 1 copia (facoltativo)', 'Replace 1 copy (optional)')
+                }}<select
+                  class="select select-sm w-full"
+                  [ngModel]="cut()"
+                  (ngModelChange)="cut.set($event)"
+                >
+                  <option [ngValue]="null">
+                    {{ t('Nessuna: aggiungi', 'None: add instead') }}
+                  </option>
+                  @for (row of cards(); track row.section + row.id) {
+                    @if (row.section === section()) {
+                      <option [ngValue]="row.id">{{ name(row.id) }} ×{{ row.cards }}</option>
+                    }
+                  }
+                </select></label
+              >
+            </details>
+            @if (poolMode() === 'effect') {
+              <p class="lab-muted">
+                {{
+                  graphStatus() === 'loading'
+                    ? t('Caricamento LUA…', 'Loading Lua…')
+                    : graphStatus() === 'error'
+                      ? t(
+                          'Indice non disponibile; riprova dal Protocollo.',
+                          'Index unavailable; retry in Protocollo.'
+                        )
+                      : t(
+                          'Compatibilità strutturale con il focus, da verificare nel duello.',
+                          'Structural compatibility with focus, to verify in a duel.'
+                        )
+                }}
+              </p>
+            }
+            @if (selectedFamilies().length) {
+              <p class="lab-muted" data-testid="lab-family-summary">
+                @for (a of selectedFamilies(); track a.value) {
+                  <span>{{ a.label }}: {{ a.main }} Main / {{ a.extra }} Extra. </span>
+                }
+                {{
+                  t(
+                    'Le carte al limite restano visibili nel pool completo.',
+                    'Cards at the copy limit stay visible in the full pool.'
                   )
                 }}
               </p>
             }
+            <div class="lab-results-head">
+              <span data-testid="lab-pool-count"
+                >{{ filteredPool().length }} {{ t('carte', 'cards') }}</span
+              >
+              <div>
+                <button
+                  class="btn btn-xs"
+                  (click)="changePage(filterPage() - 1)"
+                  [disabled]="filterPage() === 0"
+                >
+                  ‹
+                </button>
+                {{ filterPage() + 1 }}/{{ poolPages() }}
+                <button
+                  class="btn btn-xs"
+                  (click)="changePage(filterPage() + 1)"
+                  [disabled]="filterPage() + 1 >= poolPages()"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+            <div class="lab-card-grid">
+              @for (c of suggestions(); track c.card.id) {
+                <article class="lab-card-tile frame-{{ kind(c.card) }}">
+                  <button
+                    class="lab-card-art"
+                    [cardPreview]="preview(c.card)"
+                    (click)="inspectCard(c.card)"
+                    [attr.aria-label]="t('Dettagli ', 'Details ') + c.card.name"
+                  >
+                    <img
+                      [src]="art(c.card)"
+                      loading="lazy"
+                      decoding="async"
+                      [alt]="c.card.name"
+                    /><span class="lab-tile-role">{{
+                      c.reasons.includes('rankup')
+                        ? '↟'
+                        : c.roles.includes('starter')
+                          ? '⚡'
+                          : c.roles.includes('extender')
+                            ? '⤴'
+                            : '✦'
+                    }}</span>
+                  </button>
+                  <button
+                    class="lab-tile-name"
+                    [cardPreview]="preview(c.card)"
+                    (click)="inspectCard(c.card)"
+                    [title]="c.card.name"
+                  >
+                    {{ c.card.name }}
+                  </button>
+                  <small [title]="reason(c.reasons[0])">{{ reason(c.reasons[0]) }}</small>
+                  <button
+                    class="lab-add btn btn-sm"
+                    [disabled]="!canTryAdd(c.card)"
+                    [title]="ownedCopies(c.card) + '/' + c.card.max"
+                    (click)="tryAdd(c)"
+                    [attr.aria-label]="t('Prova ', 'Try ') + c.card.name"
+                  >
+                    {{
+                      !canTryAdd(c.card) && ownedCopies(c.card) >= c.card.max
+                        ? ownedCopies(c.card) + '/' + c.card.max
+                        : cut() !== null
+                          ? t('Scambia', 'Swap')
+                          : '+1'
+                    }}
+                  </button>
+                </article>
+              } @empty {
+                <p class="lab-muted">
+                  {{
+                    t(
+                      'Nessuna carta con questi filtri. Prova il pool completo o resetta.',
+                      'No cards match these filters. Try all cards or reset.'
+                    )
+                  }}
+                </p>
+              }
+            </div>
           </div>
-        </section>
-        <section class="lab-panel">
-          <div class="lab-heading">
+        </details>
+        <details class="lab-panel lab-disclosure" data-testid="deck-panel">
+          <summary class="lab-heading lab-disclosure-summary">
             <div>
               <p class="lab-kicker">03 / {{ t('VARIANTE', 'VARIANT') }}</p>
               <h2>{{ source() }}</h2>
+              <small class="lab-muted"
+                >{{ draft().main.length }} Main / {{ draft().extra.length }} Extra /
+                {{ draft().side.length }} Side</small
+              >
             </div>
             <span
               class="badge"
@@ -1215,332 +1294,336 @@
                   : t('Da completare', 'Needs work')
               }}</span
             >
-          </div>
-          <div class="lab-deck-counts">
-            @for (s of ['main', 'extra', 'side']; track s) {
-              <div>
-                <small>{{ s }}</small
-                ><b
-                  >{{
-                    s === 'main'
-                      ? base().main.length
-                      : s === 'extra'
-                        ? base().extra.length
-                        : base().side.length
-                  }}
-                  →
-                  {{
+          </summary>
+          <div class="lab-disclosure-body">
+            <div class="lab-deck-counts">
+              @for (s of ['main', 'extra', 'side']; track s) {
+                <div>
+                  <small>{{ s }}</small
+                  ><b
+                    >{{
+                      s === 'main'
+                        ? base().main.length
+                        : s === 'extra'
+                          ? base().extra.length
+                          : base().side.length
+                    }}
+                    →
+                    {{
+                      s === 'main'
+                        ? draft().main.length
+                        : s === 'extra'
+                          ? draft().extra.length
+                          : draft().side.length
+                    }}</b
+                  >
+                </div>
+              }
+            </div>
+            <div class="lab-inline">
+              <button class="btn btn-sm" (click)="undo()" [disabled]="!undoStack().length">
+                {{ t('Annulla', 'Undo') }}</button
+              ><button class="btn btn-sm" (click)="reset()" [disabled]="!changed()">
+                {{ t('Ripristina variante', 'Reset variant') }}
+              </button>
+            </div>
+            @if (errors().length) {
+              <details class="lab-note">
+                <summary>
+                  {{ errors().length }} {{ t('controlli da risolvere', 'checks to resolve') }}
+                </summary>
+                @for (e of errors(); track e) {
+                  <p>{{ validation(e) }}</p>
+                }
+              </details>
+            }
+            <div class="lab-deck-tabs">
+              @for (s of ['main', 'extra', 'side']; track s) {
+                <button
+                  class="lab-deck-tab"
+                  [class.active]="deckSection() === s"
+                  (click)="deckSection.set($any(s))"
+                >
+                  {{ s.toUpperCase() }}
+                  <b>{{
                     s === 'main'
                       ? draft().main.length
                       : s === 'extra'
                         ? draft().extra.length
                         : draft().side.length
-                  }}</b
-                >
-              </div>
-            }
-          </div>
-          <div class="lab-inline">
-            <button class="btn btn-sm" (click)="undo()" [disabled]="!undoStack().length">
-              {{ t('Annulla', 'Undo') }}</button
-            ><button class="btn btn-sm" (click)="reset()" [disabled]="!changed()">
-              {{ t('Ripristina variante', 'Reset variant') }}
-            </button>
-          </div>
-          @if (errors().length) {
-            <details class="lab-note">
-              <summary>
-                {{ errors().length }} {{ t('controlli da risolvere', 'checks to resolve') }}
-              </summary>
-              @for (e of errors(); track e) {
-                <p>{{ validation(e) }}</p>
+                  }}</b>
+                </button>
               }
-            </details>
-          }
-          <div class="lab-deck-tabs">
-            @for (s of ['main', 'extra', 'side']; track s) {
-              <button
-                class="lab-deck-tab"
-                [class.active]="deckSection() === s"
-                (click)="deckSection.set($any(s))"
-              >
-                {{ s.toUpperCase() }}
-                <b>{{
-                  s === 'main'
-                    ? draft().main.length
-                    : s === 'extra'
-                      ? draft().extra.length
-                      : draft().side.length
-                }}</b>
-              </button>
-            }
-          </div>
-          <div class="lab-card-grid deck-tiles">
-            @for (row of visibleDeckRows(); track row.id) {
-              <article class="lab-card-tile frame-{{ kind(row.card) }}">
-                <button
-                  class="lab-card-art"
-                  [cardPreview]="preview(row.card)"
-                  (click)="inspectCard(row.card)"
-                  [attr.aria-label]="t('Dettagli ', 'Details ') + name(row.id)"
-                >
-                  <img [src]="art(row.card)" loading="lazy" [alt]="name(row.id)" /><span
-                    class="lab-qty"
-                    >×{{ row.cards }}</span
-                  >
-                </button>
-                <button
-                  class="lab-tile-name"
-                  [cardPreview]="preview(row.card)"
-                  (click)="setAnchor(row.id)"
-                  [attr.aria-label]="t('Imposta focus ', 'Focus ') + name(row.id)"
-                >
-                  {{ name(row.id) }}
-                </button>
-                <div class="lab-stepper">
+            </div>
+            <div class="lab-card-grid deck-tiles">
+              @for (row of visibleDeckRows(); track row.id) {
+                <article class="lab-card-tile frame-{{ kind(row.card) }}">
                   <button
-                    (click)="remove(row)"
-                    [attr.aria-label]="
-                      t('Rimuovi una copia di ', 'Remove one copy of ') + name(row.id)
-                    "
+                    class="lab-card-art"
+                    [cardPreview]="preview(row.card)"
+                    (click)="inspectCard(row.card)"
+                    [attr.aria-label]="t('Dettagli ', 'Details ') + name(row.id)"
                   >
-                    −
-                  </button>
-                  @if (row.section === 'main') {
-                    <button
-                      class="lab-star"
-                      [class.active]="marked().has(row.id)"
-                      (click)="toggleMarker(row.id)"
-                      [attr.aria-label]="t('Starter ', 'Starter ') + name(row.id)"
-                      [attr.aria-pressed]="marked().has(row.id)"
+                    <img [src]="art(row.card)" loading="lazy" [alt]="name(row.id)" /><span
+                      class="lab-qty"
+                      >×{{ row.cards }}</span
                     >
-                      ★
-                    </button>
-                  }
-                  <button
-                    (click)="increase(row)"
-                    [attr.aria-label]="
-                      t('Aggiungi una copia di ', 'Add one copy of ') + name(row.id)
-                    "
-                  >
-                    ＋
                   </button>
-                </div>
-              </article>
-            } @empty {
-              <p class="lab-muted">
-                {{
-                  t(
-                    'Sezione vuota. Aggiungi carte dal pool.',
-                    'Empty section. Add cards from the pool.'
-                  )
-                }}
-              </p>
-            }
+                  <button
+                    class="lab-tile-name"
+                    [cardPreview]="preview(row.card)"
+                    (click)="setAnchor(row.id)"
+                    [attr.aria-label]="t('Imposta focus ', 'Focus ') + name(row.id)"
+                  >
+                    {{ name(row.id) }}
+                  </button>
+                  <div class="lab-stepper">
+                    <button
+                      (click)="remove(row)"
+                      [attr.aria-label]="
+                        t('Rimuovi una copia di ', 'Remove one copy of ') + name(row.id)
+                      "
+                    >
+                      −
+                    </button>
+                    @if (row.section === 'main') {
+                      <button
+                        class="lab-star"
+                        [class.active]="marked().has(row.id)"
+                        (click)="toggleMarker(row.id)"
+                        [attr.aria-label]="t('Starter ', 'Starter ') + name(row.id)"
+                        [attr.aria-pressed]="marked().has(row.id)"
+                      >
+                        ★
+                      </button>
+                    }
+                    <button
+                      (click)="increase(row)"
+                      [attr.aria-label]="
+                        t('Aggiungi una copia di ', 'Add one copy of ') + name(row.id)
+                      "
+                    >
+                      ＋
+                    </button>
+                  </div>
+                </article>
+              } @empty {
+                <p class="lab-muted">
+                  {{
+                    t(
+                      'Sezione vuota. Aggiungi carte dal pool.',
+                      'Empty section. Add cards from the pool.'
+                    )
+                  }}
+                </p>
+              }
+            </div>
+            <div class="lab-save">
+              <label
+                >{{ t('Nome nuova variante', 'New variant name')
+                }}<input
+                  class="input input-sm w-full"
+                  [ngModel]="variantName()"
+                  (ngModelChange)="variantName.set($event)"
+                  maxlength="180"
+              /></label>
+              <button
+                class="btn btn-sm btn-outline"
+                [disabled]="errors().length > 0"
+                (click)="openIntent()"
+              >
+                {{ t('Apri in Intent', 'Open in Intent') }}</button
+              ><button
+                class="btn btn-primary btn-sm"
+                [disabled]="errors().length > 0"
+                (click)="saveVariant()"
+              >
+                {{ t('Salva come nuovo mazzo', 'Save as new deck') }}
+              </button>
+              <button class="btn btn-sm" (click)="copyYdke()" [disabled]="errors().length > 0">
+                {{ t('Copia YDKE', 'Copy YDKE') }}</button
+              ><button class="btn btn-sm" (click)="downloadYdk()">
+                {{ t('Scarica YDK', 'Download YDK') }}
+              </button>
+            </div>
           </div>
-          <div class="lab-save">
-            <label
-              >{{ t('Nome nuova variante', 'New variant name')
-              }}<input
-                class="input input-sm w-full"
-                [ngModel]="variantName()"
-                (ngModelChange)="variantName.set($event)"
-                maxlength="180"
-            /></label>
-            <button
-              class="btn btn-sm btn-outline"
-              [disabled]="errors().length > 0"
-              (click)="openIntent()"
-            >
-              {{ t('Apri in Intent', 'Open in Intent') }}</button
-            ><button
-              class="btn btn-primary btn-sm"
-              [disabled]="errors().length > 0"
-              (click)="saveVariant()"
-            >
-              {{ t('Salva come nuovo mazzo', 'Save as new deck') }}
-            </button>
-            <button class="btn btn-sm" (click)="copyYdke()" [disabled]="errors().length > 0">
-              {{ t('Copia YDKE', 'Copy YDKE') }}</button
-            ><button class="btn btn-sm" (click)="downloadYdk()">
-              {{ t('Scarica YDK', 'Download YDK') }}
-            </button>
-          </div>
-        </section>
+        </details>
       </div>
     } @else if (workspaceTab() === 'test') {
-      <section class="lab-panel">
-        <div class="lab-heading">
+      <details class="lab-panel lab-disclosure" data-testid="hand-panel">
+        <summary class="lab-heading lab-disclosure-summary">
           <div>
             <p class="lab-kicker">04 / {{ t('TEST MANO', 'HAND TEST') }}</p>
             <h2>{{ t('Confronto riproducibile', 'Reproducible comparison') }}</h2>
           </div>
           <span class="badge badge-outline">{{ t('Nessuna chiamata AI', 'No AI calls') }}</span>
-        </div>
-        <p class="lab-muted">
-          {{
-            t(
-              'Stesso seme e priorità casuali per le copie condivise. Le metriche misurano accesso a carte e linee definite, non il win rate o la legalità della combo in partita.',
-              'Same seed and random priorities for shared copies. Metrics measure access to marked cards and defined lines, not win rate or in-match combo legality.'
-            )
-          }}
-        </p>
-        <div class="lab-controls">
-          <label
-            >{{ t('Seme', 'Seed')
-            }}<input
-              class="input input-sm"
-              type="number"
-              min="0"
-              max="4294967295"
-              [ngModel]="seed()"
-              (ngModelChange)="seed.set($event); invalidate()"
-          /></label>
-          <label
-            >{{ t('Mani per deck', 'Hands per deck')
-            }}<input
-              class="input input-sm"
-              type="number"
-              min="100"
-              max="5000"
-              step="100"
-              [ngModel]="trials()"
-              (ngModelChange)="trials.set($event); invalidate()"
-          /></label>
-          <label
-            >{{ t('Carte iniziali', 'Opening cards')
-            }}<select
-              class="select select-sm"
-              [ngModel]="handSize()"
-              (ngModelChange)="handSize.set($event); invalidate()"
-            >
-              <option [ngValue]="6">6 · HAT Main 1</option>
-              <option [ngValue]="5">5 · {{ t('prima del draw', 'before draw') }}</option>
-            </select></label
-          >
-          <label
-            >{{ t('Carta A (opzionale)', 'Card A (optional)')
-            }}<select
-              class="select select-sm"
-              [ngModel]="pairFirst()"
-              (ngModelChange)="pairFirst.set($event); invalidate()"
-            >
-              <option [ngValue]="null">—</option>
-              @for (r of mainRows(); track r.id) {
-                <option [ngValue]="r.id">{{ name(r.id) }}</option>
-              }
-            </select></label
-          >
-          <label
-            >{{ t('Carta B (opzionale)', 'Card B (optional)')
-            }}<select
-              class="select select-sm"
-              [ngModel]="pairSecond()"
-              (ngModelChange)="pairSecond.set($event); invalidate()"
-            >
-              <option [ngValue]="null">—</option>
-              @for (r of mainRows(); track r.id) {
-                <option [ngValue]="r.id">{{ name(r.id) }}</option>
-              }
-            </select></label
-          >
-          <button
-            class="btn btn-primary btn-sm"
-            (click)="sample()"
-            [disabled]="draft().main.length < handSize()"
-          >
-            {{ t('Simula mani', 'Simulate hands') }}
-          </button>
-        </div>
-        @if (samples(); as r) {
-          <div class="lab-metrics">
-            <div>
-              <b>{{ t('Starter nelle mani', 'Marked opener access') }}</b
-              ><strong>{{ pct(r.base?.openerRate) }} → {{ pct(r.draft?.openerRate) }}</strong
-              ><small
-                >{{ delta(r.base?.openerRate, r.draft?.openerRate) }} ·
-                {{ t('Probabilità esatta', 'Exact probability') }}
-                {{ pct(r.draft?.exactOpener) }}</small
-              >
-            </div>
-            <div>
-              <b>{{ t('Accesso coppia A+B', 'A+B access') }}</b
-              ><strong>{{ pct(r.base?.pairRate) }} → {{ pct(r.draft?.pairRate) }}</strong
-              ><small
-                >{{ delta(r.base?.pairRate, r.draft?.pairRate) }} ·
-                {{ t('carte distinte', 'distinct cards') }}</small
-              >
-            </div>
-            @if (r.base?.mathRate != null || r.draft?.mathRate != null) {
-              <div>
-                <b>Mathematician → Angler</b
-                ><strong>{{ pct(r.base?.mathRate) }} → {{ pct(r.draft?.mathRate) }}</strong
-                ><small>{{
-                  t(
-                    'Angler + 2 Nimble rimasti, Sandayu Extra',
-                    'Angler + 2 Nimble remaining, Sandayu Extra'
-                  )
-                }}</small>
-              </div>
-            }
-            @if (r.base?.obedienceRate != null || r.draft?.obedienceRate != null) {
-              <div>
-                <b>Obedience Schooled</b
-                ><strong
-                  >{{ pct(r.base?.obedienceRate) }} → {{ pct(r.draft?.obedienceRate) }}</strong
-                ><small>{{
-                  t('Tre nomi idonei rimasti nel Deck', 'Three eligible names remaining')
-                }}</small>
-              </div>
-            }
-            @if (r.base?.naturiaRate != null || r.draft?.naturiaRate != null) {
-              <div>
-                <b>Naturia Beast</b
-                ><strong>{{ pct(r.base?.naturiaRate) }} → {{ pct(r.draft?.naturiaRate) }}</strong
-                ><small>{{
-                  t('Materiali EARTH da Obedience', 'EARTH materials via Obedience')
-                }}</small>
-              </div>
-            }
-          </div>
-          <details class="lab-note">
-            <summary>{{ t('Esempi di mani della variante', 'Example variant hands') }}</summary>
-            @for (h of r.draft?.examples ?? []; track $index) {
-              <p>
-                {{ t('Accesso', 'Access') }}:
-                @for (id of h.cards; track $index) {
-                  <span class="lab-card-chip">{{ name(id) }}</span>
-                }
-              </p>
-            }
-            @for (h of r.draft?.withoutMarker ?? []; track $index) {
-              <p>
-                {{ t('Senza starter segnato', 'No marked opener') }}:
-                @for (id of h.cards; track $index) {
-                  <span class="lab-card-chip">{{ name(id) }}</span>
-                }
-              </p>
-            }
-            <small>{{
-              t(
-                'Senza starter segnato non significa necessariamente brick: puoi definire altre carte chiave.',
-                'No marked opener does not necessarily mean a brick: mark additional key cards.'
-              )
-            }}</small>
-          </details>
-        } @else {
+        </summary>
+        <div class="lab-disclosure-body">
           <p class="lab-muted">
             {{
               t(
-                'Scegli gli starter nel mazzo e avvia il confronto. Modificare la variante invalida il risultato precedente.',
-                'Mark the openers and run the comparison. Changing a variant invalidates previous results.'
+                'Stesso seme e priorità casuali per le copie condivise. Le metriche misurano accesso a carte e linee definite, non il win rate o la legalità della combo in partita.',
+                'Same seed and random priorities for shared copies. Metrics measure access to marked cards and defined lines, not win rate or in-match combo legality.'
               )
             }}
           </p>
-        }
-      </section>
-      <section class="lab-panel">
-        <div class="lab-heading">
+          <div class="lab-controls">
+            <label
+              >{{ t('Seme', 'Seed')
+              }}<input
+                class="input input-sm"
+                type="number"
+                min="0"
+                max="4294967295"
+                [ngModel]="seed()"
+                (ngModelChange)="seed.set($event); invalidate()"
+            /></label>
+            <label
+              >{{ t('Mani per deck', 'Hands per deck')
+              }}<input
+                class="input input-sm"
+                type="number"
+                min="100"
+                max="5000"
+                step="100"
+                [ngModel]="trials()"
+                (ngModelChange)="trials.set($event); invalidate()"
+            /></label>
+            <label
+              >{{ t('Carte iniziali', 'Opening cards')
+              }}<select
+                class="select select-sm"
+                [ngModel]="handSize()"
+                (ngModelChange)="handSize.set($event); invalidate()"
+              >
+                <option [ngValue]="6">6 · HAT Main 1</option>
+                <option [ngValue]="5">5 · {{ t('prima del draw', 'before draw') }}</option>
+              </select></label
+            >
+            <label
+              >{{ t('Carta A (opzionale)', 'Card A (optional)')
+              }}<select
+                class="select select-sm"
+                [ngModel]="pairFirst()"
+                (ngModelChange)="pairFirst.set($event); invalidate()"
+              >
+                <option [ngValue]="null">—</option>
+                @for (r of mainRows(); track r.id) {
+                  <option [ngValue]="r.id">{{ name(r.id) }}</option>
+                }
+              </select></label
+            >
+            <label
+              >{{ t('Carta B (opzionale)', 'Card B (optional)')
+              }}<select
+                class="select select-sm"
+                [ngModel]="pairSecond()"
+                (ngModelChange)="pairSecond.set($event); invalidate()"
+              >
+                <option [ngValue]="null">—</option>
+                @for (r of mainRows(); track r.id) {
+                  <option [ngValue]="r.id">{{ name(r.id) }}</option>
+                }
+              </select></label
+            >
+            <button
+              class="btn btn-primary btn-sm"
+              (click)="sample()"
+              [disabled]="draft().main.length < handSize()"
+            >
+              {{ t('Simula mani', 'Simulate hands') }}
+            </button>
+          </div>
+          @if (samples(); as r) {
+            <div class="lab-metrics">
+              <div>
+                <b>{{ t('Starter nelle mani', 'Marked opener access') }}</b
+                ><strong>{{ pct(r.base?.openerRate) }} → {{ pct(r.draft?.openerRate) }}</strong
+                ><small
+                  >{{ delta(r.base?.openerRate, r.draft?.openerRate) }} ·
+                  {{ t('Probabilità esatta', 'Exact probability') }}
+                  {{ pct(r.draft?.exactOpener) }}</small
+                >
+              </div>
+              <div>
+                <b>{{ t('Accesso coppia A+B', 'A+B access') }}</b
+                ><strong>{{ pct(r.base?.pairRate) }} → {{ pct(r.draft?.pairRate) }}</strong
+                ><small
+                  >{{ delta(r.base?.pairRate, r.draft?.pairRate) }} ·
+                  {{ t('carte distinte', 'distinct cards') }}</small
+                >
+              </div>
+              @if (r.base?.mathRate != null || r.draft?.mathRate != null) {
+                <div>
+                  <b>Mathematician → Angler</b
+                  ><strong>{{ pct(r.base?.mathRate) }} → {{ pct(r.draft?.mathRate) }}</strong
+                  ><small>{{
+                    t(
+                      'Angler + 2 Nimble rimasti, Sandayu Extra',
+                      'Angler + 2 Nimble remaining, Sandayu Extra'
+                    )
+                  }}</small>
+                </div>
+              }
+              @if (r.base?.obedienceRate != null || r.draft?.obedienceRate != null) {
+                <div>
+                  <b>Obedience Schooled</b
+                  ><strong
+                    >{{ pct(r.base?.obedienceRate) }} → {{ pct(r.draft?.obedienceRate) }}</strong
+                  ><small>{{
+                    t('Tre nomi idonei rimasti nel Deck', 'Three eligible names remaining')
+                  }}</small>
+                </div>
+              }
+              @if (r.base?.naturiaRate != null || r.draft?.naturiaRate != null) {
+                <div>
+                  <b>Naturia Beast</b
+                  ><strong>{{ pct(r.base?.naturiaRate) }} → {{ pct(r.draft?.naturiaRate) }}</strong
+                  ><small>{{
+                    t('Materiali EARTH da Obedience', 'EARTH materials via Obedience')
+                  }}</small>
+                </div>
+              }
+            </div>
+            <details class="lab-note">
+              <summary>{{ t('Esempi di mani della variante', 'Example variant hands') }}</summary>
+              @for (h of r.draft?.examples ?? []; track $index) {
+                <p>
+                  {{ t('Accesso', 'Access') }}:
+                  @for (id of h.cards; track $index) {
+                    <span class="lab-card-chip">{{ name(id) }}</span>
+                  }
+                </p>
+              }
+              @for (h of r.draft?.withoutMarker ?? []; track $index) {
+                <p>
+                  {{ t('Senza starter segnato', 'No marked opener') }}:
+                  @for (id of h.cards; track $index) {
+                    <span class="lab-card-chip">{{ name(id) }}</span>
+                  }
+                </p>
+              }
+              <small>{{
+                t(
+                  'Senza starter segnato non significa necessariamente brick: puoi definire altre carte chiave.',
+                  'No marked opener does not necessarily mean a brick: mark additional key cards.'
+                )
+              }}</small>
+            </details>
+          } @else {
+            <p class="lab-muted">
+              {{
+                t(
+                  'Scegli gli starter nel mazzo e avvia il confronto. Modificare la variante invalida il risultato precedente.',
+                  'Mark the openers and run the comparison. Changing a variant invalidates previous results.'
+                )
+              }}
+            </p>
+          }
+        </div>
+      </details>
+      <details class="lab-panel lab-disclosure" data-testid="cpu-panel">
+        <summary class="lab-heading lab-disclosure-summary">
           <div>
             <p class="lab-kicker">05 / {{ t('DUELLI COMPLETI', 'FULL DUELS') }}</p>
             <h2>{{ t('Arena CPU locale', 'Local CPU arena') }}</h2>
@@ -1552,625 +1635,644 @@
                 ? t('Connessione…', 'Connecting…')
                 : t('Motore da collegare', 'Engine not connected')
           }}</span>
-        </div>
-        <p class="lab-muted">
-          {{
-            t(
-              'Il bridge usa il motore EDOPro del Rogue Duelist locale con HAT MR2 senza reliquie. Nessun dato viene inviato al server. CPU e script contemporanei: queste sono prove comparative, non vittorie previste in torneo.',
-              'The bridge uses the locally installed Rogue Duelist EDOPro engine with HAT MR2 and no relics. No data goes to a server. CPU and contemporary scripts: comparative tests, not predicted tournament wins.'
-            )
-          }}
-        </p>
-        <div class="lab-inline">
-          <button
-            class="btn btn-sm btn-outline"
-            (click)="connect()"
-            [disabled]="engineStatus() === 'connecting' || duelBusy()"
-          >
-            {{ t('Connetti motore locale', 'Connect local engine') }}
-          </button>
-          @if (health()) {
-            <span class="lab-muted">Rogue Duelist {{ health()?.engineVersion ?? '' }}</span>
-          }
-        </div>
-        <details class="lab-note">
-          <summary>
-            {{ t('Come avviare il bridge (Windows)', 'How to start the bridge (Windows)') }}
-          </summary>
-          <p>
-            {{
-              t(
-                'Dal checkout YGOCC sul PC in cui è installato Rogue Duelist esegui:',
-                'In the YGOCC checkout on a PC with Rogue Duelist installed, run:'
-              )
-            }}
-          </p>
-          <code>node tools/rogue-duel/cli.mjs serve --port 4219</code>
-          <p>
-            {{
-              t(
-                'Poi premi Connetti. Il servizio ascolta solo 127.0.0.1. Se non è disponibile, il laboratorio delle mani funziona comunque.',
-                'Then connect. The service listens only on 127.0.0.1. If unavailable, the hand lab still works.'
-              )
-            }}
-          </p>
-        </details>
-        @if (health()?.effectLabels?.available) {
+        </summary>
+        <div class="lab-disclosure-body">
           <p class="lab-muted">
             {{
               t(
-                'Etichette effetto locali MDPro4 attive (solo duelli CPU).',
-                'Local MDPro4 effect labels active (CPU duels only).'
+                'Il bridge usa il motore EDOPro del Rogue Duelist locale con HAT MR2 senza reliquie. Nessun dato viene inviato al server. CPU e script contemporanei: queste sono prove comparative, non vittorie previste in torneo.',
+                'The bridge uses the locally installed Rogue Duelist EDOPro engine with HAT MR2 and no relics. No data goes to a server. CPU and contemporary scripts: comparative tests, not predicted tournament wins.'
               )
             }}
           </p>
-        }
-        <div class="lab-controls">
-          <label
-            >{{ t('Profilo CPU', 'CPU profile')
-            }}<select
-              class="select select-sm"
-              [disabled]="duelBusy() || !profileAvailable()"
-              [ngModel]="effectiveProfile()"
-              (ngModelChange)="cpuProfile.set($event); duelReports.set(null)"
-            >
-              @for (p of cpuOptions(); track p.id) {
-                <option [value]="p.id">
-                  {{ p.label }} ·
-                  {{ p.experimental ? t('sperimentale', 'experimental') : 'baseline' }}
-                </option>
-              }</select
-            ><small>{{
-              t(
-                'Profili sperimentali: confrontali con la baseline prima di adottarli.',
-                'Experimental profiles: compare with baseline before adopting.'
-              )
-            }}</small></label
-          >
-          <label
-            >{{ t('Avversario HAT', 'HAT opponent')
-            }}<select
-              class="select select-sm"
-              [disabled]="duelBusy()"
-              [ngModel]="opponentChoice()"
-              (ngModelChange)="opponentChoice.set($event); duelReports.set(null)"
-            >
-              @for (d of representativeOpponents(); track d.id) {
-                <option [value]="d.id">{{ d.name }}</option>
-              }
-            </select></label
-          >
-          <label
-            >{{ t('Importa avversario .ydk', 'Import .ydk opponent')
-            }}<input
-              class="file-input file-input-sm"
-              type="file"
-              accept=".ydk,text/plain"
-              [disabled]="duelBusy()"
-              (change)="addLocalOpponent($event)"
-          /></label>
-          <label
-            >{{ t('Duelli per variante', 'Duels per variant')
-            }}<input
-              class="input input-sm"
-              type="number"
-              min="2"
-              max="100"
-              [disabled]="duelBusy()"
-              [ngModel]="duelGames()"
-              (ngModelChange)="duelGames.set($event); duelReports.set(null)"
-          /></label>
-          <button
-            class="btn btn-primary btn-sm"
-            [disabled]="!eligibleToDuel() || duelBusy()"
-            (click)="simulate()"
-          >
-            {{
-              duelBusy()
-                ? t('Simulazione in corso…', 'Simulation running…')
-                : t('Confronta duelli', 'Compare duels')
-            }}
-          </button>
-          @if (duelBusy()) {
-            <button class="btn btn-sm btn-outline" (click)="cancel()">
-              {{ t('Interrompi', 'Cancel') }}
-            </button>
-          }
-        </div>
-        @if (seedGoal() !== null) {
-          <label class="lab-check"
-            ><input
-              type="checkbox"
-              class="checkbox checkbox-sm"
-              [ngModel]="goalPolicy()"
-              (ngModelChange)="goalPolicy.set($event); duelReports.set(null)"
-              [disabled]="duelBusy() || observableGoal() === null"
-            />
-            {{
-              t(
-                'CPU sperimentale orientata al boss (non ottimizza la vittoria)',
-                'Experimental boss-seeking CPU (does not optimize wins)'
-              )
-            }}</label
-          >
-        }
-        @if (baseErrors().length || errors().length) {
-          <p class="lab-muted">
-            {{
-              t(
-                'Il confronto CPU richiede due liste complete che superino i controlli HAT.',
-                'CPU comparison requires two complete decks passing HAT checks.'
-              )
-            }}
-          </p>
-        }
-        @if (duelError()) {
-          <p role="status" class="lab-note">{{ duelError() }}</p>
-        }
-        @if (duelReports(); as r) {
-          <h3>
-            {{ t('Avversario', 'Opponent') }}: {{ r.opponent }} · CPU
-            {{ r.draft.cpuProfile ?? 'rogue-goat' }}
-          </h3>
-          @if (r.draft.goalId || r.base.goalId) {
-            <div class="lab-note">
-              <b
-                >{{
-                  t('Boss effettivamente osservato in campo', 'Boss actually observed on field')
-                }}: {{ name((r.draft.goalId ?? r.base.goalId)!) }}</b
-              >
-              <p>
-                {{ t('Base', 'Base') }}:
-                @if (r.base.goalId) {
-                  {{ r.base.goalReached ?? 0 }}/{{ r.base.wins + r.base.losses + r.base.draws }}
-                  {{ t('completati con boss', 'completed with boss') }} · {{ pct(r.base.goalRate) }}
-                } @else {
-                  N/D
-                }
-                · {{ t('Variante', 'Variant') }}:
-                @if (r.draft.goalId) {
-                  {{ r.draft.goalReached ?? 0 }}/{{
-                    r.draft.wins + r.draft.losses + r.draft.draws
-                  }}
-                  {{ t('completati con boss', 'completed with boss') }} ·
-                  {{ pct(r.draft.goalRate) }}
-                } @else {
-                  N/D
-                }
-              </p>
-              <p>
-                {{
-                  t(
-                    'Solo i duelli completati entrano nel tasso. Replay individuali sotto, inclusi quelli interrotti o falliti se registrati.',
-                    'Only completed duels enter the rate. Individual replays below, including capped or failed when recorded.'
-                  )
-                }}
-              </p>
-            </div>
-          }
-          <div class="lab-metrics">
-            <div>
-              <b>{{ t('Base', 'Base') }}</b
-              ><strong>{{ pct(r.base.winRate) }}</strong
-              ><small>W {{ r.base.wins }} · L {{ r.base.losses }} · D {{ r.base.draws }}</small
-              ><small
-                >{{ t('Interrotti', 'Capped') }} {{ r.base.capped }} · {{ t('Falliti', 'Failed') }}
-                {{ r.base.failed }}</small
-              ><small
-                >{{ t('Turni medi', 'Average turns') }} {{ r.base.averageTurns ?? '—' }}</small
-              >
-            </div>
-            <div>
-              <b>{{ t('Variante', 'Variant') }}</b
-              ><strong>{{ pct(r.draft.winRate) }}</strong
-              ><small>W {{ r.draft.wins }} · L {{ r.draft.losses }} · D {{ r.draft.draws }}</small
-              ><small
-                >{{ t('Interrotti', 'Capped') }} {{ r.draft.capped }} ·
-                {{ t('Falliti', 'Failed') }} {{ r.draft.failed }}</small
-              ><small
-                >{{ t('Turni medi', 'Average turns') }} {{ r.draft.averageTurns ?? '—' }}</small
-              >
-            </div>
-            <div>
-              <b>{{ t('Differenza simulata', 'Simulated difference') }}</b
-              ><strong>{{ delta(paired().baseRate, paired().variantRate) }}</strong
-              ><small
-                >{{ t('Seme condiviso', 'Shared seed') }} {{ r.base.seed }} · {{ paired().count }}
-                {{ t('coppie completate', 'matched completed games') }}.</small
-              >
-            </div>
-          </div>
-          <div class="lab-note">
-            <h4 class="font-semibold">{{ t('Replay CPU osservati', 'Observed CPU replays') }}</h4>
-            @for (series of [r.baseReplay, r.draftReplay]; track $index) {
-              @if (series) {
-                <details open class="mt-2">
-                  <summary class="cursor-pointer font-semibold">
-                    {{ series.label }} · {{ series.rows.length }}
-                    {{ t('duelli registrabili', 'replayable duels') }}
-                  </summary>
-                  <div class="flex flex-wrap gap-2 mt-2">
-                    @for (
-                      row of series.rows;
-                      track row.seed + ':' + row.testedSeat;
-                      let i = $index
-                    ) {
-                      <button
-                        type="button"
-                        class="btn btn-xs btn-outline"
-                        (click)="openCpuReplay(series, i)"
-                      >
-                        #{{ i + 1 }} · {{ row.result }} · T{{ row.turns }} ·
-                        {{ row.testedSeat === 0 ? t('1°', '1st') : t('2°', '2nd') }}
-                        @if (row.goalReached) {
-                          <span class="badge badge-sm badge-success">Boss T{{ row.goalTurn }}</span>
-                        }
-                      </button>
-                    }
-                  </div>
-                </details>
-              }
-            }
-            @if (!r.baseReplay && !r.draftReplay) {
-              <p>
-                {{
-                  t(
-                    'Nessuna sequenza verificabile; ripeti il batch con il bridge aggiornato.',
-                    'No verifiable sequence; rerun the batch with the updated bridge.'
-                  )
-                }}
-              </p>
-            }
-            <small>{{
-              t(
-                'Il replay rigenera lo stesso seed e seat con lo stesso motore; verifica il digest delle decisioni e l’esito originale.',
-                'Replay reruns the same seed and seat with the same engine, checking the decision digest and original outcome.'
-              )
-            }}</small>
-          </div>
-          <button class="btn btn-sm" (click)="downloadComparison()">
-            {{ t('Esporta confronto JSON', 'Export comparison JSON') }}
-          </button>
-          <p class="lab-muted">
-            {{
-              t(
-                'I duelli falliti o interrotti non sono sconfitte. I risultati si riferiscono alla CPU e al runtime indicato.',
-                'Failed or capped games are not losses. Results apply only to this CPU and runtime.'
-              )
-            }}
-          </p>
-        }
-      </section>
-    } @else {
-      <section class="lab-panel">
-        <div class="lab-heading">
-          <div>
-            <p class="lab-kicker">PROTOCOLLO / {{ t('METODO DI STUDIO', 'STUDY METHOD') }}</p>
-            <h2>{{ t('Conosci il tuo mazzo', 'Master your deck') }}</h2>
-          </div>
-          <button
-            class="btn btn-sm btn-primary"
-            (click)="openProtocolStudio()"
-            [disabled]="errors().length > 0"
-          >
-            Protocollo Studio →</button
-          ><button
-            class="btn btn-sm btn-outline"
-            (click)="openIntent()"
-            [disabled]="errors().length > 0"
-          >
-            {{ t('Apri in Intent', 'Open in Intent') }}
-          </button>
-        </div>
-        <p class="lab-muted">
-          {{
-            t(
-              'Segna gli starter, studia le mani critiche, costruisci scenari e verifica con il motore reale.',
-              'Mark openers, study weak hands, build scenarios and verify with the real engine.'
-            )
-          }}
-        </p>
-        <div class="lab-controls">
-          <label
-            >{{ t('Seme', 'Seed')
-            }}<input
-              class="input input-sm"
-              type="number"
-              min="0"
-              max="4294967295"
-              [ngModel]="seed()"
-              (ngModelChange)="seed.set($event); protocolReport.set(null)"
-          /></label>
-          <label
-            >{{ t('Mani', 'Hands')
-            }}<input
-              class="input input-sm"
-              type="number"
-              min="100"
-              max="5000"
-              [ngModel]="trials()"
-              (ngModelChange)="trials.set($event); protocolReport.set(null)"
-          /></label>
-          <label
-            >{{ t('Carte iniziali', 'Opening cards')
-            }}<select
-              class="select select-sm"
-              [ngModel]="handSize()"
-              (ngModelChange)="handSize.set($event); protocolReport.set(null)"
-            >
-              <option [ngValue]="6">6 · HAT Main 1</option>
-              <option [ngValue]="5">5</option>
-            </select></label
-          >
-          <button class="btn btn-primary btn-sm" (click)="runProtocol()">
-            {{ t('Studia debolezze', 'Study weaknesses') }}
-          </button>
-        </div>
-        <details class="lab-note">
-          <summary>{{ t('Starter selezionati', 'Marked openers') }} · {{ marked().size }}</summary>
           <div class="lab-inline">
-            @for (row of mainRows(); track row.id) {
-              <button
-                class="btn btn-xs"
-                [class.btn-primary]="marked().has(row.id)"
-                [attr.aria-pressed]="marked().has(row.id)"
-                [cardPreview]="preview(row.card)"
-                (click)="toggleMarker(row.id)"
-              >
-                {{ name(row.id) }} ×{{ row.cards }}
-              </button>
+            <button
+              class="btn btn-sm btn-outline"
+              (click)="connect()"
+              [disabled]="engineStatus() === 'connecting' || duelBusy()"
+            >
+              {{ t('Connetti motore locale', 'Connect local engine') }}
+            </button>
+            @if (health()) {
+              <span class="lab-muted">Rogue Duelist {{ health()?.engineVersion ?? '' }}</span>
             }
           </div>
-        </details>
-        @if (protocolReport(); as r) {
-          <div class="lab-metrics">
-            <div>
-              <b>{{ t('Nessuno starter segnato', 'No marked opener') }}</b
-              ><strong>{{ pct(r.noStarter) }}</strong
-              ><small>{{
-                t('Indicatore di rischio, non brick reale', 'Risk indicator, not actual brick rate')
-              }}</small>
-            </div>
-            <div>
-              <b>{{ t('Un solo nome starter', 'Only one opener name') }}</b
-              ><strong>{{ pct(r.uniqueStarter) }}</strong
-              ><small>{{
-                t('Proxy di fragilità a interruzione', 'Interruption vulnerability proxy')
-              }}</small>
-            </div>
-            <div>
-              <b>{{ t('Più starter distinti', 'Multiple distinct openers') }}</b
-              ><strong>{{ pct(r.multipleStarters) }}</strong
+          <details class="lab-note">
+            <summary>
+              {{ t('Come avviare il bridge (Windows)', 'How to start the bridge (Windows)') }}
+            </summary>
+            <p>
+              {{
+                t(
+                  'Dal checkout YGOCC sul PC in cui è installato Rogue Duelist esegui:',
+                  'In the YGOCC checkout on a PC with Rogue Duelist installed, run:'
+                )
+              }}
+            </p>
+            <code>node tools/rogue-duel/cli.mjs serve --port 4219</code>
+            <p>
+              {{
+                t(
+                  'Poi premi Connetti. Il servizio ascolta solo 127.0.0.1. Se non è disponibile, il laboratorio delle mani funziona comunque.',
+                  'Then connect. The service listens only on 127.0.0.1. If unavailable, the hand lab still works.'
+                )
+              }}
+            </p>
+          </details>
+          @if (health()?.effectLabels?.available) {
+            <p class="lab-muted">
+              {{
+                t(
+                  'Etichette effetto locali MDPro4 attive (solo duelli CPU).',
+                  'Local MDPro4 effect labels active (CPU duels only).'
+                )
+              }}
+            </p>
+          }
+          <div class="lab-controls">
+            <label
+              >{{ t('Profilo CPU', 'CPU profile')
+              }}<select
+                class="select select-sm"
+                [disabled]="duelBusy() || !profileAvailable()"
+                [ngModel]="effectiveProfile()"
+                (ngModelChange)="cpuProfile.set($event); duelReports.set(null)"
+              >
+                @for (p of cpuOptions(); track p.id) {
+                  <option [value]="p.id">
+                    {{ p.label }} ·
+                    {{ p.experimental ? t('sperimentale', 'experimental') : 'baseline' }}
+                  </option>
+                }</select
               ><small>{{
                 t(
-                  'Accesso alternativo, non combo garantita',
-                  'Alternative access, not guaranteed combo'
+                  'Profili sperimentali: confrontali con la baseline prima di adottarli.',
+                  'Experimental profiles: compare with baseline before adopting.'
                 )
-              }}</small>
-            </div>
-            <div>
-              <b>{{ t('Recupero alla prossima pescata', 'Next draw recovery') }}</b
-              ><strong>{{ pct(r.recoveryNextDraw) }}</strong
-              ><small
-                >{{ r.recoverySample }}
-                {{
-                  t('mani senza starter; sola pescata', 'hands without opener; draw only')
-                }}</small
-              >
-            </div>
-            <div>
-              <b>{{ t('Mani con garnet classificati', 'Hands with classified garnets') }}</b
-              ><strong>{{ pct(r.garnetHands) }}</strong
-              ><small>{{
-                t('Classificazione semantica da verificare', 'Semantic classification to verify')
-              }}</small>
-            </div>
-          </div>
-          <details class="lab-note" open>
-            <summary>{{ t('Mani critiche da allenare', 'Weak hands to practice') }}</summary>
-            @for (h of r.exampleWeak; track $index) {
-              <div class="lab-inline">
-                @for (id of h; track $index) {
-                  <button
-                    class="lab-card-chip"
-                    [cardPreview]="preview(catalog().get(id))"
-                    (click)="inspectCard(catalog().get(id))"
-                  >
-                    {{ name(id) }}
-                  </button>
-                }
-                <button class="btn btn-xs btn-outline" (click)="scenarioUse(h)">
-                  {{ t('Allena mano', 'Train hand') }}
-                </button>
-              </div>
-            }
-          </details>
-        } @else {
-          <p class="lab-muted">
-            {{
-              t(
-                'Servono una lista HAT legale e almeno uno starter segnato.',
-                'A legal HAT list and at least one marked opener are required.'
-              )
-            }}
-          </p>
-        }
-      </section>
-      <section class="lab-panel">
-        <div class="lab-heading">
-          <div>
-            <p class="lab-kicker">EVOLUTION LAB</p>
-            <h2>{{ t('Scopri la prossima variante', 'Find the next variant') }}</h2>
-          </div>
-        </div>
-        <p class="lab-muted">
-          {{
-            t(
-              'Prova fino a 18 sostituzioni legali negli stessi slot fisici delle mani. Il motore ordina per accesso al boss se supportato, poi per rischio senza starter. Il criterio dei marker rimane identico: nessuna nuova carta viene contata come starter automaticamente. Nessuna modifica finché non scegli.',
-              'Test up to 18 legal swaps in the same physical opening slots. Rank by supported boss access, then no-opener risk. The same marker criterion is preserved; no new card is automatically counted as an opener. Nothing is changed until you choose.'
-            )
-          }}
-        </p>
-        <div class="lab-inline">
-          <label
-            >{{ t('Copia da sostituire', 'Copy to replace')
-            }}<select
-              class="select select-sm"
-              [ngModel]="evolutionCut()"
-              [disabled]="duelBusy()"
-              (ngModelChange)="
-                evolutionCut.set($event); evolutionResults.set([]); evolutionDuelResult.set(null)
-              "
+              }}</small></label
             >
-              <option [ngValue]="null">{{ t('Scegli carta', 'Choose card') }}</option>
-              @for (r of mainRows(); track r.id) {
-                <option [ngValue]="r.id">{{ name(r.id) }} ×{{ r.cards }}</option>
-              }
-            </select></label
-          ><button
-            class="btn btn-primary btn-sm"
-            [disabled]="
-              duelBusy() || evolutionCut() === null || !marked().size || errors().length > 0
-            "
-            (click)="buildEvolution()"
-          >
-            {{ t('Confronta varianti', 'Compare variants') }}
-          </button>
-        </div>
-        @if (evolutionResults().length === 0) {
-          <p class="lab-muted">
-            {{
-              t(
-                'Nessuna variante selezionata o miglioramento misurato; prova una diversa carta da sostituire.',
-                'No selected variant or measured improvement; try a different replacement slot.'
-              )
-            }}
-          </p>
-        }
-        @if (evolutionResults().length) {
-          <div class="lab-inline">
+            <label
+              >{{ t('Avversario HAT', 'HAT opponent')
+              }}<select
+                class="select select-sm"
+                [disabled]="duelBusy()"
+                [ngModel]="opponentChoice()"
+                (ngModelChange)="opponentChoice.set($event); duelReports.set(null)"
+              >
+                @for (d of representativeOpponents(); track d.id) {
+                  <option [value]="d.id">{{ d.name }}</option>
+                }
+              </select></label
+            >
+            <label
+              >{{ t('Importa avversario .ydk', 'Import .ydk opponent')
+              }}<input
+                class="file-input file-input-sm"
+                type="file"
+                accept=".ydk,text/plain"
+                [disabled]="duelBusy()"
+                (change)="addLocalOpponent($event)"
+            /></label>
+            <label
+              >{{ t('Duelli per variante', 'Duels per variant')
+              }}<input
+                class="input input-sm"
+                type="number"
+                min="2"
+                max="100"
+                [disabled]="duelBusy()"
+                [ngModel]="duelGames()"
+                (ngModelChange)="duelGames.set($event); duelReports.set(null)"
+            /></label>
             <button
               class="btn btn-primary btn-sm"
               [disabled]="!eligibleToDuel() || duelBusy()"
-              (click)="verifyEvolution()"
+              (click)="simulate()"
             >
               {{
-                evolutionDuelPending()
-                  ? t('Verifica EDOPro in corso', 'EDOPro verification running')
-                  : t('Verifica le migliori 3 in EDOPro', 'Verify top 3 in EDOPro')
+                duelBusy()
+                  ? t('Simulazione in corso…', 'Simulation running…')
+                  : t('Confronta duelli', 'Compare duels')
               }}
             </button>
-            @if (evolutionDuelPending()) {
-              <button class="btn btn-sm" (click)="cancel()">{{ t('Interrompi', 'Cancel') }}</button>
+            @if (duelBusy()) {
+              <button class="btn btn-sm btn-outline" (click)="cancel()">
+                {{ t('Interrompi', 'Cancel') }}
+              </button>
             }
-            <small
-              >{{
-                selectedOpponent()?.name ??
-                  t('Seleziona avversario nel Duel Lab', 'Select opponent in Duel Lab')
-              }}
-              ·
+          </div>
+          @if (seedGoal() !== null) {
+            <label class="lab-check"
+              ><input
+                type="checkbox"
+                class="checkbox checkbox-sm"
+                [ngModel]="goalPolicy()"
+                (ngModelChange)="goalPolicy.set($event); duelReports.set(null)"
+                [disabled]="duelBusy() || observableGoal() === null"
+              />
               {{
                 t(
-                  '6 duelli per lista, stessi seed e posti; nessuna modifica automatica.',
-                  '6 duels per list, same seeds and seats; no automatic changes.'
+                  'CPU sperimentale orientata al boss (non ottimizza la vittoria)',
+                  'Experimental boss-seeking CPU (does not optimize wins)'
                 )
-              }}</small
+              }}</label
             >
-          </div>
-          @if (evolutionDuelResult(); as v) {
-            <article class="lab-note">
-              <strong
-                >EDOPro · {{ v.opponent }} · {{ v.profile }} · seed {{ v.seed }}
-                @if (v.goalPolicy) {
-                  · {{ t('CPU orientata al boss', 'Boss-seeking CPU') }}
-                }
-              </strong>
-              <p>
-                {{ t('Lista corrente', 'Current list') }}: {{ v.baseline.wins }}W /
-                {{ v.baseline.losses }}L / {{ v.baseline.draws }}D ·
-                {{ t('Mostro obiettivo osservato', 'Target monster observed') }}
-                {{ pct(v.baseline.goalRate) }}
-              </p>
-              @if (v.recommendedId !== null) {
-                <p class="lab-muted">
-                  {{
-                    t(
-                      'Miglioramento nel campione senza regressione osservata:',
-                      'Sample improvement without observed regression:'
-                    )
-                  }}
-                  <b>{{ name(v.recommendedId) }}</b
-                  >.
-                </p>
-              } @else {
-                <p class="lab-muted">
-                  {{
-                    t(
-                      'Nessuna variante migliora il campione senza regressioni: conserva la lista corrente.',
-                      'No variant improves the sample without regression: keep the current list.'
-                    )
-                  }}
-                </p>
-              }
-              @for (r of v.rows; track r.id) {
+          }
+          @if (baseErrors().length || errors().length) {
+            <p class="lab-muted">
+              {{
+                t(
+                  'Il confronto CPU richiede due liste complete che superino i controlli HAT.',
+                  'CPU comparison requires two complete decks passing HAT checks.'
+                )
+              }}
+            </p>
+          }
+          @if (duelError()) {
+            <p role="status" class="lab-note">{{ duelError() }}</p>
+          }
+          @if (duelReports(); as r) {
+            <h3>
+              {{ t('Avversario', 'Opponent') }}: {{ r.opponent }} · CPU
+              {{ r.draft.cpuProfile ?? 'rogue-goat' }}
+            </h3>
+            @if (r.draft.goalId || r.base.goalId) {
+              <div class="lab-note">
+                <b
+                  >{{
+                    t('Boss effettivamente osservato in campo', 'Boss actually observed on field')
+                  }}: {{ name((r.draft.goalId ?? r.base.goalId)!) }}</b
+                >
                 <p>
-                  <b>{{ name(r.cut) }} → {{ name(r.id) }}</b> · {{ r.report.wins }}W /
-                  {{ r.report.losses }}L / {{ r.report.draws }}D ·
-                  {{ t('Mostro obiettivo osservato', 'Target monster observed') }}
-                  {{ pct(r.report.goalRate) }} · {{ r.win.count }}/{{ v.games }}
-                  {{ t('coppie completate', 'completed pairs') }} ·
-                  {{ t('Delta vittorie', 'Win delta') }} {{ delta(0, r.win.delta) }} ·
-                  {{ t('Delta boss', 'Goal delta') }} {{ delta(0, r.goal.delta) }}
+                  {{ t('Base', 'Base') }}:
+                  @if (r.base.goalId) {
+                    {{ r.base.goalReached ?? 0 }}/{{ r.base.wins + r.base.losses + r.base.draws }}
+                    {{ t('completati con boss', 'completed with boss') }} ·
+                    {{ pct(r.base.goalRate) }}
+                  } @else {
+                    N/D
+                  }
+                  · {{ t('Variante', 'Variant') }}:
+                  @if (r.draft.goalId) {
+                    {{ r.draft.goalReached ?? 0 }}/{{
+                      r.draft.wins + r.draft.losses + r.draft.draws
+                    }}
+                    {{ t('completati con boss', 'completed with boss') }} ·
+                    {{ pct(r.draft.goalRate) }}
+                  } @else {
+                    N/D
+                  }
+                </p>
+                <p>
+                  {{
+                    t(
+                      'Solo i duelli completati entrano nel tasso. Replay individuali sotto, inclusi quelli interrotti o falliti se registrati.',
+                      'Only completed duels enter the rate. Individual replays below, including capped or failed when recorded.'
+                    )
+                  }}
+                </p>
+              </div>
+            }
+            <div class="lab-metrics">
+              <div>
+                <b>{{ t('Base', 'Base') }}</b
+                ><strong>{{ pct(r.base.winRate) }}</strong
+                ><small>W {{ r.base.wins }} · L {{ r.base.losses }} · D {{ r.base.draws }}</small
+                ><small
+                  >{{ t('Interrotti', 'Capped') }} {{ r.base.capped }} ·
+                  {{ t('Falliti', 'Failed') }} {{ r.base.failed }}</small
+                ><small
+                  >{{ t('Turni medi', 'Average turns') }} {{ r.base.averageTurns ?? '—' }}</small
+                >
+              </div>
+              <div>
+                <b>{{ t('Variante', 'Variant') }}</b
+                ><strong>{{ pct(r.draft.winRate) }}</strong
+                ><small>W {{ r.draft.wins }} · L {{ r.draft.losses }} · D {{ r.draft.draws }}</small
+                ><small
+                  >{{ t('Interrotti', 'Capped') }} {{ r.draft.capped }} ·
+                  {{ t('Falliti', 'Failed') }} {{ r.draft.failed }}</small
+                ><small
+                  >{{ t('Turni medi', 'Average turns') }} {{ r.draft.averageTurns ?? '—' }}</small
+                >
+              </div>
+              <div>
+                <b>{{ t('Differenza simulata', 'Simulated difference') }}</b
+                ><strong>{{ delta(paired().baseRate, paired().variantRate) }}</strong
+                ><small
+                  >{{ t('Seme condiviso', 'Shared seed') }} {{ r.base.seed }} ·
+                  {{ paired().count }}
+                  {{ t('coppie completate', 'matched completed games') }}.</small
+                >
+              </div>
+            </div>
+            <div class="lab-note">
+              <h4 class="font-semibold">{{ t('Replay CPU osservati', 'Observed CPU replays') }}</h4>
+              @for (series of [r.baseReplay, r.draftReplay]; track $index) {
+                @if (series) {
+                  <details class="mt-2">
+                    <summary class="cursor-pointer font-semibold">
+                      {{ series.label }} · {{ series.rows.length }}
+                      {{ t('duelli registrabili', 'replayable duels') }}
+                    </summary>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                      @for (
+                        row of series.rows;
+                        track row.seed + ':' + row.testedSeat;
+                        let i = $index
+                      ) {
+                        <button
+                          type="button"
+                          class="btn btn-xs btn-outline"
+                          (click)="openCpuReplay(series, i)"
+                        >
+                          #{{ i + 1 }} · {{ row.result }} · T{{ row.turns }} ·
+                          {{ row.testedSeat === 0 ? t('1°', '1st') : t('2°', '2nd') }}
+                          @if (row.goalReached) {
+                            <span class="badge badge-sm badge-success"
+                              >Boss T{{ row.goalTurn }}</span
+                            >
+                          }
+                        </button>
+                      }
+                    </div>
+                  </details>
+                }
+              }
+              @if (!r.baseReplay && !r.draftReplay) {
+                <p>
+                  {{
+                    t(
+                      'Nessuna sequenza verificabile; ripeti il batch con il bridge aggiornato.',
+                      'No verifiable sequence; rerun the batch with the updated bridge.'
+                    )
+                  }}
                 </p>
               }
               <small>{{
                 t(
-                  'Campione diagnostico: non è una previsione di torneo. Interruzioni, errori e cap sono esclusi dalle coppie.',
-                  'Diagnostic sample, not tournament prediction. Failed and capped games are excluded from pairs.'
+                  'Il replay rigenera lo stesso seed e seat con lo stesso motore; verifica il digest delle decisioni e l’esito originale.',
+                  'Replay reruns the same seed and seat with the same engine, checking the decision digest and original outcome.'
                 )
               }}</small>
-            </article>
-          }
-        }
-        @for (r of evolutionResults(); track r.id) {
-          <article class="lab-note flex flex-wrap items-center gap-3">
-            <button
-              class="w-12"
-              [cardPreview]="preview(catalog().get(r.id))"
-              (click)="inspectCard(catalog().get(r.id))"
-            >
-              <img class="w-full rounded" [src]="art(catalog().get(r.id))" alt="" />
+            </div>
+            <button class="btn btn-sm" (click)="downloadComparison()">
+              {{ t('Esporta confronto JSON', 'Export comparison JSON') }}
             </button>
-            <div class="flex-1">
-              <b>{{ name(r.cut) }} → {{ name(r.id) }}</b>
-              <p>
-                {{ t('Senza starter', 'No opener') }}: {{ pct(r.noStarter) }} ({{
-                  delta(0, r.deltaNoStarter)
-                }}) · {{ t('Più starter', 'Multiple openers') }}: {{ pct(r.multipleStarters) }}
-                @if (r.goal !== null) {
-                  · {{ t('Accesso boss', 'Boss access') }}: {{ pct(r.goal) }} ({{
-                    delta(0, r.deltaGoal)
-                  }})
+            <p class="lab-muted">
+              {{
+                t(
+                  'I duelli falliti o interrotti non sono sconfitte. I risultati si riferiscono alla CPU e al runtime indicato.',
+                  'Failed or capped games are not losses. Results apply only to this CPU and runtime.'
+                )
+              }}
+            </p>
+          }
+        </div>
+      </details>
+    } @else {
+      <details class="lab-panel lab-disclosure" data-testid="study-panel">
+        <summary class="lab-heading lab-disclosure-summary">
+          <div>
+            <p class="lab-kicker">PROTOCOLLO / {{ t('METODO DI STUDIO', 'STUDY METHOD') }}</p>
+            <h2>{{ t('Conosci il tuo mazzo', 'Master your deck') }}</h2>
+          </div>
+        </summary>
+        <div class="lab-disclosure-body">
+          <div class="lab-inline">
+            <button
+              class="btn btn-sm btn-primary"
+              (click)="openProtocolStudio()"
+              [disabled]="errors().length > 0"
+            >
+              Protocollo Studio →</button
+            ><button
+              class="btn btn-sm btn-outline"
+              (click)="openIntent()"
+              [disabled]="errors().length > 0"
+            >
+              {{ t('Apri in Intent', 'Open in Intent') }}
+            </button>
+          </div>
+          <p class="lab-muted">
+            {{
+              t(
+                'Segna gli starter, studia le mani critiche, costruisci scenari e verifica con il motore reale.',
+                'Mark openers, study weak hands, build scenarios and verify with the real engine.'
+              )
+            }}
+          </p>
+          <div class="lab-controls">
+            <label
+              >{{ t('Seme', 'Seed')
+              }}<input
+                class="input input-sm"
+                type="number"
+                min="0"
+                max="4294967295"
+                [ngModel]="seed()"
+                (ngModelChange)="seed.set($event); protocolReport.set(null)"
+            /></label>
+            <label
+              >{{ t('Mani', 'Hands')
+              }}<input
+                class="input input-sm"
+                type="number"
+                min="100"
+                max="5000"
+                [ngModel]="trials()"
+                (ngModelChange)="trials.set($event); protocolReport.set(null)"
+            /></label>
+            <label
+              >{{ t('Carte iniziali', 'Opening cards')
+              }}<select
+                class="select select-sm"
+                [ngModel]="handSize()"
+                (ngModelChange)="handSize.set($event); protocolReport.set(null)"
+              >
+                <option [ngValue]="6">6 · HAT Main 1</option>
+                <option [ngValue]="5">5</option>
+              </select></label
+            >
+            <button class="btn btn-primary btn-sm" (click)="runProtocol()">
+              {{ t('Studia debolezze', 'Study weaknesses') }}
+            </button>
+          </div>
+          <details class="lab-note">
+            <summary>
+              {{ t('Starter selezionati', 'Marked openers') }} · {{ marked().size }}
+            </summary>
+            <div class="lab-inline">
+              @for (row of mainRows(); track row.id) {
+                <button
+                  class="btn btn-xs"
+                  [class.btn-primary]="marked().has(row.id)"
+                  [attr.aria-pressed]="marked().has(row.id)"
+                  [cardPreview]="preview(row.card)"
+                  (click)="toggleMarker(row.id)"
+                >
+                  {{ name(row.id) }} ×{{ row.cards }}
+                </button>
+              }
+            </div>
+          </details>
+          @if (protocolReport(); as r) {
+            <div class="lab-metrics">
+              <div>
+                <b>{{ t('Nessuno starter segnato', 'No marked opener') }}</b
+                ><strong>{{ pct(r.noStarter) }}</strong
+                ><small>{{
+                  t(
+                    'Indicatore di rischio, non brick reale',
+                    'Risk indicator, not actual brick rate'
+                  )
+                }}</small>
+              </div>
+              <div>
+                <b>{{ t('Un solo nome starter', 'Only one opener name') }}</b
+                ><strong>{{ pct(r.uniqueStarter) }}</strong
+                ><small>{{
+                  t('Proxy di fragilità a interruzione', 'Interruption vulnerability proxy')
+                }}</small>
+              </div>
+              <div>
+                <b>{{ t('Più starter distinti', 'Multiple distinct openers') }}</b
+                ><strong>{{ pct(r.multipleStarters) }}</strong
+                ><small>{{
+                  t(
+                    'Accesso alternativo, non combo garantita',
+                    'Alternative access, not guaranteed combo'
+                  )
+                }}</small>
+              </div>
+              <div>
+                <b>{{ t('Recupero alla prossima pescata', 'Next draw recovery') }}</b
+                ><strong>{{ pct(r.recoveryNextDraw) }}</strong
+                ><small
+                  >{{ r.recoverySample }}
+                  {{
+                    t('mani senza starter; sola pescata', 'hands without opener; draw only')
+                  }}</small
+                >
+              </div>
+              <div>
+                <b>{{ t('Mani con garnet classificati', 'Hands with classified garnets') }}</b
+                ><strong>{{ pct(r.garnetHands) }}</strong
+                ><small>{{
+                  t('Classificazione semantica da verificare', 'Semantic classification to verify')
+                }}</small>
+              </div>
+            </div>
+            <details class="lab-note">
+              <summary>{{ t('Mani critiche da allenare', 'Weak hands to practice') }}</summary>
+              @for (h of r.exampleWeak; track $index) {
+                <div class="lab-inline">
+                  @for (id of h; track $index) {
+                    <button
+                      class="lab-card-chip"
+                      [cardPreview]="preview(catalog().get(id))"
+                      (click)="inspectCard(catalog().get(id))"
+                    >
+                      {{ name(id) }}
+                    </button>
+                  }
+                  <button class="btn btn-xs btn-outline" (click)="scenarioUse(h)">
+                    {{ t('Allena mano', 'Train hand') }}
+                  </button>
+                </div>
+              }
+            </details>
+          } @else {
+            <p class="lab-muted">
+              {{
+                t(
+                  'Servono una lista HAT legale e almeno uno starter segnato.',
+                  'A legal HAT list and at least one marked opener are required.'
+                )
+              }}
+            </p>
+          }
+        </div>
+      </details>
+      <details class="lab-panel lab-disclosure" data-testid="evolution-panel">
+        <summary class="lab-heading lab-disclosure-summary">
+          <div>
+            <p class="lab-kicker">EVOLUTION LAB</p>
+            <h2>{{ t('Scopri la prossima variante', 'Find the next variant') }}</h2>
+          </div>
+        </summary>
+        <div class="lab-disclosure-body">
+          <p class="lab-muted">
+            {{
+              t(
+                'Prova fino a 18 sostituzioni legali negli stessi slot fisici delle mani. Il motore ordina per accesso al boss se supportato, poi per rischio senza starter. Il criterio dei marker rimane identico: nessuna nuova carta viene contata come starter automaticamente. Nessuna modifica finché non scegli.',
+                'Test up to 18 legal swaps in the same physical opening slots. Rank by supported boss access, then no-opener risk. The same marker criterion is preserved; no new card is automatically counted as an opener. Nothing is changed until you choose.'
+              )
+            }}
+          </p>
+          <div class="lab-inline">
+            <label
+              >{{ t('Copia da sostituire', 'Copy to replace')
+              }}<select
+                class="select select-sm"
+                [ngModel]="evolutionCut()"
+                [disabled]="duelBusy()"
+                (ngModelChange)="
+                  evolutionCut.set($event); evolutionResults.set([]); evolutionDuelResult.set(null)
+                "
+              >
+                <option [ngValue]="null">{{ t('Scegli carta', 'Choose card') }}</option>
+                @for (r of mainRows(); track r.id) {
+                  <option [ngValue]="r.id">{{ name(r.id) }} ×{{ r.cards }}</option>
                 }
-              </p>
+              </select></label
+            ><button
+              class="btn btn-primary btn-sm"
+              [disabled]="
+                duelBusy() || evolutionCut() === null || !marked().size || errors().length > 0
+              "
+              (click)="buildEvolution()"
+            >
+              {{ t('Confronta varianti', 'Compare variants') }}
+            </button>
+          </div>
+          @if (evolutionResults().length === 0) {
+            <p class="lab-muted">
+              {{
+                t(
+                  'Nessuna variante selezionata o miglioramento misurato; prova una diversa carta da sostituire.',
+                  'No selected variant or measured improvement; try a different replacement slot.'
+                )
+              }}
+            </p>
+          }
+          @if (evolutionResults().length) {
+            <div class="lab-inline">
+              <button
+                class="btn btn-primary btn-sm"
+                [disabled]="!eligibleToDuel() || duelBusy()"
+                (click)="verifyEvolution()"
+              >
+                {{
+                  evolutionDuelPending()
+                    ? t('Verifica EDOPro in corso', 'EDOPro verification running')
+                    : t('Verifica le migliori 3 in EDOPro', 'Verify top 3 in EDOPro')
+                }}
+              </button>
+              @if (evolutionDuelPending()) {
+                <button class="btn btn-sm" (click)="cancel()">
+                  {{ t('Interrompi', 'Cancel') }}
+                </button>
+              }
               <small
-                >{{ r.trialCount }} {{ t('mani, stima non win rate', 'hands, not win rate') }} ·
-                {{ t('Recupero marker alla pescata', 'Next-draw marker recovery') }}
-                {{ pct(r.recoveryNextDraw) }} (n={{ r.recoverySample }})</small
+                >{{
+                  selectedOpponent()?.name ??
+                    t('Seleziona avversario nel Duel Lab', 'Select opponent in Duel Lab')
+                }}
+                ·
+                {{
+                  t(
+                    '6 duelli per lista, stessi seed e posti; nessuna modifica automatica.',
+                    '6 duels per list, same seeds and seats; no automatic changes.'
+                  )
+                }}</small
               >
             </div>
-            <button
-              class="btn btn-sm"
-              [disabled]="duelBusy()"
-              (click)="applyEvolution(r.id, r.cut)"
-            >
-              {{ t('Applica variante', 'Apply variant') }}
-            </button>
-          </article>
-        }
-      </section>
-      <section class="lab-panel">
-        <div class="lab-heading">
+            @if (evolutionDuelResult(); as v) {
+              <article class="lab-note">
+                <strong
+                  >EDOPro · {{ v.opponent }} · {{ v.profile }} · seed {{ v.seed }}
+                  @if (v.goalPolicy) {
+                    · {{ t('CPU orientata al boss', 'Boss-seeking CPU') }}
+                  }
+                </strong>
+                <p>
+                  {{ t('Lista corrente', 'Current list') }}: {{ v.baseline.wins }}W /
+                  {{ v.baseline.losses }}L / {{ v.baseline.draws }}D ·
+                  {{ t('Mostro obiettivo osservato', 'Target monster observed') }}
+                  {{ pct(v.baseline.goalRate) }}
+                </p>
+                @if (v.recommendedId !== null) {
+                  <p class="lab-muted">
+                    {{
+                      t(
+                        'Miglioramento nel campione senza regressione osservata:',
+                        'Sample improvement without observed regression:'
+                      )
+                    }}
+                    <b>{{ name(v.recommendedId) }}</b
+                    >.
+                  </p>
+                } @else {
+                  <p class="lab-muted">
+                    {{
+                      t(
+                        'Nessuna variante migliora il campione senza regressioni: conserva la lista corrente.',
+                        'No variant improves the sample without regression: keep the current list.'
+                      )
+                    }}
+                  </p>
+                }
+                @for (r of v.rows; track r.id) {
+                  <p>
+                    <b>{{ name(r.cut) }} → {{ name(r.id) }}</b> · {{ r.report.wins }}W /
+                    {{ r.report.losses }}L / {{ r.report.draws }}D ·
+                    {{ t('Mostro obiettivo osservato', 'Target monster observed') }}
+                    {{ pct(r.report.goalRate) }} · {{ r.win.count }}/{{ v.games }}
+                    {{ t('coppie completate', 'completed pairs') }} ·
+                    {{ t('Delta vittorie', 'Win delta') }} {{ delta(0, r.win.delta) }} ·
+                    {{ t('Delta boss', 'Goal delta') }} {{ delta(0, r.goal.delta) }}
+                  </p>
+                }
+                <small>{{
+                  t(
+                    'Campione diagnostico: non è una previsione di torneo. Interruzioni, errori e cap sono esclusi dalle coppie.',
+                    'Diagnostic sample, not tournament prediction. Failed and capped games are excluded from pairs.'
+                  )
+                }}</small>
+              </article>
+            }
+          }
+          @for (r of evolutionResults(); track r.id) {
+            <article class="lab-note flex flex-wrap items-center gap-3">
+              <button
+                class="w-12"
+                [cardPreview]="preview(catalog().get(r.id))"
+                (click)="inspectCard(catalog().get(r.id))"
+              >
+                <img class="w-full rounded" [src]="art(catalog().get(r.id))" alt="" />
+              </button>
+              <div class="flex-1">
+                <b>{{ name(r.cut) }} → {{ name(r.id) }}</b>
+                <p>
+                  {{ t('Senza starter', 'No opener') }}: {{ pct(r.noStarter) }} ({{
+                    delta(0, r.deltaNoStarter)
+                  }}) · {{ t('Più starter', 'Multiple openers') }}: {{ pct(r.multipleStarters) }}
+                  @if (r.goal !== null) {
+                    · {{ t('Accesso boss', 'Boss access') }}: {{ pct(r.goal) }} ({{
+                      delta(0, r.deltaGoal)
+                    }})
+                  }
+                </p>
+                <small
+                  >{{ r.trialCount }} {{ t('mani, stima non win rate', 'hands, not win rate') }} ·
+                  {{ t('Recupero marker alla pescata', 'Next-draw marker recovery') }}
+                  {{ pct(r.recoveryNextDraw) }} (n={{ r.recoverySample }})</small
+                >
+              </div>
+              <button
+                class="btn btn-sm"
+                [disabled]="duelBusy()"
+                (click)="applyEvolution(r.id, r.cut)"
+              >
+                {{ t('Applica variante', 'Apply variant') }}
+              </button>
+            </article>
+          }
+        </div>
+      </details>
+      <details class="lab-panel lab-disclosure" data-testid="scenario-panel">
+        <summary class="lab-heading lab-disclosure-summary">
           <div>
             <p class="lab-kicker">SCENARIO LAB</p>
             <h2>{{ t('Allena una mano specifica', 'Practice a specific hand') }}</h2>
@@ -2178,151 +2280,153 @@
           <span class="badge badge-outline">{{
             t('Allenamento separato', 'Separate training')
           }}</span>
-        </div>
-        <p class="lab-muted">
-          {{
-            t(
-              'Scegli copie realmente presenti nel Main Deck. Scenari separati dai campioni di duelli normali.',
-              'Choose physical copies from the Main Deck. Scenarios are excluded from normal duel samples.'
-            )
-          }}
-        </p>
-        <div class="lab-inline">
-          <label
-            >{{ t('Posizione', 'Seat')
-            }}<select
-              class="select select-sm"
-              [ngModel]="scenarioSeat()"
-              (ngModelChange)="
-                scenarioSeat.set($event); scenarioHand.set([]); scenarioReport.set(null)
-              "
-            >
-              <option [ngValue]="0">{{ t('Primo · 6 carte', 'First · 6 cards') }}</option>
-              <option [ngValue]="1">{{ t('Secondo · 5 carte', 'Second · 5 cards') }}</option>
-            </select></label
-          >
-          <label
-            >{{ t('Avversario', 'Opponent')
-            }}<select
-              class="select select-sm"
-              [ngModel]="opponentChoice()"
-              (ngModelChange)="opponentChoice.set($event); scenarioReport.set(null)"
-              [disabled]="duelBusy()"
-            >
-              @for (d of representativeOpponents(); track d.id) {
-                <option [value]="d.id">{{ d.name }}</option>
-              }
-            </select></label
-          >
-          <b>{{ scenarioHand().length }} / {{ scenarioCount() }}</b>
-          <button class="btn btn-xs" (click)="scenarioHand.set([]); scenarioReport.set(null)">
-            {{ t('Svuota', 'Clear') }}
-          </button>
-          <button class="btn btn-sm btn-outline" (click)="connect()" [disabled]="duelBusy()">
-            {{ t('Connetti motore locale', 'Connect local engine') }}
-          </button>
-          <button
-            class="btn btn-primary btn-sm"
-            (click)="openProtocolStudio(true)"
-            [disabled]="!scenarioValid()"
-          >
-            Arena interattiva →</button
-          ><button
-            class="btn btn-outline btn-sm"
-            (click)="runScenario()"
-            [disabled]="
-              !scenarioValid() || !eligibleToDuel() || !health()?.trainingSupported || duelBusy()
-            "
-          >
-            {{ t('Esegui scenario CPU', 'Run CPU scenario') }}
-          </button>
-        </div>
-        <div class="flex flex-wrap gap-2 min-h-20">
-          @for (id of scenarioHand(); track $index) {
-            <button
-              class="relative w-16 shrink-0"
-              [cardPreview]="preview(catalog().get(id))"
-              (click)="scenarioRemove($index)"
-              [attr.aria-label]="t('Rimuovi ', 'Remove ') + name(id)"
-            >
-              <img class="rounded w-full" [src]="art(catalog().get(id))" [alt]="name(id)" /><span
-                class="badge badge-error absolute top-0 right-0"
-                >−</span
-              >
-            </button>
-          }
-        </div>
-        <details class="lab-note">
-          <summary>{{ t('Componi mano', 'Choose opening hand') }}</summary>
-          <div class="lab-card-grid">
-            @for (row of scenarioRows(); track row.id) {
-              <button
-                class="lab-card-tile frame-{{ kind(row.card) }}"
-                [cardPreview]="preview(row.card)"
-                (click)="scenarioAdd(row.id)"
-                [disabled]="
-                  scenarioHand().length >= scenarioCount() ||
-                  (scenarioBag().get(row.id) ?? 0) >= row.cards
-                "
-              >
-                <img class="w-full rounded" [src]="art(row.card)" alt="" loading="lazy" /><b
-                  class="text-xs"
-                  >{{ name(row.id) }}</b
-                ><small>{{ scenarioBag().get(row.id) ?? 0 }} / {{ row.cards }}</small>
-              </button>
-            }
-          </div>
-        </details>
-        @if (duelError()) {
-          <p role="status" class="lab-note">{{ duelError() }}</p>
-        }
-        @if (health() && !health()?.trainingSupported) {
+        </summary>
+        <div class="lab-disclosure-body">
           <p class="lab-muted">
             {{
               t(
-                'Il bridge connesso non supporta ancora gli scenari.',
-                'The connected bridge does not yet support scenarios.'
+                'Scegli copie realmente presenti nel Main Deck. Scenari separati dai campioni di duelli normali.',
+                'Choose physical copies from the Main Deck. Scenarios are excluded from normal duel samples.'
               )
             }}
           </p>
-        }
-        @if (scenarioReport(); as r) {
-          <div class="lab-note">
-            <b>{{ t('Scenario eseguito dal motore', 'Scenario executed by the engine') }}</b>
-            <p>
-              W {{ r.wins }} · L {{ r.losses }} · D {{ r.draws }} · {{ t('Falliti', 'Failed') }}
-              {{ r.failed }} · {{ t('Interrotti', 'Capped') }} {{ r.capped }}
-            </p>
-            <p>
-              {{ t('Mano osservata corrispondente', 'Observed opening matches') }}:
-              {{
-                r.results?.[0]?.openingMatch ? t('Sì', 'Yes') : t('Non verificata', 'Unverified')
-              }}
-              · {{ t('Turni', 'Turns') }} {{ r.results?.[0]?.turns ?? '-' }}
-            </p>
-            @if (r.failed) {
-              <p class="text-error">
-                {{
-                  t(
-                    'Il motore non ha completato il duello; risultato escluso.',
-                    'The engine did not complete the duel; result excluded.'
-                  )
-                }}
-              </p>
+          <div class="lab-inline">
+            <label
+              >{{ t('Posizione', 'Seat')
+              }}<select
+                class="select select-sm"
+                [ngModel]="scenarioSeat()"
+                (ngModelChange)="
+                  scenarioSeat.set($event); scenarioHand.set([]); scenarioReport.set(null)
+                "
+              >
+                <option [ngValue]="0">{{ t('Primo · 6 carte', 'First · 6 cards') }}</option>
+                <option [ngValue]="1">{{ t('Secondo · 5 carte', 'Second · 5 cards') }}</option>
+              </select></label
+            >
+            <label
+              >{{ t('Avversario', 'Opponent')
+              }}<select
+                class="select select-sm"
+                [ngModel]="opponentChoice()"
+                (ngModelChange)="opponentChoice.set($event); scenarioReport.set(null)"
+                [disabled]="duelBusy()"
+              >
+                @for (d of representativeOpponents(); track d.id) {
+                  <option [value]="d.id">{{ d.name }}</option>
+                }
+              </select></label
+            >
+            <b>{{ scenarioHand().length }} / {{ scenarioCount() }}</b>
+            <button class="btn btn-xs" (click)="scenarioHand.set([]); scenarioReport.set(null)">
+              {{ t('Svuota', 'Clear') }}
+            </button>
+            <button class="btn btn-sm btn-outline" (click)="connect()" [disabled]="duelBusy()">
+              {{ t('Connetti motore locale', 'Connect local engine') }}
+            </button>
+            <button
+              class="btn btn-primary btn-sm"
+              (click)="openProtocolStudio(true)"
+              [disabled]="!scenarioValid()"
+            >
+              Arena interattiva →</button
+            ><button
+              class="btn btn-outline btn-sm"
+              (click)="runScenario()"
+              [disabled]="
+                !scenarioValid() || !eligibleToDuel() || !health()?.trainingSupported || duelBusy()
+              "
+            >
+              {{ t('Esegui scenario CPU', 'Run CPU scenario') }}
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2 min-h-20">
+            @for (id of scenarioHand(); track $index) {
+              <button
+                class="relative w-16 shrink-0"
+                [cardPreview]="preview(catalog().get(id))"
+                (click)="scenarioRemove($index)"
+                [attr.aria-label]="t('Rimuovi ', 'Remove ') + name(id)"
+              >
+                <img class="rounded w-full" [src]="art(catalog().get(id))" [alt]="name(id)" /><span
+                  class="badge badge-error absolute top-0 right-0"
+                  >−</span
+                >
+              </button>
             }
-            <p>
+          </div>
+          <details class="lab-note">
+            <summary>{{ t('Componi mano', 'Choose opening hand') }}</summary>
+            <div class="lab-card-grid">
+              @for (row of scenarioRows(); track row.id) {
+                <button
+                  class="lab-card-tile frame-{{ kind(row.card) }}"
+                  [cardPreview]="preview(row.card)"
+                  (click)="scenarioAdd(row.id)"
+                  [disabled]="
+                    scenarioHand().length >= scenarioCount() ||
+                    (scenarioBag().get(row.id) ?? 0) >= row.cards
+                  "
+                >
+                  <img class="w-full rounded" [src]="art(row.card)" alt="" loading="lazy" /><b
+                    class="text-xs"
+                    >{{ name(row.id) }}</b
+                  ><small>{{ scenarioBag().get(row.id) ?? 0 }} / {{ row.cards }}</small>
+                </button>
+              }
+            </div>
+          </details>
+          @if (duelError()) {
+            <p role="status" class="lab-note">{{ duelError() }}</p>
+          }
+          @if (health() && !health()?.trainingSupported) {
+            <p class="lab-muted">
               {{
                 t(
-                  'Risultato di allenamento, non statistica competitiva.',
-                  'Training result, not a competitive statistic.'
+                  'Il bridge connesso non supporta ancora gli scenari.',
+                  'The connected bridge does not yet support scenarios.'
                 )
               }}
             </p>
-          </div>
-        }
-      </section>
-      <section class="lab-panel">
-        <div class="lab-heading">
+          }
+          @if (scenarioReport(); as r) {
+            <div class="lab-note">
+              <b>{{ t('Scenario eseguito dal motore', 'Scenario executed by the engine') }}</b>
+              <p>
+                W {{ r.wins }} · L {{ r.losses }} · D {{ r.draws }} · {{ t('Falliti', 'Failed') }}
+                {{ r.failed }} · {{ t('Interrotti', 'Capped') }} {{ r.capped }}
+              </p>
+              <p>
+                {{ t('Mano osservata corrispondente', 'Observed opening matches') }}:
+                {{
+                  r.results?.[0]?.openingMatch ? t('Sì', 'Yes') : t('Non verificata', 'Unverified')
+                }}
+                · {{ t('Turni', 'Turns') }} {{ r.results?.[0]?.turns ?? '-' }}
+              </p>
+              @if (r.failed) {
+                <p class="text-error">
+                  {{
+                    t(
+                      'Il motore non ha completato il duello; risultato escluso.',
+                      'The engine did not complete the duel; result excluded.'
+                    )
+                  }}
+                </p>
+              }
+              <p>
+                {{
+                  t(
+                    'Risultato di allenamento, non statistica competitiva.',
+                    'Training result, not a competitive statistic.'
+                  )
+                }}
+              </p>
+            </div>
+          }
+        </div>
+      </details>
+      <details class="lab-panel lab-disclosure" data-testid="effect-panel">
+        <summary class="lab-heading lab-disclosure-summary">
           <div>
             <p class="lab-kicker">EFFECT GRAPH / LUA</p>
             <h2>{{ t('Evidenze del comportamento delle carte', 'Card behavior evidence') }}</h2>
@@ -2330,166 +2434,176 @@
           @if (graph(); as g) {
             <span class="badge badge-outline">{{ g.indexed }} / {{ g.pool }} HAT</span>
           }
-        </div>
-        <p class="lab-muted">
-          {{
-            t(
-              'Callback estratti staticamente da script MDPro, senza eseguirli. Costi e operazioni sono separati; le interazioni sono ipotesi da validare con EDOPro e ruling storici.',
-              'Callbacks statically extracted from MDPro scripts without executing them. Costs and operations are separated; interactions are hypotheses to validate with EDOPro and historical rulings.'
-            )
-          }}
-        </p>
-        @if (graphStatus() === 'loading') {
-          <span role="status">{{ t('Caricamento indice LUA…', 'Loading Lua index…') }}</span>
-        }
-        @if (graphStatus() === 'error') {
-          <button class="btn btn-sm" (click)="loadGraph()">{{ t('Riprova', 'Retry') }}</button>
-        }
-        <label
-          >{{ t('Carta da studiare', 'Card to study')
-          }}<select
-            class="select select-sm"
-            [ngModel]="anchor()"
-            (ngModelChange)="setAnchor($event)"
-          >
-            @if (anchor() !== null) {
-              <option [ngValue]="anchor()">{{ name(anchor()!) }} · Focus</option>
-            }
-            @for (row of cards(); track row.section + row.id) {
-              @if (row.id !== anchor()) {
-                <option [ngValue]="row.id">{{ name(row.id) }}</option>
-              }
-            }
-          </select></label
-        >
-        @if (anchorGraph(); as g) {
-          <div class="lab-inline">
-            <button
-              class="btn btn-sm"
-              [cardPreview]="preview(catalog().get(g.cardId))"
-              (click)="inspectCard(catalog().get(g.cardId))"
-            >
-              {{ name(g.cardId) }}</button
-            ><span class="badge badge-outline"
-              >{{ g.effects.length }} {{ t('effetti registrati', 'registered effects') }}</span
-            >
-          </div>
-          <div class="grid gap-2 sm:grid-cols-2">
-            @for (e of g.effects; track $index) {
-              <article class="lab-note">
-                <b>{{ e.key }} · {{ e.type.join(' + ') }}</b>
-                <p>{{ e.event.join(' · ') }} {{ e.range.join(' · ') }}</p>
-                @if (e.limit) {
-                  <p>{{ t('Limite', 'Limit') }}: {{ e.limit }}</p>
-                }
-                @if (e.condition) {
-                  <p>
-                    {{ t('Condizione', 'Condition') }}: {{ e.condition.name }}
-                    @if (e.condition.requiresDiscardEffect) {
-                      <strong>
-                        ·
-                        {{ t('scarto da mano per effetto', 'discard from hand by effect') }}</strong
-                      >
-                    }
-                  </p>
-                }
-                @if (e.cost) {
-                  <p>
-                    {{ t('Costo', 'Cost') }}: {{ e.cost.calls.join(', ') || e.cost.name }}
-                    {{ e.cost.reasons.join(' · ') }}
-                  </p>
-                }
-                @if (e.target) {
-                  <p>Target: {{ e.target.calls.join(', ') || e.target.name }}</p>
-                }
-                @if (e.operation) {
-                  <p>
-                    {{ t('Risoluzione', 'Resolution') }}:
-                    {{ e.operation.calls.join(', ') || e.operation.name }}
-                    {{ e.operation.reasons.join(' · ') }}
-                  </p>
-                }
-              </article>
-            }
-          </div>
-          @if (anchorRoutes().length) {
-            <details class="lab-note" open>
-              <summary>
-                {{ t('Percorsi Rank-Up compatibili', 'Compatible Rank-Up routes') }}
-              </summary>
-              @for (route of anchorRoutes(); track route.key) {
-                <p>
-                  <b>{{ route.spell.name }}</b> ·
-                  {{ i18n.lang() === 'it' ? route.description : route.english }}
-                </p>
-                <div class="lab-inline">
-                  @for (c of route.targets.slice(0, 10); track c.id) {
-                    <button
-                      class="lab-card-chip"
-                      [cardPreview]="preview(c)"
-                      (click)="inspectCard(c)"
-                    >
-                      {{ c.name }}
-                    </button>
-                  }
-                </div>
-              }
-              <button class="btn btn-xs" (click)="setPoolMode('effect'); workspaceTab.set('build')">
-                {{ t('Apri pool LUA', 'Open Lua pool') }}
-              </button>
-            </details>
-          }
-          @if (helpfulLinks().length) {
-            <div class="lab-heading">
-              <h3>
-                {{ t('Possibili supporti nel pool HAT', 'Candidate supports in the HAT pool') }}
-              </h3>
-              <button class="btn btn-sm" (click)="setPoolMode('effect'); workspaceTab.set('build')">
-                {{ t('Apri pool LUA', 'Open Lua pool') }}
-              </button>
-            </div>
-            <div class="grid gap-2 sm:grid-cols-2">
-              @for (x of helpfulLinks(); track x.id + x.effect) {
-                <button
-                  class="lab-note text-left flex items-center gap-2"
-                  [cardPreview]="preview(catalog().get(x.id))"
-                  (click)="inspectCard(catalog().get(x.id))"
-                >
-                  <img class="w-10 rounded" [src]="art(catalog().get(x.id))" alt="" /><span
-                    ><b>{{ name(x.id) }}</b
-                    ><br /><small>{{ graphRelation(x.relation) }} · {{ x.effect }}</small></span
-                  >
-                </button>
-              }
-            </div>
-          }
-          @if (blockedLinks().length) {
-            <details class="lab-note">
-              <summary>
-                {{ t('Falsi amici: scarto per costo', 'False friends: discard as cost') }}
-              </summary>
-              @for (x of blockedLinks(); track x.id + x.effect) {
-                <button
-                  class="lab-card-chip"
-                  [cardPreview]="preview(catalog().get(x.id))"
-                  (click)="inspectCard(catalog().get(x.id))"
-                >
-                  {{ name(x.id) }} · {{ graphRelation(x.relation) }}
-                </button>
-              }
-            </details>
-          }
-        } @else if (graphStatus() === 'ready') {
+        </summary>
+        <div class="lab-disclosure-body">
           <p class="lab-muted">
             {{
               t(
-                'Nessun callback strutturale disponibile per questa carta.',
-                'No structural callback evidence for this card.'
+                'Callback estratti staticamente da script MDPro, senza eseguirli. Costi e operazioni sono separati; le interazioni sono ipotesi da validare con EDOPro e ruling storici.',
+                'Callbacks statically extracted from MDPro scripts without executing them. Costs and operations are separated; interactions are hypotheses to validate with EDOPro and historical rulings.'
               )
             }}
           </p>
-        }
-      </section>
+          @if (graphStatus() === 'loading') {
+            <span role="status">{{ t('Caricamento indice LUA…', 'Loading Lua index…') }}</span>
+          }
+          @if (graphStatus() === 'error') {
+            <button class="btn btn-sm" (click)="loadGraph()">{{ t('Riprova', 'Retry') }}</button>
+          }
+          <label
+            >{{ t('Carta da studiare', 'Card to study')
+            }}<select
+              class="select select-sm"
+              [ngModel]="anchor()"
+              (ngModelChange)="setAnchor($event)"
+            >
+              @if (anchor() !== null) {
+                <option [ngValue]="anchor()">{{ name(anchor()!) }} · Focus</option>
+              }
+              @for (row of cards(); track row.section + row.id) {
+                @if (row.id !== anchor()) {
+                  <option [ngValue]="row.id">{{ name(row.id) }}</option>
+                }
+              }
+            </select></label
+          >
+          @if (anchorGraph(); as g) {
+            <div class="lab-inline">
+              <button
+                class="btn btn-sm"
+                [cardPreview]="preview(catalog().get(g.cardId))"
+                (click)="inspectCard(catalog().get(g.cardId))"
+              >
+                {{ name(g.cardId) }}</button
+              ><span class="badge badge-outline"
+                >{{ g.effects.length }} {{ t('effetti registrati', 'registered effects') }}</span
+              >
+            </div>
+            <div class="grid gap-2 sm:grid-cols-2">
+              @for (e of g.effects; track $index) {
+                <article class="lab-note">
+                  <b>{{ e.key }} · {{ e.type.join(' + ') }}</b>
+                  <p>{{ e.event.join(' · ') }} {{ e.range.join(' · ') }}</p>
+                  @if (e.limit) {
+                    <p>{{ t('Limite', 'Limit') }}: {{ e.limit }}</p>
+                  }
+                  @if (e.condition) {
+                    <p>
+                      {{ t('Condizione', 'Condition') }}: {{ e.condition.name }}
+                      @if (e.condition.requiresDiscardEffect) {
+                        <strong>
+                          ·
+                          {{
+                            t('scarto da mano per effetto', 'discard from hand by effect')
+                          }}</strong
+                        >
+                      }
+                    </p>
+                  }
+                  @if (e.cost) {
+                    <p>
+                      {{ t('Costo', 'Cost') }}: {{ e.cost.calls.join(', ') || e.cost.name }}
+                      {{ e.cost.reasons.join(' · ') }}
+                    </p>
+                  }
+                  @if (e.target) {
+                    <p>Target: {{ e.target.calls.join(', ') || e.target.name }}</p>
+                  }
+                  @if (e.operation) {
+                    <p>
+                      {{ t('Risoluzione', 'Resolution') }}:
+                      {{ e.operation.calls.join(', ') || e.operation.name }}
+                      {{ e.operation.reasons.join(' · ') }}
+                    </p>
+                  }
+                </article>
+              }
+            </div>
+            @if (anchorRoutes().length) {
+              <details class="lab-note">
+                <summary>
+                  {{ t('Percorsi Rank-Up compatibili', 'Compatible Rank-Up routes') }}
+                </summary>
+                @for (route of anchorRoutes(); track route.key) {
+                  <p>
+                    <b>{{ route.spell.name }}</b> ·
+                    {{ i18n.lang() === 'it' ? route.description : route.english }}
+                  </p>
+                  <div class="lab-inline">
+                    @for (c of route.targets.slice(0, 10); track c.id) {
+                      <button
+                        class="lab-card-chip"
+                        [cardPreview]="preview(c)"
+                        (click)="inspectCard(c)"
+                      >
+                        {{ c.name }}
+                      </button>
+                    }
+                  </div>
+                }
+                <button
+                  class="btn btn-xs"
+                  (click)="setPoolMode('effect'); workspaceTab.set('build')"
+                >
+                  {{ t('Apri pool LUA', 'Open Lua pool') }}
+                </button>
+              </details>
+            }
+            @if (helpfulLinks().length) {
+              <div class="lab-heading">
+                <h3>
+                  {{ t('Possibili supporti nel pool HAT', 'Candidate supports in the HAT pool') }}
+                </h3>
+                <button
+                  class="btn btn-sm"
+                  (click)="setPoolMode('effect'); workspaceTab.set('build')"
+                >
+                  {{ t('Apri pool LUA', 'Open Lua pool') }}
+                </button>
+              </div>
+              <div class="grid gap-2 sm:grid-cols-2">
+                @for (x of helpfulLinks(); track x.id + x.effect) {
+                  <button
+                    class="lab-note text-left flex items-center gap-2"
+                    [cardPreview]="preview(catalog().get(x.id))"
+                    (click)="inspectCard(catalog().get(x.id))"
+                  >
+                    <img class="w-10 rounded" [src]="art(catalog().get(x.id))" alt="" /><span
+                      ><b>{{ name(x.id) }}</b
+                      ><br /><small>{{ graphRelation(x.relation) }} · {{ x.effect }}</small></span
+                    >
+                  </button>
+                }
+              </div>
+            }
+            @if (blockedLinks().length) {
+              <details class="lab-note">
+                <summary>
+                  {{ t('Falsi amici: scarto per costo', 'False friends: discard as cost') }}
+                </summary>
+                @for (x of blockedLinks(); track x.id + x.effect) {
+                  <button
+                    class="lab-card-chip"
+                    [cardPreview]="preview(catalog().get(x.id))"
+                    (click)="inspectCard(catalog().get(x.id))"
+                  >
+                    {{ name(x.id) }} · {{ graphRelation(x.relation) }}
+                  </button>
+                }
+              </details>
+            }
+          } @else if (graphStatus() === 'ready') {
+            <p class="lab-muted">
+              {{
+                t(
+                  'Nessun callback strutturale disponibile per questa carta.',
+                  'No structural callback evidence for this card.'
+                )
+              }}
+            </p>
+          }
+        </div>
+      </details>
     }
     @if (inspected(); as c) {
       <div class="lab-inspect-scrim" (click)="inspected.set(null)">

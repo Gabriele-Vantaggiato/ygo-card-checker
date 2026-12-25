@@ -1,0 +1,194 @@
+/* Progressive disclosure: keep the choice and legal deck visible, reveal evidence on demand. */
+.lab-disclosure {
+  display: block;
+  padding: 12px 14px;
+}
+.lab-disclosure-summary,
+.lab-mini-disclosure > summary {
+  cursor: pointer;
+  list-style: none;
+  min-width: 0;
+}
+.lab-disclosure-summary::-webkit-details-marker,
+.lab-mini-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.lab-disclosure-summary {
+  flex-wrap: nowrap;
+}
+.lab-disclosure-summary > div {
+  flex: 1;
+  min-width: 0;
+}
+.lab-disclosure-summary h2 {
+  font-size: 1.12rem;
+}
+.lab-disclosure-summary::after,
+.lab-mini-disclosure > summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin: 0 4px 4px 8px;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+.lab-disclosure[open] > summary::after,
+.lab-mini-disclosure[open] > summary::after {
+  transform: rotate(225deg);
+  margin-bottom: 0;
+}
+.lab-disclosure-summary:focus-visible,
+.lab-mini-disclosure > summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.lab-disclosure-body {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding-top: 12px;
+}
+.lab-disclosure:not([open]) > .lab-disclosure-body,
+.lab-mini-disclosure:not([open]) > :not(summary) {
+  display: none;
+}
+.lab-mini-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--ygo-muted);
+  font-weight: 650;
+  padding: 7px 0;
+  min-height: 32px;
+}
+.lab-goal-tech {
+  border-top: 1px solid var(--ygo-edge);
+}
+.lab-cycle-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.lab-cycle-list h3 {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 650;
+}
+.lab-cycle-row {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--ygo-edge);
+  background: var(--ygo-surface-raised);
+  border-radius: 12px;
+  min-width: 0;
+}
+.lab-cycle-selected {
+  border-color: var(--color-primary);
+}
+.lab-cycle-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.lab-cycle-title {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.lab-cycle-title b {
+  font-size: 0.9rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.lab-cycle-title small {
+  font-size: 0.69rem;
+  color: var(--ygo-muted);
+}
+.lab-cycle-row-head > button {
+  flex-shrink: 0;
+  min-height: 36px;
+}
+.lab-cycle-keycards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.lab-cycle-keycard {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+  text-align: left;
+  font-size: 0.69rem;
+  line-height: 1.25;
+  padding: 3px;
+  border-radius: 6px;
+}
+.lab-cycle-keycard:hover,
+.lab-cycle-keycard:focus-visible {
+  background: var(--ygo-selected);
+}
+.lab-cycle-keycard span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lab-cycle-keycard img {
+  width: 32px;
+  height: auto;
+  aspect-ratio: 0.69;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+.lab-cycle-evidence {
+  margin: 0;
+  grid-template-columns: 1fr;
+}
+.lab-cycle-reference {
+  display: grid;
+  gap: 2px;
+}
+.lab-cycle-reference > button {
+  justify-self: start;
+}
+@media (max-width: 480px) {
+  .lab-disclosure {
+    padding: 11px;
+  }
+  .lab-disclosure-summary h2 {
+    font-size: 1rem;
+  }
+  .lab-disclosure-summary .badge {
+    max-width: 9rem;
+    white-space: normal;
+    height: auto;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .lab-cycle-row {
+    padding: 8px;
+  }
+  .lab-cycle-keycard {
+    gap: 4px;
+    font-size: 0.63rem;
+  }
+  .lab-cycle-keycard img {
+    width: 25px;
+  }
+  .lab-cycle-title b {
+    font-size: 0.82rem;
+  }
+  .lab-cycle-row-head > button {
+    padding-inline: 8px;
+    font-size: 0.72rem;
+  }
+}

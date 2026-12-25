@@ -18,8 +18,8 @@ const sections = [
     title: 'Adaptive / Cyclic construction',
     route: '/adaptive-lab',
     image: null,
-    it: 'Nuove varianti di costruzione: partner dagli effetti, pacchetti del pool, riferimenti e recupero delle risorse, con confronto contro il prototipo originale. Le proposte sono sperimentali, non un aumento di win rate dimostrato.',
-    en: 'New construction variants: effect partners, full-pool packages, references and resource recovery, with comparison against the original prototype. Experimental proposals, not a proven win-rate increase.',
+    it: 'Nuove varianti di costruzione: partner dagli effetti, pacchetti del pool, riferimenti e recupero delle risorse, con confronto contro il prototipo originale. Le proposte sono sperimentali, non un aumento di win rate dimostrato. Scegli fra le varianti con tre carte chiave; dettagli e pannelli si aprono solo quando servono.',
+    en: 'New construction variants: effect partners, full-pool packages, references and resource recovery, with comparison against the original prototype. Experimental proposals, not a proven win-rate increase. Compare variants with three key cards; expand details and workspace panels only when needed.',
   },
   {
     title: 'Filtri multipli / Multi-select filters',

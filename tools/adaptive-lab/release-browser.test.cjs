@@ -132,7 +132,24 @@ async function scenario(browser, base, mobile) {
     await generated.waitFor();
     assert.match(await generated.innerText(), /Heraldic Beast Leo/);
     assert.ok((await generated.getByTestId('cycle-variant').count()) >= 2);
+    const rows = generated.getByTestId('cycle-variant');
+    for (const row of await rows.all()) {
+      assert.ok((await row.getByTestId('cycle-keycards').locator('button').count()) <= 3);
+      assert.equal(await row.getByTestId('cycle-variant-details').evaluate((e) => e.open), false);
+    }
+    const detail = rows.filter({ hasText: 'Nuovo pacchetto' }).getByTestId('cycle-variant-details');
+    await detail.locator('summary').click();
+    assert.match(await detail.innerText(), /61.9%|61,9%/);
+    await detail.locator('summary').click();
+    for (const id of ['synergy-panel', 'deck-panel', 'deck-fit-helper', 'lab-goal-details'])
+      assert.equal(
+        await p.getByTestId(id).evaluate((e) => e.open),
+        false,
+        id + ' initially collapsed',
+      );
     await generated.getByRole('button', { name: 'Usa riferimento originale' }).click();
+    const pool = p.getByTestId('synergy-panel');
+    await pool.locator(':scope > summary').click();
 
     await p.getByTestId('lab-level-4').click();
     await p.getByTestId('lab-level-6').click();
@@ -141,12 +158,14 @@ async function scenario(browser, base, mobile) {
     await p.getByTestId('lab-level-4').click();
     await p.getByTestId('lab-level-6').click();
     const helper = p.getByTestId('deck-fit-helper');
+    await helper.locator(':scope > summary').click();
     await helper.getByTestId('deck-fit-run').click();
     await helper.getByText('Scambi da provare', { exact: true }).waitFor();
     assert.match(await helper.innerText(), /non brick rate/);
     await p.getByText('Controlli HAT OK', { exact: true }).waitFor();
 
-    if (!mobile && process.env.CAPTURE_RELEASE_PREVIEWS)
+    if (!mobile && process.env.CAPTURE_RELEASE_PREVIEWS) {
+      await p.getByTestId('lab-goal-details').locator(':scope > summary').click();
       await p
         .locator('.lab-path')
         .first()
@@ -155,7 +174,15 @@ async function scenario(browser, base, mobile) {
           type: 'jpeg',
           quality: 90,
         });
+    }
     await p.getByRole('button', { name: /^Protocollo(?: Debolezze)?/ }).click();
+    for (const id of ['study-panel', 'evolution-panel', 'scenario-panel', 'effect-panel'])
+      assert.equal(
+        await p.getByTestId(id).evaluate((e) => e.open),
+        false,
+        id + ' initially collapsed',
+      );
+    await p.getByTestId('study-panel').locator(':scope > summary').click();
     await p.getByText(/43 mani senza starter/).waitFor();
     await p.getByRole('button', { name: /Protocollo Studio/ }).click();
     await layout('Protocollo Studio');
@@ -273,6 +300,7 @@ async function scenario(browser, base, mobile) {
     assert.ok(evidence.tags.lua.includes('attach-material'));
 
     await p.goto(base + '/adaptive-lab?seed=923596');
+    await p.getByTestId('synergy-panel').locator(':scope > summary').click();
     await p.getByTestId('lab-family-select').waitFor();
     await p
       .locator('[data-testid="lab-family-select"] option[value="set:114"]')
@@ -311,6 +339,7 @@ async function scenario(browser, base, mobile) {
       .waitFor();
     await p.getByTestId('anchor-plan-kind').waitFor();
     assert.match(await p.getByTestId('anchor-plan-kind').innerText(), /40 carte/);
+    await p.getByTestId('lab-goal-details').locator(':scope > summary').click();
     assert.match(await p.getByTestId('anchor-plan-notes').innerText(), /Ancient Rules/);
     if (!mobile && process.env.CAPTURE_RELEASE_PREVIEWS) {
       await p.getByTestId('anchor-plan-notes').screenshot({

@@ -152,7 +152,12 @@ type DeckRow = { id: number; cards: number; card?: LabCard; section: DeckSection
   imports: [FormsModule, CardPreviewDirective, TranslatePipe, NativeCardMetadataComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './adaptive-lab.page.html',
-  styleUrls: ['./adaptive-lab.page.css', './adaptive-lab.controls.css', './adaptive-lab.cards.css'],
+  styleUrls: [
+    './adaptive-lab.page.css',
+    './adaptive-lab.controls.css',
+    './adaptive-lab.cards.css',
+    './adaptive-lab.compact.css',
+  ],
 })
 export class AdaptiveLabPage {
   readonly store = inject(DecklistStore);
@@ -226,6 +231,7 @@ export class AdaptiveLabPage {
   readonly workspaceTab = signal<'build' | 'test' | 'protocol'>('build');
   readonly deckSection = signal<DeckSection>('main');
   readonly poolMode = signal<'synergy' | 'all' | 'effect'>('synergy');
+  readonly poolRevealed = signal(false);
   readonly poolQuery = signal('');
   readonly filterKind = signal('all');
   readonly filterAttr = signal('all');
@@ -673,6 +679,7 @@ export class AdaptiveLabPage {
     this.seedGoal.set(null);
     this.cyclePlan.set(null);
     this.cycleChoice.set(null);
+    this.poolRevealed.set(false);
     this.base.set(cloneDeck(deck));
     this.draft.set(cloneDeck(deck));
     this.source.set(name);
@@ -761,6 +768,40 @@ export class AdaptiveLabPage {
         : this.t('Riferimento ripristinato.', 'Reference restored.'),
     );
     this.sample();
+  }
+  cycleTitle(v: CycleVariant) {
+    const [label, suffix] = v.title.split(' / ');
+    if (!suffix) return v.title;
+    const title = label.replace(/\b\w/g, (c) => c.toUpperCase());
+    const labels: Record<string, [string, string]> = {
+      'discovered package': ['Nuovo pacchetto', 'Discovered package'],
+      'starter core': ['Core di partenza', 'Starter core'],
+      cycle: ['Recupero', 'Recovery'],
+    };
+    const l = labels[suffix];
+    return l ? title + ' · ' + this.t(l[0], l[1]) : v.title;
+  }
+  cycleKeyCards(variant: CycleVariant, goalId: number): LabCard[] {
+    const present = new Set([...variant.deck.main, ...variant.deck.extra]);
+    const score = new Map<number, number>();
+    for (const e of variant.metrics.connections) {
+      for (const id of [e.card, e.partner]) {
+        if (id === goalId || !present.has(id)) continue;
+        score.set(
+          id,
+          (score.get(id) ?? 0) + e.weight + (e.card === goalId || e.partner === goalId ? 100 : 0),
+        );
+      }
+    }
+    const ids = [...new Set([...score.keys(), ...variant.added])]
+      .filter((id) => id !== goalId && present.has(id) && this.catalog().has(id))
+      .sort(
+        (a, b) =>
+          (score.get(b) ?? 0) - (score.get(a) ?? 0) ||
+          Number(variant.added.includes(b)) - Number(variant.added.includes(a)) ||
+          a - b,
+      );
+    return ids.slice(0, 3).map((id) => this.catalog().get(id)!);
   }
   cycleLabel(kind: string) {
     const labels: Record<string, [string, string]> = {
@@ -1088,6 +1129,7 @@ export class AdaptiveLabPage {
       this.section.set('main');
   }
   setPoolMode(mode: 'synergy' | 'all' | 'effect') {
+    this.poolRevealed.set(true);
     if (mode === 'effect') this.loadGraph();
     this.poolMode.set(mode);
     this.filterPage.set(0);
