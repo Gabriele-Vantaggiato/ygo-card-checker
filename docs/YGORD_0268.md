@@ -14,3 +14,7 @@ Verification commands: npm run quality; npm run build; npm run test:release:brow
 
 - Fixed random cohort: 48 duels (24 paired, 0 failures/caps), both policies 9 wins / 15 losses. New replay rules did not fire in this cohort; no improvement claim. Six targeted legal fixed-opening fixtures independently completed; one actual costly-negate pass observed (seed 65). Shrink guard is unit-tested, not observed in these six. These fixed-opening examples are not strength metrics.
 - Arena native verification: 114 decisions through turn 5, 75 chain snapshots, 10 active chains, 10 identified prompt sources, verified branch/rewind.
+
+## Family browser correction
+
+Explicit family selection opens the full HAT pool, including cards already at their legal copy cap (disabled for additional copies). Native hierarchy uses exact setcode membership; editorial groupings with different membership remain clearly labeled as catalog alternatives. Geargia has six native HAT cards, Geargiano has two nested cards, Gear Gigant X is related only through the editorial grouping. Level chips use the installed YGORD level-star asset via the local allowlisted bridge, with a numeric fallback.

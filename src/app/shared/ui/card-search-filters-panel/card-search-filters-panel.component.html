@@ -234,7 +234,7 @@
         <h3 class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
           {{ t('Livello / Rango / Link esatto', 'Exact Level / Rank / Link') }}
         </h3>
-        <div class="grid grid-cols-8 gap-1">
+        <div class="grid grid-cols-5 gap-1 sm:grid-cols-8">
           <button
             type="button"
             class="btn btn-xs"
@@ -246,13 +246,18 @@
           @for (level of levelChoices; track level) {
             <button
               type="button"
-              class="btn btn-xs"
+              class="btn btn-xs min-h-9 gap-0.5 px-0.5"
               [class.btn-primary]="selected(filters().levels, level)"
               [attr.aria-pressed]="selected(filters().levels, level)"
               [attr.data-testid]="'exact-level-' + level"
               (click)="toggleField('levels', level)"
             >
-              {{ level }}
+              <img
+                class="size-4 object-contain"
+                [src]="levelIcon()"
+                alt=""
+                (error)="iconMissing($event)"
+              />{{ level }}
             </button>
           }
         </div>

@@ -120,6 +120,7 @@ function run(job) {
 }
 // Personal local icon library: allowlisted images only. No game assets are copied to the repository.
 const ICONS = {
+  level: new Set(['level-star.png']),
   'attribute-orbs': new Set(
     ['dark', 'light', 'earth', 'water', 'fire', 'wind', 'divine'].map((x) => x + '.png'),
   ),
@@ -192,13 +193,18 @@ const ICONS = {
   ),
 };
 function localIcon(req, res) {
-  const match = /^\/icons\/(attribute-orbs|pixel|yugipedia)\/([a-z0-9-]+\.png)$/.exec(req.url);
+  const match = /^\/icons\/(attribute-orbs|pixel|yugipedia|level)\/([a-z0-9-]+\.png)$/.exec(
+    req.url,
+  );
   if (!match || !ICONS[match[1]]?.has(match[2])) {
     res.writeHead(404);
     res.end();
     return;
   }
-  const file = path.join(dir, 'assets', 'icons', match[1], match[2]);
+  const file =
+    match[1] === 'level'
+      ? path.join(dir, 'assets', 'icons', match[2])
+      : path.join(dir, 'assets', 'icons', match[1], match[2]);
   try {
     const b = fs.readFileSync(file);
     const png = b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a',

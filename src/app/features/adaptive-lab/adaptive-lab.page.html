@@ -734,7 +734,12 @@
                     [attr.data-testid]="'lab-level-' + level"
                     (click)="chooseLevel(level)"
                   >
-                    {{ level }}
+                    <img
+                      class="size-4 object-contain"
+                      [src]="levelIcon()"
+                      alt=""
+                      (error)="iconMissing($event)"
+                    />{{ level }}
                   </button>
                 }
               </div>
@@ -846,19 +851,21 @@
               <div class="lab-filter-group">
                 <small>{{ t('Archetipi del mazzo', 'Deck archetypes') }}</small>
                 <div class="lab-icon-strip">
-                  @for (a of quickArchetypes(); track a) {
+                  @for (a of quickArchetypes(); track a.value) {
                     <button
                       class="lab-filter-icon archetype-real"
-                      [class.active]="selected(filterArchetype(), a)"
-                      [attr.aria-pressed]="selected(filterArchetype(), a)"
-                      (click)="chooseArchetype(a)"
+                      [class.active]="selected(filterArchetype(), a.value)"
+                      [attr.aria-pressed]="selected(filterArchetype(), a.value)"
+                      [attr.aria-label]="a.label"
+                      [attr.data-testid]="'lab-family-chip-' + a.value"
+                      (click)="chooseArchetype(a.value)"
                     >
                       <img
                         class="lab-game-icon"
-                        [src]="icon('archetype', a)"
+                        [src]="icon('archetype', a.value)"
                         alt=""
                         (error)="iconMissing($event)"
-                      /><small>{{ a }}</small>
+                      /><small>{{ a.label }}</small>
                     </button>
                   }
                 </div>
@@ -878,14 +885,17 @@
                 ><select
                   class="select select-sm"
                   [ngModel]="filterArchetype().includes('|') ? 'multi' : filterArchetype()"
-                  (ngModelChange)="filterArchetype.set($event); filterPage.set(0)"
+                  data-testid="lab-family-select"
+                  (ngModelChange)="selectArchetype($event)"
                 >
                   <option value="all">{{ t('Tutti gli archetipi', 'All archetypes') }}</option>
                   @if (filterArchetype().includes('|')) {
-                    <option value="multi" disabled>{{ selectionLabel(filterArchetype()) }}</option>
+                    <option value="multi" disabled>{{ familyNames() }}</option>
                   }
-                  @for (a of archetypes(); track a) {
-                    <option [value]="a">{{ a }}</option>
+                  @for (a of archetypes(); track a.value) {
+                    <option [value]="a.value">
+                      {{ a.label }} ({{ a.main }} M / {{ a.extra }} E)
+                    </option>
                   }
                 </select></label
               >
@@ -956,8 +966,23 @@
               }}
             </p>
           }
+          @if (selectedFamilies().length) {
+            <p class="lab-muted" data-testid="lab-family-summary">
+              @for (a of selectedFamilies(); track a.value) {
+                <span>{{ a.label }}: {{ a.main }} Main / {{ a.extra }} Extra. </span>
+              }
+              {{
+                t(
+                  'Le carte al limite restano visibili nel pool completo.',
+                  'Cards at the copy limit stay visible in the full pool.'
+                )
+              }}
+            </p>
+          }
           <div class="lab-results-head">
-            <span>{{ filteredPool().length }} {{ t('carte', 'cards') }}</span>
+            <span data-testid="lab-pool-count"
+              >{{ filteredPool().length }} {{ t('carte', 'cards') }}</span
+            >
             <div>
               <button
                 class="btn btn-xs"
@@ -1011,10 +1036,18 @@
                 <small [title]="reason(c.reasons[0])">{{ reason(c.reasons[0]) }}</small>
                 <button
                   class="lab-add btn btn-sm"
+                  [disabled]="!canTryAdd(c.card)"
+                  [title]="ownedCopies(c.card) + '/' + c.card.max"
                   (click)="tryAdd(c)"
                   [attr.aria-label]="t('Prova ', 'Try ') + c.card.name"
                 >
-                  {{ cut() !== null ? t('Scambia', 'Swap') : '＋1' }}
+                  {{
+                    !canTryAdd(c.card) && ownedCopies(c.card) >= c.card.max
+                      ? ownedCopies(c.card) + '/' + c.card.max
+                      : cut() !== null
+                        ? t('Scambia', 'Swap')
+                        : '+1'
+                  }}
                 </button>
               </article>
             } @empty {

@@ -63,6 +63,7 @@ export class ProtocolCatalogService {
         const data = {
           cards: catalog,
           aliases: dictionary.italian,
+          families: dictionary.sets,
           profiles: new Map(Object.entries(semantic.profiles).map(([id, p]) => [Number(id), p])),
           opponents,
           trainingOpponents: validTrainingOpponents(catalog),

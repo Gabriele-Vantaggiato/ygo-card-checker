@@ -209,6 +209,9 @@ export class CardSearchFiltersPanelComponent {
   icon(group: 'attribute-orbs' | 'pixel' | 'yugipedia', file: string): string {
     return this.iconRoot + group + '/' + file + '.png';
   }
+  levelIcon() {
+    return this.iconRoot + 'level/level-star.png';
+  }
   iconMissing(event: Event) {
     (event.target as HTMLImageElement).style.display = 'none';
   }

@@ -136,3 +136,17 @@ test('multiple options are exact unions in each row, intersections across rows',
     { attribute: 'DARK|LIGHT', levels: '4|6' },
   );
 });
+
+test('Geargia parent and Geargiano child resolve exact HAT membership independently', () => {
+  const geargia = filter({ setcode: '114' }, '', false, hat);
+  const child = filter({ setcode: '4210' }, '', false, hat);
+  assert.equal(geargia.length, 6);
+  assert.equal(child.length, 2);
+  assert.ok(child.every((x) => geargia.includes(x)));
+  const label = filter({ archetype: 'Geargia' }, '', false, hat);
+  assert.equal(label.length, 7);
+  assert.equal(
+    entries.find((c) => label.includes(c.id) && !geargia.includes(c.id))?.name,
+    'Gear Gigant X',
+  );
+});

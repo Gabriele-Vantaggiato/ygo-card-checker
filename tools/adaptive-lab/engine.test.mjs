@@ -1,3 +1,4 @@
+import { familyFacets, matchesFamily } from '../../src/app/core/duel-lab/family-filters.ts';
 import {
   validTrainingOpponents,
   YGORD_0268_TRAINING,
@@ -227,4 +228,36 @@ test('0.2.68 training lists all pass both HAT validators, never contaminate hist
   }
   opponents[0].main.pop();
   assert.equal(YGORD_0268_TRAINING[0].main.length, 40);
+});
+
+test('native families match hierarchical setcodes and all facet counts, including Geargia', () => {
+  const dictionary = json('card-knowledge/search-dictionary.json').sets;
+  const opts = familyFacets(catalog.values(), dictionary);
+  for (const f of opts) {
+    const cards = [...catalog.values()].filter((c) => matchesFamily(c, f.value));
+    assert.equal(cards.filter((c) => !c.isExtraDeck).length, f.main, f.value);
+    assert.equal(cards.filter((c) => c.isExtraDeck).length, f.extra, f.value);
+  }
+  const geargia = opts.find((o) => o.value === 'set:114');
+  assert.deepEqual([geargia.label, geargia.main, geargia.extra], ['Geargia', 6, 0]);
+  const geargiano = opts.find((o) => o.value === 'set:4210');
+  assert.deepEqual([geargiano.label, geargiano.main, geargiano.extra], ['Geargiano', 2, 0]);
+  const members = [...catalog.values()]
+    .filter((c) => matchesFamily(c, 'set:114'))
+    .map((c) => c.name)
+    .sort();
+  assert.deepEqual(
+    members,
+    [
+      'Geargiaccelerator',
+      'Geargiagear',
+      'Geargiarmor',
+      'Geargiano',
+      'Geargiano Mk-II',
+      'Geargiarsenal',
+    ].sort(),
+  );
+  assert.ok(!members.includes('Gear Gigant X'));
+  const editorial = opts.find((o) => o.value === 'label:Geargia');
+  assert.deepEqual([editorial.main, editorial.extra], [6, 1]);
 });

@@ -29,6 +29,7 @@ export type ProtocolCatalog = {
   opponents: readonly ReferenceDeck[];
   trainingOpponents?: readonly ReferenceDeck[];
   aliases?: Readonly<Record<string, string>>;
+  families?: Readonly<Record<string, readonly [string | null, string | null]>>;
 };
 export type ProtocolRisk = {
   noMarker: number | null;

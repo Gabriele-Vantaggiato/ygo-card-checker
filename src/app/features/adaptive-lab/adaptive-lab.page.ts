@@ -1,4 +1,11 @@
 import {
+  familyFacets,
+  cardFamilyKeys,
+  matchesFamily,
+  type FamilyDictionary,
+} from '../../core/duel-lab/family-filters';
+import { quantityByName } from '../../core/duel-lab/deck-rules';
+import {
   matchChoice,
   selectedChoice,
   toggleChoice,
@@ -154,6 +161,7 @@ export class AdaptiveLabPage {
   private readonly destroy = inject(DestroyRef);
   readonly catalog = signal<ReadonlyMap<number, LabCard>>(new Map());
   readonly aliases = signal<Readonly<Record<string, string>>>({});
+  readonly families = signal<FamilyDictionary>({});
   readonly profiles = signal<ReadonlyMap<number, SemanticCardProfile>>(new Map());
   readonly corpus = signal<ReferenceDeck[]>([]);
   readonly localRefs = signal<ReferenceDeck[]>([]);
@@ -270,24 +278,26 @@ export class AdaptiveLabPage {
       ),
     ].sort(),
   );
-  readonly quickArchetypes = computed(() =>
-    [
-      ...new Set(
-        [
-          this.goalCard()?.archetype,
-          ...this.draft().main.map((id) => this.catalog().get(id)?.archetype),
-          ...this.draft().extra.map((id) => this.catalog().get(id)?.archetype),
-        ].filter((x): x is string => !!x),
-      ),
-    ].slice(0, 8),
+  readonly archetypes = computed(() => familyFacets(this.catalog().values(), this.families()));
+  readonly quickArchetypes = computed(() => {
+    const keys = new Set<string>();
+    for (const card of [
+      this.goalCard(),
+      ...[...this.draft().main, ...this.draft().extra].map((id) => this.catalog().get(id)),
+    ]) {
+      if (card) for (const key of cardFamilyKeys(card)) keys.add(key);
+    }
+    const index = new Map(this.archetypes().map((x) => [x.value, x]));
+    return [...keys].flatMap((k) => (index.has(k) ? [index.get(k)!] : [])).slice(0, 8);
+  });
+  readonly selectedFamilies = computed(() =>
+    this.archetypes().filter((a) => filterChoices(this.filterArchetype()).includes(a.value)),
   );
-  readonly archetypes = computed(() =>
-    [
-      ...new Set(
-        [...this.catalog().values()].map((c) => c.archetype).filter((x): x is string => !!x),
-      ),
-    ].sort(),
-  );
+  familyNames() {
+    return this.selectedFamilies()
+      .map((a) => a.label)
+      .join(' / ');
+  }
   readonly visibleDeckRows = computed(() =>
     this.cards().filter((r) => r.section === this.deckSection()),
   );
@@ -509,7 +519,7 @@ export class AdaptiveLabPage {
         matchChoice(glyph, (value) => t.includes(value)) &&
         matchChoice(attr, (value) => c.attribute === value) &&
         matchChoice(race, (value) => c.race === value) &&
-        matchChoice(arch, (value) => c.archetype === value) &&
+        matchChoice(arch, (value) => matchesFamily(c, value)) &&
         matchChoice(levels, (value) => c.level != null && Number(value) === c.level) &&
         matchChoice(support, (value) =>
           value === 'rankup'
@@ -520,7 +530,7 @@ export class AdaptiveLabPage {
           c.name.toLowerCase().includes(q) ||
           String(c.id) === q ||
           (c.archetype ?? '').toLowerCase().includes(q)) &&
-        (owned.get(c.id) ?? 0) < c.max
+        (this.poolMode() === 'all' || (owned.get(c.id) ?? 0) < c.max)
       );
     });
   });
@@ -617,6 +627,7 @@ export class AdaptiveLabPage {
       if (this.destroy.destroyed) return;
       this.catalog.set(data.cards);
       this.aliases.set(data.aliases ?? {});
+      this.families.set(data.families ?? {});
       this.profiles.set(data.profiles);
       this.corpus.set([...data.opponents]);
       this.trainingRefs.set([...(data.trainingOpponents ?? [])]);
@@ -1103,8 +1114,24 @@ export class AdaptiveLabPage {
   }
   chooseArchetype(id: string) {
     this.filterArchetype.update((v) => toggleChoice(v, id) || 'all');
+    if (this.filterArchetype() !== 'all') this.setPoolMode('all');
     this.filterPage.set(0);
   }
+  selectArchetype(id: string) {
+    this.filterArchetype.set(id);
+    if (id !== 'all') this.setPoolMode('all');
+    this.filterPage.set(0);
+  }
+  ownedCopies(c: LabCard) {
+    return quantityByName(this.draft(), this.catalog(), c);
+  }
+  canTryAdd(c: LabCard) {
+    return editDeck(this.draft(), this.section(), c.id, this.cut(), this.catalog()) !== null;
+  }
+  levelIcon() {
+    return LOOPBACK + '/icons/level/level-star.png';
+  }
+
   chooseAttr(id: string) {
     this.filterAttr.update((v) => toggleChoice(v, id) || 'all');
     this.filterPage.set(0);

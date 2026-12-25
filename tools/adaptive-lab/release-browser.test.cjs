@@ -267,6 +267,38 @@ async function scenario(browser, base, mobile) {
     assert.equal(evidence.cardId, 69757518);
     assert.ok(evidence.tags.lua.includes('attach-material'));
 
+    await p.goto(base + '/adaptive-lab?seed=923596');
+    await p.getByTestId('lab-family-select').waitFor();
+    await p
+      .locator('[data-testid="lab-family-select"] option[value="set:114"]')
+      .waitFor({ state: 'attached' });
+    await p.getByTestId('lab-family-chip-set:114').click();
+    await p.locator('[data-testid="lab-family-chip-set:114"][aria-pressed="true"]').waitFor();
+    await p
+      .getByTestId('lab-family-summary')
+      .getByText('Geargia: 6 Main / 0 Extra.', { exact: false })
+      .waitFor();
+    await p
+      .getByTestId('lab-pool-count')
+      .filter({ hasText: /^6 carte$/ })
+      .waitFor();
+    const geargiaTiles = p.locator('.lab-results-head + .lab-card-grid .lab-tile-name');
+    assert.deepEqual(
+      (await geargiaTiles.allTextContents()).map((s) => s.trim()).sort(),
+      [
+        'Geargiaccelerator',
+        'Geargiagear',
+        'Geargiarmor',
+        'Geargiano',
+        'Geargiano Mk-II',
+        'Geargiarsenal',
+      ].sort(),
+    );
+    await p.getByTestId('lab-family-select').selectOption('set:4210');
+    await p
+      .getByTestId('lab-pool-count')
+      .filter({ hasText: /^2 carte$/ })
+      .waitFor();
     await p.goto(base + '/adaptive-lab?seed=46986414');
     await p
       .locator('.lab-goal')

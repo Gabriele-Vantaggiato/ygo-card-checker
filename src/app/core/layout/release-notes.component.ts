@@ -18,8 +18,8 @@ const sections = [
     title: 'Filtri multipli / Multi-select filters',
     route: '/search',
     image: null,
-    it: 'Combina piu attributi, tipi, livelli e ranghi nella stessa ricerca. In Adaptive seleziona anche piu ruoli e tipi mostro, senza confondere Main ed Extra.',
-    en: 'Combine multiple attributes, types, levels and ranks. Adaptive also supports multiple roles and monster types, keeping Main and Extra separate.',
+    it: 'Combina piu attributi, tipi, livelli e ranghi nella stessa ricerca. In Adaptive seleziona anche piu ruoli e tipi mostro, senza confondere Main ed Extra. Le famiglie native e le carte correlate del catalogo sono distinte; le carte al limite restano visibili. Stelle originali dal bridge YGORD.',
+    en: 'Combine multiple attributes, types, levels and ranks. Adaptive also supports multiple roles and monster types, keeping Main and Extra separate. Native families and editorial catalogue groups are distinct; cards at the limit stay visible. Original level stars from the YGORD bridge.',
   },
   {
     title: 'YGORD Training 0.2.68',
