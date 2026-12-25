@@ -281,6 +281,11 @@
                 <details class="lab-mini-disclosure" data-testid="cycle-variant-details">
                   <summary>{{ t('Perché questa variante?', 'Why this variant?') }}</summary>
                   <div class="lab-blueprint-notes lab-cycle-evidence">
+                    @if (v.routeNotes; as routeNotes) {
+                      @for (note of routeNotes.it; track $index) {
+                        <p>{{ t(note, routeNotes.en[$index] || note) }}</p>
+                      }
+                    }
                     <p>
                       {{ v.deck.main.length }} Main / {{ v.deck.extra.length }} Extra · +{{
                         v.added.length

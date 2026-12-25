@@ -15,6 +15,7 @@ import {
 } from './support-model';
 import { HIGH_HAND_FRICTION } from './deck-fit-friction.generated';
 import { planAnchor, type AnchorPlan } from './anchor-planner';
+import { resourceRoutePlans, resourceRelation } from './resource-route-planner';
 import { sampleOpening } from './opening-sampler';
 import { CYCLE_VALIDATION } from './cycle-validation.generated';
 import { OPPONENT_GATED_RECYCLERS, OWN_MATERIAL_REFILL } from './cycle-gates.generated';
@@ -37,6 +38,7 @@ export type CycleVariant = {
   removed: number[];
   source: string;
   markers: number[];
+  routeNotes?: { it: string[]; en: string[] };
   validation?: (typeof CYCLE_VALIDATION)[number];
 };
 const keys = (d: LabDeck) =>
@@ -48,6 +50,11 @@ const cards = (ids: readonly number[], catalog: ReadonlyMap<number, LabCard>) =>
   ids.flatMap((id) => (catalog.has(id) ? [catalog.get(id)!] : []));
 const cue = (id: number) => SUPPORT_INDEX[id];
 const strength: Record<string, number> = {
+  'summon-resource': 3,
+  'summon-setup': 5,
+  'alternate-summon': 7,
+  'effect-lock': 7,
+  'lock-protection': 4,
   named: 2,
   resource: 2,
   'discard-effect': 5,
@@ -62,6 +69,8 @@ const strength: Record<string, number> = {
 };
 const recoveryKinds = new Set(['grave-return', 'banish-cycle', 'material-reload', 'resource']);
 const setupKinds = new Set([
+  'summon-setup',
+  'alternate-summon',
   'discard-effect',
   'grave-setup',
   'detach-trigger',
@@ -135,6 +144,10 @@ function specialLink(
   goal: LabCard,
   bridges: LabCard[],
 ): string | null {
+  if (a.id === goal.id && a.id !== b.id) {
+    const relation = resourceRelation(goal, b, main);
+    if (relation) return relation;
+  }
   if (a.id === b.id || !supportPresent(b, main, extra) || !supportPresent(a, main, extra))
     return null;
   if (
@@ -826,6 +839,27 @@ export function cyclicPlan(
 } {
   const reference = planAnchor(goal, catalog, profiles, refs);
   if (!reference.deck) return { reference, recommendation: null, baseline: null, variants: [] };
+  const routes = resourceRoutePlans(goal, catalog, profiles, refs);
+  if (routes[0]?.deck && keys(routes[0].deck) === keys(reference.deck)) {
+    const baseline = analyze(reference.deck, goal, catalog, profiles, []);
+    const variants: CycleVariant[] = routes.slice(1).flatMap((route, i) => {
+      if (!route.deck || !reference.deck) return [];
+      return [
+        {
+          id: 'resource-route-' + goal.id + '-' + i,
+          title: route.referenceName ?? 'Alternative resource route',
+          deck: route.deck,
+          metrics: analyze(route.deck, goal, catalog, profiles, []),
+          added: delta(reference.deck.main, route.deck.main),
+          removed: delta(route.deck.main, reference.deck.main),
+          source: 'resource-route:' + (route.referenceName ?? i),
+          markers: route.markers,
+          routeNotes: { it: route.notes, en: route.englishNotes ?? route.notes },
+        },
+      ];
+    });
+    return { reference, recommendation: null, baseline, variants };
+  }
   const result = generateCycleVariants(goal, reference.deck, catalog, profiles, refs);
   // Prefer a newly discovered coherent module over replacing an entire known deck
   // until paired CPU results are available. Donors remain visible alternatives.

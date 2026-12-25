@@ -1,3 +1,4 @@
+import { resourceRoutePlans } from './resource-route-planner';
 import type { LabCard, LabDeck, ReferenceDeck } from './deck.models';
 import type { SemanticCardProfile } from '../../models/semantic-card.model';
 import { bag, cloneDeck, deckErrors, EMPTY_DECK, editDeck } from './deck-rules';
@@ -1168,6 +1169,8 @@ export function planAnchor(
         accessClaim: 'not-modeled',
       };
   }
+  const resourcePlan = resourceRoutePlans(goal, catalog, profiles, references)[0];
+  if (resourcePlan) return resourcePlan;
   const idx = indexed(catalog, profiles, references);
   const rel = uniqueRelations(directRelations(goal, idx, catalog, profiles)),
     candidates = candidatesFor(rel);

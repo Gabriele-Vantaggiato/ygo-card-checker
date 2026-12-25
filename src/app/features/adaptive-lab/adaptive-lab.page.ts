@@ -782,8 +782,12 @@ export class AdaptiveLabPage {
       else {
         this.feedback.set(
           this.t(
-            'Nessuna variante ciclica sufficientemente supportata; mantengo il riferimento.',
-            'No sufficiently supported cyclic variant; keeping the reference.',
+            result.variants.some((v) => v.source.startsWith('resource-route:'))
+              ? 'Nucleo scelto dalle condizioni di evocazione; esplora le alternative.'
+              : 'Nessuna variante ciclica sufficientemente supportata; mantengo il riferimento.',
+            result.variants.some((v) => v.source.startsWith('resource-route:'))
+              ? 'Core selected by summon conditions; explore alternatives.'
+              : 'No sufficiently supported cyclic variant; keeping the reference.',
           ),
         );
         this.sample();
@@ -850,6 +854,11 @@ export class AdaptiveLabPage {
   }
   cycleLabel(kind: string) {
     const labels: Record<string, [string, string]> = {
+      'summon-resource': ['Risorsa per evocazione', 'Summon resource'],
+      'summon-setup': ['Preparazione evocazione', 'Summon setup'],
+      'alternate-summon': ['Via alternativa di evocazione', 'Alternative summon route'],
+      'effect-lock': ['Effetti complementari', 'Complementary effects'],
+      'lock-protection': ['Protezione del lock', 'Lock protection'],
       'rankup-detach': ['Materiale trasferito, trigger GY', 'Transferred material, GY trigger'],
       'detach-trigger': ['Stacco, trigger GY', 'Detach, GY trigger'],
       'material-reload': [
