@@ -86,6 +86,7 @@ const assert = require('node:assert/strict');
       { timeout: 240000 },
     );
     await p.waitForTimeout(500);
+    await p.getByTestId('learning-notice').waitFor({ state: 'visible' });
     const data = await p.evaluate(() => ({
       duels: JSON.parse(localStorage.getItem('ygocc.duel-learning.v1') || '[]'),
       hands: JSON.parse(localStorage.getItem('ygocc.hand-learning.v1') || '[]'),

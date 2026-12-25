@@ -18,8 +18,8 @@ const sections = [
     title: 'Adaptive / Learning Lab',
     route: '/adaptive-lab',
     image: null,
-    it: 'Le simulazioni alimentano una memoria locale di mani e duelli. Adaptive propone cambi motivati dai dati, li confronta a parità di seed e posto contro tre avversari e verifica le ipotesi migliori su altri tre. Nessuna sostituzione automatica del mazzo originale.',
-    en: 'Simulations feed a local memory of hands and duels. Adaptive proposes evidence-led swaps, compares them on matched seeds and seats against three opponents and checks promising hypotheses against three others. The original deck is never overwritten.',
+    it: 'Le simulazioni alimentano una memoria locale di mani e duelli. Adaptive propone cambi motivati dai dati, li confronta a parità di seed e posto contro tre avversari e verifica le ipotesi migliori su altri tre. Nessuna sostituzione automatica del mazzo originale. Popup di fine test con carte da cambiare, report del boss e importazione di osservazioni precedenti.',
+    en: 'Simulations feed a local memory of hands and duels. Adaptive proposes evidence-led swaps, compares them on matched seeds and seats against three opponents and checks promising hypotheses against three others. The original deck is never overwritten. End-of-test notification with proposed cards, observed boss outcomes and import of previous reports.',
   },
   {
     title: 'Adaptive / Cyclic construction',

@@ -210,3 +210,38 @@ test('tested losing swap is not endlessly proposed after enough paired duels', (
   assert.equal(rejectedLearningSwap(rows, distinct, variant, 'rogue-goat'), true);
   assert.equal(rejectedLearningSwap(rows.slice(0, 8), distinct, variant, 'rogue-goat'), false);
 });
+
+test('goal observation survives re-import and distinguishes conditional wins from access', () => {
+  const target = { ...deck, extra: [20, 21] };
+  const a = batchLearning(target, foe, report([row(1, 'win'), row(2, 'loss')]));
+  const b = batchLearning(
+    target,
+    foe,
+    report(
+      [
+        { ...row(1, 'win'), goalReached: true, goalTurn: 2 },
+        { ...row(2, 'loss'), goalReached: false, goalTurn: null },
+      ],
+      { goalId: 20 },
+    ),
+  );
+  const c = batchLearning(
+    target,
+    foe,
+    report([{ ...row(1, 'win'), goalReached: false, goalTurn: null }], { goalId: 21 }),
+  );
+  const rows = mergeLearning(mergeLearning(a, b), c);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(learningSummary(rows, target, 20).goal, {
+    observed: 2,
+    seen: 1,
+    winsWith: 1,
+    winsWithout: 0,
+  });
+  assert.deepEqual(learningSummary(rows, target, 21).goal, {
+    observed: 1,
+    seen: 0,
+    winsWith: 0,
+    winsWithout: 1,
+  });
+});

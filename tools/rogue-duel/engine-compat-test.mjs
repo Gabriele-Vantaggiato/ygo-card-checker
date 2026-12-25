@@ -46,7 +46,7 @@ for (const [a, b, seed, seat] of cases) {
     scripts,
     data,
     job,
-    version: '0.2.68',
+    version: '0.2.69',
     enabled: true,
     redmdEnabled: true,
   });

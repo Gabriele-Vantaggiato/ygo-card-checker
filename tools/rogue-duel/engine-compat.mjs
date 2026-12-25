@@ -1,4 +1,4 @@
-// Batch-only opt-in compatibility for verified installed Rogue Duelist 0.2.67.
+// Batch-only opt-in compatibility for verified installed Rogue Duelist 0.2.67 / 0.2.68.
 import { createHash } from 'node:crypto';
 import { getCatalog } from './common.mjs';
 import path from 'node:path';
@@ -93,7 +93,7 @@ export function applyEngineCompat({
     skipped: [],
   };
   if (!enabled && !redmdEnabled) return { scripts, stats };
-  if (version !== '0.2.67') {
+  if (!['0.2.67', '0.2.68'].includes(version)) {
     stats.skipped.push('Unsupported runtime version');
     return { scripts, stats };
   }
@@ -125,7 +125,9 @@ export function applyEngineCompat({
       stats.skipped.push('Unverified chain/core script combination');
     else replace('chain.lua', scripts['chain.lua'].replace(TARGET, PATCHED));
   }
-  if (redmdEnabled && ids.includes(88264978) && !scripts['c88264978.lua']) {
+  if (redmdEnabled && version !== '0.2.67')
+    stats.skipped.push('REDMD compatibility only verified for 0.2.67');
+  if (redmdEnabled && version === '0.2.67' && ids.includes(88264978) && !scripts['c88264978.lua']) {
     // Restore only the known contemporary-errata exact local member; do not copy it to the repo.
     let source = redmdSource;
     if (source === undefined) source = localRedmd();

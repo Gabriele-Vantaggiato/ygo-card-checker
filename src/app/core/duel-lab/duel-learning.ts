@@ -25,6 +25,7 @@ export type LearningRow = DuelOutcome & {
   guided: boolean;
   goal: number | null;
   learning: LearningObservation;
+  goalObservations?: Record<string, { seen: boolean; turn: number | null }>;
 };
 export const deckIdentity = (d: LabDeck) =>
   JSON.stringify([d.main, d.extra, d.side].map((ids) => [...ids].sort((a, b) => a - b)));
@@ -93,6 +94,15 @@ export function batchLearning(deck: LabDeck, opponent: LabDeck, report: unknown)
         testedSeat: row.testedSeat,
         result: row.result,
         learning: observation,
+        ...(typeof r['goalId'] === 'number' &&
+        [...deck.main, ...deck.extra].includes(r['goalId']) &&
+        typeof row.goalReached === 'boolean'
+          ? {
+              goalObservations: {
+                [String(r['goalId'])]: { seen: row.goalReached, turn: row.goalTurn ?? null },
+              },
+            }
+          : {}),
       },
     ];
   });
@@ -113,7 +123,13 @@ export function mergeLearning(old: readonly LearningRow[], incoming: readonly Le
       r.training ? r.learning.opening : null,
     ]);
   const map = new Map(old.map((r) => [key(r), r]));
-  for (const r of incoming) map.set(key(r), r);
+  for (const r of incoming) {
+    const prior = map.get(key(r));
+    map.set(key(r), {
+      ...r,
+      goalObservations: { ...prior?.goalObservations, ...r.goalObservations },
+    });
+  }
   return [...map.values()].slice(-1200);
 }
 export function liveLearning(rows: readonly LearningRow[], deck: LabDeck, profile: string) {
@@ -129,7 +145,16 @@ export function liveLearning(rows: readonly LearningRow[], deck: LabDeck, profil
   const signature = all.at(-1)?.signature;
   return all.filter((r) => r.signature === signature);
 }
-export function learningSummary(rows: readonly LearningRow[], deck: LabDeck) {
+export function learningSummary(
+  rows: readonly LearningRow[],
+  deck: LabDeck,
+  goalId: number | null = null,
+) {
+  const goalRows =
+    goalId === null
+      ? []
+      : rows.filter((r) => typeof r.goalObservations?.[String(goalId)]?.seen === 'boolean');
+  const seenGoal = goalRows.filter((r) => r.goalObservations![String(goalId)].seen);
   const wins = rows.filter((r) => r.result === 'win').length;
   const cards = [...new Set(deck.main)]
     .map((id) => {
@@ -155,6 +180,14 @@ export function learningSummary(rows: readonly LearningRow[], deck: LabDeck) {
   const lostBoard = rows.filter((r) => r.learning.lostBoard).length;
   return {
     games: rows.length,
+    goal: {
+      observed: goalRows.length,
+      seen: seenGoal.length,
+      winsWith: seenGoal.filter((r) => r.result === 'win').length,
+      winsWithout: goalRows.filter(
+        (r) => !r.goalObservations![String(goalId)].seen && r.result === 'win',
+      ).length,
+    },
     wins,
     opponents: new Set(rows.map((r) => r.opponent)).size,
     ownTurns: rows.reduce((a, r) => a + r.learning.ownTurns, 0),

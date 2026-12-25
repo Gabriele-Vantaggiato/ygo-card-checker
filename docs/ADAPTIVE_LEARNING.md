@@ -78,3 +78,53 @@ against 7/12 (Advanced Heraldry Art -> Soul Charge; Advanced Heraldry Art ->
 Rank-Up-Magic Argent Chaos Force). Neither was promoted. Reloading the browser
 restored all 60 observations and the opening sample. This is a separate sample
 from the command-line benchmark above.
+## Last Warrior: feedback and targeted experiments (0.2.68)
+
+With the verified Maxx C compatibility active, 100+100 matches against
+Bujin completed with no failures. Baseline 31%, cyclic draft 34%; 19/100
+draft summons of the target were observed, with 13/19 wins versus 21/81
+without observing the target. An association, not proof of causation.
+The learning loop also tried E - Emergency Call -> Fusion Sage (5/12 vs
+3/12) and Polymerization -> Fusion Sage (5/12 vs 5/12); both rejected.
+
+Three pre-specified manual tech packages were explored at eight games per
+matchup (Bujin/Geargia/Mermail), same seeds and both seats, Tactical v2 vs
+Rogue GOAT. Baseline 11/24; two Dark Bribe replacing Fusion Recovery 12/24;
+Earth Hex + Lance 12/24; Fusion Gate + Dark Bribe 13/24. Gate was tested
+on Infernity/Lightsworn/Madolche with fresh seeds, 13/24 against baseline
+14/24, and not promoted. Two fixed alternative packages then had a
+separate 36-pair confirmation (12 per opponent, seed 823229+i*314159):
+Protection 20/36 vs 21/36; Earth route 23/36 vs 21/36 (positive against
+Infernity/Lightsworn, negative against Madolche). Across discovery and
+confirmation Earth route 35/60 vs 32/60; boss 27/60 vs 21/60. Keep the
+candidate experimental; no statistically proven general improvement.
+Changes: -2 E - Emergency Call, -1 Fusion Recovery, -1 Miracle Fusion;
++2 The Earth - Hex-Sealed Fusion, +2 Forbidden Lance. Deck still 40/11.
+Reproduction: benchmark-last-warrior.mjs <exported comparison> <result>,
+then benchmark-last-warrior-secondary.mjs <result> <confirmation>.
+
+The UI now retains actual observed goal outcomes by goal ID, preserving
+them across same-seed imports; a comparison can be imported from its
+own JSON export without double-counting rows. Normal (unguided) learning
+comparisons request goal observations but do not optimize the CPU to
+summon the goal. The end-of-batch popup shows up to two candidate swaps,
+reasons and the route into the verified evolution loop. On completion it
+shows the actual paired result and only offers Apply if confirmed.
+### Learned swap and larger verification
+
+After importing the corrected duel report and testing from the actual
+notification, Adaptive selected one Polymerization -> one The Warrior Returning
+Alive. Discovery 3/12 vs 1/12, holdout 10/12 vs 9/12, all pairs completed.
+Daniele adopted it experimentally. Independent larger validation on fresh
+seeds used 100 Bujin pairs and 12 pairs each for five other archetypes:
+320/320 completed; 58/160 vs 56/160 wins (36.25% vs 35%, paired bootstrap
+95% interval -1.875 to +4.375 percentage points), target observed 44 times
+in each arm. Bujin 26/100 vs 27/100. Small improvement, not statistically
+conclusive. Saved as a separate legal draft (40/11), original preserved.
+
+The benchmark script accepts the original exported comparison and output
+path: benchmark-last-warrior-learned.mjs <exported comparison> <result>.
+A local bundle of the independent comparisons can be loaded by the UI's
+single JSON import. It is generated only after verifying the complete
+simulation fingerprint matches the corrected GUI report; no data from the
+failed runtime is combined with this stratum.

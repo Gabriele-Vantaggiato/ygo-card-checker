@@ -1679,6 +1679,16 @@
               }}
             </p>
           </details>
+          @if (health()?.engineCompat?.chainEnabled) {
+            <p class="lab-muted">
+              {{
+                t(
+                  'Compatibilità Maxx C attiva (solo duelli HAT CPU).',
+                  'Maxx C compatibility active (HAT CPU duels only).'
+                )
+              }}
+            </p>
+          }
           @if (health()?.effectLabels?.available) {
             <p class="lab-muted">
               {{
@@ -2094,7 +2104,13 @@
           }
         </div>
       </details>
-      <details class="lab-panel lab-disclosure" data-testid="evolution-panel">
+      <details
+        class="lab-panel lab-disclosure"
+        data-testid="evolution-panel"
+        #learningPanel
+        [open]="learningPanelOpen()"
+        (toggle)="learningPanelOpen.set(learningPanel.open)"
+      >
         <summary class="lab-heading lab-disclosure-summary">
           <div>
             <p class="lab-kicker">EVOLUTION LAB</p>
@@ -2122,6 +2138,19 @@
                 <b>{{ d.games }}</b> {{ t('duelli utili', 'usable duels') }} · {{ d.opponents }}
                 {{ t('avversari', 'opponents') }} · {{ d.wins }}W
               </p>
+              @if (d.goal.observed) {
+                <p>
+                  {{ t('Mostro chiave osservato', 'Key monster observed') }}: {{ d.goal.seen }}/{{
+                    d.goal.observed
+                  }}
+                  · {{ t('Vittorie con il boss', 'Wins with boss') }} {{ d.goal.winsWith }}/{{
+                    d.goal.seen
+                  }}
+                  · {{ t('senza', 'without') }} {{ d.goal.winsWithout }}/{{
+                    d.goal.observed - d.goal.seen
+                  }}
+                </p>
+              }
               @if (d.games) {
                 <p>
                   {{ t('Turni conclusi senza mostri', 'Completed turns with no monsters') }}:
@@ -2176,6 +2205,20 @@
                 }}
               </p>
             }
+            <details>
+              <summary>
+                {{ t('Importa un confronto già eseguito', 'Import a previous comparison') }}
+              </summary>
+              <label class="btn btn-sm" [class.btn-disabled]="duelBusy()"
+                >{{ t('Scegli report JSON', 'Choose JSON report')
+                }}<input
+                  type="file"
+                  accept=".json,application/json"
+                  class="sr-only"
+                  [disabled]="duelBusy()"
+                  (change)="importLearningComparison($event)"
+              /></label>
+            </details>
             @if (engineStatus() !== 'ready') {
               <button class="btn btn-sm" [disabled]="duelBusy()" (click)="connect()">
                 {{ t('Collega motore locale', 'Connect local engine') }}
@@ -2814,6 +2857,98 @@
           </div>
         </section>
       </div>
+    }
+    @if (learningNotice(); as notice) {
+      <aside
+        class="lab-learning-notice"
+        role="region"
+        aria-label="Adaptive Learning Lab"
+        data-testid="learning-notice"
+      >
+        <div class="lab-inline lab-learning-notice-head">
+          <strong>{{ t('Adaptive ha imparato', 'Adaptive learned') }}</strong
+          ><button
+            class="btn btn-xs btn-ghost"
+            (click)="learningNotice.set(null)"
+            [attr.aria-label]="t('Ignora', 'Dismiss')"
+          >
+            ×
+          </button>
+        </div>
+        @if (notice === 'batch') {
+          <p>
+            {{ learningDiagnosis().games }}
+            {{ t('duelli validi in memoria', 'valid duels in memory') }} ·
+            {{ t('Proposte da verificare', 'Hypotheses to validate') }}
+          </p>
+          @if (learningDiagnosis().goal.observed) {
+            <p>
+              {{ t('Boss osservato', 'Boss observed') }} {{ learningDiagnosis().goal.seen }}/{{
+                learningDiagnosis().goal.observed
+              }}
+            </p>
+          }
+          @for (s of learningSuggestions(); track s.cut + ':' + s.add) {
+            <div class="lab-learning-swap">
+              <img [src]="art(catalog().get(s.cut))" alt="" /><span>− {{ name(s.cut) }}</span>
+              <img [src]="art(catalog().get(s.add))" alt="" /><span>+ {{ name(s.add) }}</span>
+              <small class="lab-learning-reason">{{ learningSwapReason(s) }}</small>
+            </div>
+          } @empty {
+            <p>
+              {{
+                t(
+                  'Nessuna sostituzione sufficientemente supportata; analizza altri avversari.',
+                  'No sufficiently supported substitution; analyze more opponents.'
+                )
+              }}
+            </p>
+          }
+          <div class="lab-inline">
+            <button
+              class="btn btn-primary btn-sm"
+              [disabled]="duelBusy()"
+              (click)="openLearningFromNotice(true)"
+            >
+              {{ t('Testa miglioramenti', 'Test improvements') }}</button
+            ><button class="btn btn-sm" (click)="openLearningFromNotice()">
+              {{ t('Dettagli', 'Details') }}
+            </button>
+          </div>
+        } @else if (learningResult(); as result) {
+          <p>{{ result.message }}</p>
+          @for (r of result.rounds; track r.swap.cut + ':' + r.swap.add) {
+            <div class="lab-learning-swap">
+              <img [src]="art(catalog().get(r.swap.cut))" alt="" /><span
+                >− {{ name(r.swap.cut) }}</span
+              ><img [src]="art(catalog().get(r.swap.add))" alt="" /><span
+                >+ {{ name(r.swap.add) }}</span
+              >
+            </div>
+            <small
+              >{{ t('Ricerca', 'Exploration') }} {{ pct(r.exploration.baseRate) }} →
+              {{ pct(r.exploration.variantRate) }}
+              @if (r.holdout) {
+                · {{ t('Conferma', 'Holdout') }} {{ pct(r.holdout.baseRate) }} →
+                {{ pct(r.holdout.variantRate) }}
+              }
+            </small>
+          }
+          <div class="lab-inline">
+            @if (result.accepted) {
+              <button class="btn btn-primary btn-sm" (click)="adoptLearnedVariant()">
+                {{ t('Applica variante', 'Apply variant') }}
+              </button>
+            }
+            <button class="btn btn-sm" (click)="openLearningFromNotice()">
+              {{ t('Dettagli', 'Details') }}
+            </button>
+          </div>
+        }
+        <small>{{
+          t('Nessuna modifica senza scelta esplicita.', 'No changes without your choice.')
+        }}</small>
+      </aside>
     }
     @if (feedback()) {
       <div class="lab-toast" role="status">

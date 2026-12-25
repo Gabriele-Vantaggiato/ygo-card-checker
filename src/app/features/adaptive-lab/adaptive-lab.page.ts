@@ -120,6 +120,7 @@ interface Health {
   trainingSupported?: boolean;
   cpuProfiles?: Array<string | { id: string; name?: string }>;
   engineVersion?: string;
+  engineCompat?: { chainEnabled: boolean; redmdEnabled: boolean };
   effectLabels?: { available: boolean; source: string };
   profile?: unknown;
   limitations?: unknown;
@@ -391,10 +392,14 @@ export class AdaptiveLabPage {
   readonly handDiagnosis = computed(() =>
     latestHandLearning(this.learning.hands(), this.draft(), [...this.marked()], this.handSize()),
   );
+  readonly learningNotice = signal<'batch' | 'evolution' | null>(null);
+  readonly learningSuggestions = signal<LearningSwap[]>([]);
+  readonly learningPanelOpen = signal(false);
   readonly learningDiagnosis = computed(() =>
     learningSummary(
       liveLearning(this.learning.rows(), this.draft(), this.effectiveProfile()),
       this.draft(),
+      this.observableGoal(),
     ),
   );
   readonly learningProgress = signal('');
@@ -949,6 +954,8 @@ export class AdaptiveLabPage {
   invalidate() {
     this.fitReport.set(null);
     this.learningResult.set(null);
+    this.learningNotice.set(null);
+    this.learningSuggestions.set([]);
     this.controller?.abort();
     this.evolutionResults.set([]);
     this.evolutionDuelResult.set(null);
@@ -1506,6 +1513,126 @@ export class AdaptiveLabPage {
       )[r] ?? r
     );
   }
+  learningSwapReason(s: LearningSwap) {
+    const cards = this.learningDiagnosis().cards;
+    const cut = cards.find((c) => c.id === s.cut),
+      add = cards.find((c) => c.id === s.add);
+    if (!cut) return '';
+    return (
+      this.t('Trattenuta in mano', 'Retained in hand') +
+      ' ' +
+      cut.retained +
+      '/' +
+      cut.seen +
+      (add?.seen
+        ? ' · ' +
+          this.t('Carta proposta uscita dalla mano', 'Proposed card left hand') +
+          ' ' +
+          add.left +
+          '/' +
+          add.seen
+        : ' · ' + this.t('Sinergia dagli effetti', 'Effect-based synergy'))
+    );
+  }
+  private showLearningNotice() {
+    const deck = this.draft(),
+      catalog = this.catalog(),
+      profile = this.effectiveProfile();
+    const rows = liveLearning(this.learning.rows(), deck, profile);
+    if (!rows.length || deckErrors(deck, catalog).length) return;
+    const protectedIds = new Set([
+      ...this.marked(),
+      ...[this.anchor(), this.seedGoal()].filter((id): id is number => id !== null),
+    ]);
+    const fit = reviewDeckFit(
+      deck,
+      recommend(
+        deck,
+        this.anchor(),
+        catalog,
+        this.profiles(),
+        this.corpus(),
+        'main',
+        this.rogue(),
+        48,
+      ),
+      catalog,
+      this.profiles(),
+      {
+        markers: protectedIds,
+        anchor: this.anchor(),
+        goal: this.goalCard(),
+        seed: Number(this.seed()) >>> 0,
+        handSize: this.handSize(),
+      },
+    );
+    this.learningSuggestions.set(
+      selectLearningSwaps(
+        rows,
+        deck,
+        catalog,
+        this.profiles(),
+        protectedIds,
+        fit.swaps,
+        this.handDiagnosis(),
+      )
+        .filter((s) => {
+          const variant = applyLearningSwap(deck, s, catalog);
+          return variant && !rejectedLearningSwap(this.learning.rows(), deck, variant, profile);
+        })
+        .slice(0, 2),
+    );
+    this.learningNotice.set('batch');
+  }
+  openLearningFromNotice(test = false) {
+    this.learningNotice.set(null);
+    this.openProtocol();
+    this.learningPanelOpen.set(true);
+    if (test) void this.learnAndEvolve();
+  }
+  async importLearningComparison(event: Event) {
+    const input = event.target as HTMLInputElement,
+      file = input.files?.[0];
+    if (!file) return;
+    input.value = '';
+    try {
+      if (file.size > 5_000_000) throw Error('Report too large');
+      const data = JSON.parse(await file.text());
+      const reports: Array<{
+        schema: number;
+        baseline: LabDeck;
+        variant: LabDeck;
+        opponent: LabDeck;
+        reports: { base: unknown; draft: unknown };
+      }> = data.schema === 1 && Array.isArray(data.comparisons) ? data.comparisons : [data];
+      if (
+        !reports.length ||
+        reports.length > 30 ||
+        reports.some(
+          (r) =>
+            r.schema !== 1 ||
+            !r.reports ||
+            !r.baseline ||
+            !r.variant ||
+            !r.opponent ||
+            [r.baseline, r.variant, r.opponent].some((d) => deckErrors(d, this.catalog()).length),
+        )
+      )
+        throw Error('Invalid HAT report');
+      for (const report of reports) {
+        this.learning.record(report.baseline, report.opponent, report.reports.base);
+        this.learning.record(report.variant, report.opponent, report.reports.draft);
+      }
+      this.feedback.set(
+        this.t(
+          'Osservazioni importate nella memoria locale senza duplicare i duelli.',
+          'Imported observations into local memory without duplicating duels.',
+        ),
+      );
+    } catch {
+      this.feedback.set(this.t('Report non valido.', 'Invalid report.'));
+    }
+  }
   // One bounded research/holdout loop. No saved list is overwritten, even when the candidate wins.
   async learnAndEvolve() {
     if (
@@ -1562,7 +1689,11 @@ export class AdaptiveLabPage {
           cpuProfile: profile,
           opponentCpuProfile: 'rogue-goat',
           goalPolicy: false,
-          goalId: null,
+          goalId:
+            this.observableGoal() !== null &&
+            [...deck.main, ...deck.extra].includes(this.observableGoal()!)
+              ? this.observableGoal()
+              : null,
         }),
       });
       const body = await response.json();
@@ -1734,6 +1865,7 @@ export class AdaptiveLabPage {
           message,
           accepted,
         });
+        this.learningNotice.set('evolution');
       }
     } catch (e) {
       this.duelError.set(
@@ -2172,6 +2304,12 @@ export class AdaptiveLabPage {
           draft,
         );
         this.duelReports.set({ base, draft, opponent: foe.name, baseReplay, draftReplay });
+        try {
+          this.showLearningNotice();
+        } catch {
+          this.learningSuggestions.set([]);
+          if (this.learningDiagnosis().games) this.learningNotice.set('batch');
+        }
       }
     } catch (e) {
       if (!ctl.signal.aborted)

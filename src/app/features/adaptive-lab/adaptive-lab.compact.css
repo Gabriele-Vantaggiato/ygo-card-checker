@@ -192,3 +192,50 @@
     font-size: 0.72rem;
   }
 }
+
+/* End-of-batch notification, deliberately non-modal. */
+.lab-learning-notice {
+  position: fixed;
+  z-index: 45;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: 86px;
+  width: min(390px, calc(100vw - 24px));
+  max-height: min(70vh, 570px);
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--color-primary);
+  border-radius: 14px;
+  color: var(--color-base-content);
+  background: var(--ygo-surface-raised);
+  box-shadow: 0 12px 40px #0007;
+}
+.lab-learning-notice-head {
+  justify-content: space-between;
+}
+.lab-learning-swap {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr) 35px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  font-size: 0.75rem;
+}
+.lab-learning-swap img {
+  width: 35px;
+  border-radius: 4px;
+}
+.lab-learning-swap span {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 700px) {
+  .lab-learning-notice {
+    bottom: 20px;
+    right: 24px;
+  }
+}
+
+.lab-learning-reason {
+  grid-column: 1/-1;
+  color: var(--ygo-muted);
+}
