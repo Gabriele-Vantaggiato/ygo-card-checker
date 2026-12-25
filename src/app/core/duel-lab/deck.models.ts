@@ -48,6 +48,7 @@ export type HandReport = {
   mathRate: number | null;
   obedienceRate: number | null;
   naturiaRate: number | null;
+  cardObservations?: { id: number; seen: number; noMarker: number; duplicates: number }[];
   examples: HandRecord[];
   withoutMarker: HandRecord[];
 };

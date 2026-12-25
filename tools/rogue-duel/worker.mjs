@@ -7,6 +7,7 @@ import { read, asset, checkEngine, gameInfo } from './common.mjs';
 import { goalChoice } from './goal-policy.mjs';
 import { createPolicy } from './cpu-profiles.mjs';
 import { loadRuntime } from './runtime.mjs';
+import { createLearningObserver } from './learning-observer.mjs';
 import { transcriptHash, createReplayRecorder, actionDescriptor } from './cpu-replay.mjs';
 const { dir, job, labelSource, compatSource } = workerData;
 try {
@@ -23,7 +24,8 @@ try {
       openingMatch,
       goalTurn = null;
     const transcript = transcriptHash();
-    let recorder = null,
+    let learner = null,
+      recorder = null,
       lastAction = null;
     const policies = [0, 1].map((s) =>
       createPolicy(s === info.testedSeat ? job.cpuProfile : job.opponentCpuProfile),
@@ -80,6 +82,10 @@ try {
           goalTurn = state.turn;
       };
       observeGoal();
+      if (!job.replay) {
+        learner = createLearningObserver(engine, info.testedSeat, api, job.deck.main);
+        learner.capture(state);
+      }
       if (job.replay) {
         recorder = createReplayRecorder(engine, info.testedSeat, api, job.goalId);
         recorder.capture(state, 0, null, true);
@@ -106,6 +112,7 @@ try {
         state = engine.respond(response);
         decisions++;
         observeGoal();
+        learner?.capture(state);
         lastAction = action;
         if (recorder) recorder.capture(state, decisions, action, !!state.finished);
       }
@@ -141,6 +148,9 @@ try {
           ...(job.training ? { training: true, openingIds, openingMatch } : {}),
           decisionTranscriptHash: transcript.finish(),
           ...(recorder ? { trace: recorder.finish() } : {}),
+          ...(learner && ['win', 'loss', 'draw'].includes(result)
+            ? { learning: learner.finish() }
+            : {}),
           cpuInterventions: counts,
           cpuRules: {
             tested: policies[info.testedSeat].memory?.interventions ?? {},

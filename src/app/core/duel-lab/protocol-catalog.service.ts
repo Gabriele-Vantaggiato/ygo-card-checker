@@ -1,3 +1,4 @@
+import { DuelLearningService } from './duel-learning.service';
 import { validTrainingOpponents } from './training-opponents';
 import { type BatchCpuProfile, supportedBatchProfiles } from './cpu-profile';
 import { replaySeriesFromReport } from './cpu-replay.models';
@@ -19,6 +20,7 @@ import { duelBridgeUrl } from './bridge-endpoint';
 const LOOPBACK = duelBridgeUrl();
 @Injectable({ providedIn: 'root' })
 export class ProtocolCatalogService {
+  private readonly learning = inject(DuelLearningService);
   private readonly http = inject(HttpClient);
   readonly data = signal<ProtocolCatalog | null>(null);
   private pending: Promise<ProtocolCatalog> | null = null;
@@ -142,6 +144,7 @@ export class ProtocolCatalogService {
       body.goalPolicy !== (goalPolicy && observableGoal !== null)
     )
       throw Error('Il motore non ha confermato il profilo CPU richiesto.');
+    this.learning.record(snapshot.deck, opponent, body);
     const goalRate = body.goalRate;
     const replay = replaySeriesFromReport(
       {

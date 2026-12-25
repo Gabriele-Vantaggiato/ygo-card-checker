@@ -1,3 +1,15 @@
+import { DuelLearningService } from '../../core/duel-lab/duel-learning.service';
+import {
+  deckIdentity,
+  applyLearningSwap,
+  latestHandLearning,
+  rejectedLearningSwap,
+  liveLearning,
+  learningSummary,
+  selectLearningSwaps,
+  evaluateLearningComparison,
+  type LearningSwap,
+} from '../../core/duel-lab/duel-learning';
 import {
   familyFacets,
   cardFamilyKeys,
@@ -369,6 +381,34 @@ export class AdaptiveLabPage {
   );
   readonly protocolReport = signal<ReturnType<typeof studyProtocol>>(null);
   readonly fitReport = signal<FitReport | null>(null);
+  readonly learning = inject(DuelLearningService);
+  readonly trainingLearningCount = computed(
+    () =>
+      this.learning
+        .rows()
+        .filter((r) => r.deck === deckIdentity(this.draft()) && (r.training || r.guided)).length,
+  );
+  readonly handDiagnosis = computed(() =>
+    latestHandLearning(this.learning.hands(), this.draft(), [...this.marked()], this.handSize()),
+  );
+  readonly learningDiagnosis = computed(() =>
+    learningSummary(
+      liveLearning(this.learning.rows(), this.draft(), this.effectiveProfile()),
+      this.draft(),
+    ),
+  );
+  readonly learningProgress = signal('');
+  readonly learningResult = signal<{
+    source: string;
+    deck: LabDeck;
+    rounds: {
+      swap: LearningSwap;
+      exploration: ReturnType<typeof evaluateLearningComparison>;
+      holdout: ReturnType<typeof evaluateLearningComparison> | null;
+    }[];
+    message: string;
+    accepted: boolean;
+  } | null>(null);
   readonly evolutionDuelResult = signal<{
     opponent: string;
     games: number;
@@ -908,6 +948,7 @@ export class AdaptiveLabPage {
   }
   invalidate() {
     this.fitReport.set(null);
+    this.learningResult.set(null);
     this.controller?.abort();
     this.evolutionResults.set([]);
     this.evolutionDuelResult.set(null);
@@ -981,9 +1022,13 @@ export class AdaptiveLabPage {
     const markers = this.marked(),
       cats = this.catalog(),
       n = this.handSize();
+    const a = evaluateHands(this.base(), cats, markers, pair, seed, trials, n),
+      b = evaluateHands(this.draft(), cats, markers, pair, seed, trials, n);
+    this.learning.recordHands(this.base(), [...markers], a);
+    this.learning.recordHands(this.draft(), [...markers], b);
     this.samples.set({
-      base: evaluateHands(this.base(), cats, markers, pair, seed, trials, n),
-      draft: evaluateHands(this.draft(), cats, markers, pair, seed, trials, n),
+      base: a,
+      draft: b,
       goalBase: modeledGoalAccess(this.base(), this.goalCard(), cats, seed, trials, n),
       goalDraft: modeledGoalAccess(this.draft(), this.goalCard(), cats, seed, trials, n),
     });
@@ -1461,6 +1506,268 @@ export class AdaptiveLabPage {
       )[r] ?? r
     );
   }
+  // One bounded research/holdout loop. No saved list is overwritten, even when the candidate wins.
+  async learnAndEvolve() {
+    if (
+      this.duelBusy() ||
+      this.errors().length ||
+      this.engineStatus() !== 'ready' ||
+      !this.selectedProfileAvailable()
+    )
+      return;
+    const source = cloneDeck(this.draft()),
+      profile = this.effectiveProfile(),
+      catalog = this.catalog();
+    const cohorts = ['86929', '86526', '83776', '81727', '86532', '84122']
+      .map((id) => this.corpus().find((d) => d.id === 'formatlibrary-' + id))
+      .filter((d): d is ReferenceDeck => !!d && !deckErrors(d, catalog).length);
+    if (cohorts.length !== 6) {
+      this.duelError.set(
+        this.t(
+          'Servono sei avversari HAT di riferimento.',
+          'Six HAT reference opponents are required.',
+        ),
+      );
+      return;
+    }
+    const ctl = new AbortController();
+    this.controller = ctl;
+    this.duelBusy.set(true);
+    this.learningResult.set(null);
+    this.duelError.set('');
+    const timer = setTimeout(() => ctl.abort(), 900000);
+    const games = 4;
+    let usedSeed = (Number(this.seed()) + 0x6a09e667) >>> 0;
+    const historySeeds = new Set(this.learning.rows().map((r) => r.seed));
+    const freshSeed = () => {
+      do {
+        usedSeed = (usedSeed + 0x85ebca6b) >>> 0;
+      } while (historySeeds.has(usedSeed) || historySeeds.has((usedSeed + 0x9e3779b9) >>> 0));
+      historySeeds.add(usedSeed);
+      historySeeds.add((usedSeed + 0x9e3779b9) >>> 0);
+      return usedSeed;
+    };
+    let signature: string | null = null;
+    const run = async (deck: LabDeck, foe: ReferenceDeck, seed: number) => {
+      const response = await fetch(LOOPBACK + '/simulate', {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctl.signal,
+        body: JSON.stringify({
+          deck,
+          opponent: { main: foe.main, extra: foe.extra, side: foe.side },
+          seed,
+          games,
+          cpuProfile: profile,
+          opponentCpuProfile: 'rogue-goat',
+          goalPolicy: false,
+          goalId: null,
+        }),
+      });
+      const body = await response.json();
+      if (
+        !response.ok ||
+        !['complete', 'partial'].includes(body.status) ||
+        body.games !== games ||
+        body.seed !== seed ||
+        body.cpuProfile !== profile ||
+        body.opponentCpuProfile !== 'rogue-goat' ||
+        body.goalPolicy !== false ||
+        !Array.isArray(body.results) ||
+        body.results.length !== games ||
+        typeof body.simulationSignature !== 'string' ||
+        (signature !== null && signature !== body.simulationSignature)
+      )
+        throw Error('Invalid simulation report or changed engine');
+      signature = body.simulationSignature;
+      this.learning.record(deck, foe, body);
+      return body as DuelReport;
+    };
+    const compare = async (
+      base: LabDeck,
+      variant: LabDeck,
+      foes: ReferenceDeck[],
+      label: string,
+    ) => {
+      const pairs = [];
+      for (const [i, foe] of foes.entries()) {
+        this.learningProgress.set(label + ' ' + (i + 1) + '/' + foes.length + ' · ' + foe.name);
+        const seed = freshSeed(),
+          a = await run(base, foe, seed),
+          b = await run(variant, foe, seed);
+        pairs.push({ base: a.results ?? [], variant: b.results ?? [], expected: games });
+      }
+      return evaluateLearningComparison(pairs);
+    };
+    const rounds: NonNullable<ReturnType<typeof this.learningResult>>['rounds'] = [];
+    let best = source;
+    let message = this.t(
+      'Nessuna sostituzione sufficientemente supportata.',
+      'No sufficiently supported substitution.',
+    );
+    let accepted = false;
+    try {
+      // The first half is used to discover weaknesses; the second half stays out of
+      // proposal selection and is used only to check a promising candidate.
+      const discovery = cohorts.slice(0, 3),
+        holdoutFoes = cohorts.slice(3);
+      let rows = liveLearning(this.learning.rows(), best, profile);
+      if (rows.length < 12 || new Set(rows.map((r) => r.opponent)).size < 3) {
+        for (const [i, foe] of discovery.entries()) {
+          this.learningProgress.set(
+            this.t('Analisi iniziale', 'Initial diagnosis') + ' ' + (i + 1) + '/3 · ' + foe.name,
+          );
+          await run(best, foe, freshSeed());
+        }
+        rows = liveLearning(this.learning.rows(), best, profile);
+      }
+      for (let round = 0; round < 2 && !ctl.signal.aborted; round++) {
+        const candidates = recommend(
+          best,
+          this.anchor(),
+          catalog,
+          this.profiles(),
+          this.corpus(),
+          'main',
+          this.rogue(),
+          48,
+        );
+        const protectedIds = new Set([
+          ...this.marked(),
+          ...[this.anchor(), this.seedGoal()].filter((id): id is number => id !== null),
+        ]);
+        const fit = reviewDeckFit(best, candidates, catalog, this.profiles(), {
+          markers: protectedIds,
+          anchor: this.anchor(),
+          goal: this.goalCard(),
+          seed: freshSeed(),
+          handSize: this.handSize(),
+        });
+        const handEvidence = latestHandLearning(
+          this.learning.hands(),
+          best,
+          [...this.marked()],
+          this.handSize(),
+        );
+        if (!handEvidence)
+          this.learning.recordHands(
+            best,
+            [...this.marked()],
+            evaluateHands(best, catalog, this.marked(), [], freshSeed(), 1500, this.handSize()),
+          );
+        const swaps = selectLearningSwaps(
+          rows,
+          best,
+          catalog,
+          this.profiles(),
+          protectedIds,
+          fit.swaps,
+          handEvidence ??
+            latestHandLearning(this.learning.hands(), best, [...this.marked()], this.handSize()),
+        );
+        // Test the modeled access before picking a candidate, so a failed preflight
+        // does not prevent trying other legal, evidence-led hypotheses.
+        const goal = this.goalCard(),
+          samplerSeed = freshSeed();
+        const before = modeledGoalAccess(best, goal, catalog, samplerSeed, 384, this.handSize());
+        const viable = swaps.flatMap((s) => {
+          const candidate = applyLearningSwap(best, s, catalog);
+          if (
+            !candidate ||
+            rounds.some((r) => r.swap.cut === s.cut && r.swap.add === s.add) ||
+            rejectedLearningSwap(this.learning.rows(), best, candidate, profile)
+          )
+            return [];
+          const after = modeledGoalAccess(
+            candidate,
+            goal,
+            catalog,
+            samplerSeed,
+            384,
+            this.handSize(),
+            (i, n) => pairedSwapOpening(best.main, samplerSeed, i, n, s.cut, s.add),
+          );
+          return before !== null && (after === null || after < before)
+            ? []
+            : [{ swap: s, variant: candidate }];
+        });
+        if (!viable.length) break;
+        const { swap, variant } = viable[0];
+        const exploration = await compare(
+          best,
+          variant,
+          discovery,
+          this.t('Ricerca', 'Exploration') + ' ' + (round + 1),
+        );
+        const holdout = exploration.promising
+          ? await compare(
+              best,
+              variant,
+              holdoutFoes,
+              this.t('Conferma indipendente', 'Holdout') + ' ' + (round + 1),
+            )
+          : null;
+        rounds.push({ swap, exploration, holdout });
+        if (holdout?.promising) {
+          best = variant;
+          accepted = true;
+          message = this.t(
+            'Variante promettente nei due campioni CPU. L’originale resta intatto.',
+            'Promising variant in both CPU samples. Original unchanged.',
+          );
+          // Stop after the held-out evaluation: do not tune the next step on this holdout.
+          break;
+        }
+        message = this.t(
+          'Nessun vantaggio confermato: mantieni la lista corrente.',
+          'No confirmed advantage: keep the current list.',
+        );
+        // Try one further candidate without using the held-out outcomes to tune it.
+        if (holdout) break;
+      }
+      if (!ctl.signal.aborted && deckIdentity(this.draft()) === deckIdentity(source)) {
+        this.learningResult.set({
+          source: deckIdentity(source),
+          deck: best,
+          rounds,
+          message,
+          accepted,
+        });
+      }
+    } catch (e) {
+      this.duelError.set(
+        ctl.signal.aborted
+          ? this.t('Apprendimento interrotto.', 'Learning cancelled.')
+          : this.t('Apprendimento non completato: ', 'Learning incomplete: ') +
+              String((e as Error).message).slice(0, 180),
+      );
+    } finally {
+      clearTimeout(timer);
+      if (this.controller === ctl) {
+        this.controller = null;
+        this.duelBusy.set(false);
+        this.learningProgress.set('');
+      }
+    }
+  }
+  adoptLearnedVariant() {
+    const result = this.learningResult();
+    if (
+      !result?.accepted ||
+      result.source !== deckIdentity(this.draft()) ||
+      deckErrors(result.deck, this.catalog()).length
+    )
+      return;
+    this.commitDraft(cloneDeck(result.deck));
+    this.feedback.set(
+      this.t(
+        'Variante appresa applicata; puoi annullarla.',
+        'Learned variant applied; undo is available.',
+      ),
+    );
+  }
+
   buildEvolution() {
     this.evolutionDuelResult.set(null);
     const cut = this.evolutionCut(),
@@ -1611,6 +1918,7 @@ export class AdaptiveLabPage {
         report.results.length !== games
       )
         throw Error('Invalid simulation report');
+      this.learning.record(candidate, foe, report);
       return report;
     };
     try {
@@ -1631,8 +1939,8 @@ export class AdaptiveLabPage {
       rows.sort(
         (a, b) =>
           Number(b.win.count === games) - Number(a.win.count === games) ||
-          (b.goal.delta ?? -2) - (a.goal.delta ?? -2) ||
           (b.win.delta ?? -2) - (a.win.delta ?? -2) ||
+          (b.goal.delta ?? -2) - (a.goal.delta ?? -2) ||
           a.id - b.id,
       );
       const recommendedId =
@@ -1640,7 +1948,7 @@ export class AdaptiveLabPage {
           (row) =>
             row.win.count === games &&
             row.win.delta !== null &&
-            row.win.delta >= 0 &&
+            row.win.delta > 0 &&
             (goalId === null ||
               (row.goal.count === games && row.goal.delta !== null && row.goal.delta >= 0)) &&
             (row.win.delta > 0 || (row.goal.delta ?? 0) > 0),
@@ -1685,6 +1993,19 @@ export class AdaptiveLabPage {
   }
   runProtocol() {
     const trials = Math.max(100, Math.min(5000, Math.trunc(Number(this.trials()) || 1500)));
+    this.learning.recordHands(
+      this.draft(),
+      [...this.marked()],
+      evaluateHands(
+        this.draft(),
+        this.catalog(),
+        this.marked(),
+        [],
+        Number(this.seed()) >>> 0,
+        trials,
+        this.handSize(),
+      ),
+    );
     this.protocolReport.set(
       studyProtocol(
         this.draft(),
@@ -1720,6 +2041,7 @@ export class AdaptiveLabPage {
   async runScenario() {
     if (!this.scenarioValid() || !this.eligibleToDuel() || this.duelBusy()) return;
     const foe = this.selectedOpponent()!,
+      deck = cloneDeck(this.draft()),
       ctl = new AbortController();
     this.controller = ctl;
     this.duelBusy.set(true);
@@ -1732,7 +2054,7 @@ export class AdaptiveLabPage {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'omit',
         body: JSON.stringify({
-          deck: this.draft(),
+          deck,
           opponent: { main: foe.main, extra: foe.extra, side: foe.side },
           seed: Number(this.seed()) >>> 0,
           games: 1,
@@ -1744,6 +2066,7 @@ export class AdaptiveLabPage {
       const result = await response.json();
       if (!response.ok || result.training !== true)
         throw Error(result.error ?? 'training unavailable');
+      this.learning.record(deck, foe, result);
       this.scenarioReport.set(result);
     } catch (e) {
       this.duelError.set(
@@ -1819,6 +2142,7 @@ export class AdaptiveLabPage {
       const body = await response.json();
       if (!response.ok || !['complete', 'partial'].includes(body.status))
         throw Error(body.error ?? 'simulation');
+      this.learning.record(deck, foe, body);
       return body as DuelReport;
     };
     const timer = setTimeout(() => ctl.abort(), 390_000);

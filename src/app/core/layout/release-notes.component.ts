@@ -15,6 +15,13 @@ const RELEASE_ID = '2026.12.25.2';
 const SEEN_KEY = 'ygo.release-notes.seen';
 const sections = [
   {
+    title: 'Adaptive / Learning Lab',
+    route: '/adaptive-lab',
+    image: null,
+    it: 'Le simulazioni alimentano una memoria locale di mani e duelli. Adaptive propone cambi motivati dai dati, li confronta a parità di seed e posto contro tre avversari e verifica le ipotesi migliori su altri tre. Nessuna sostituzione automatica del mazzo originale.',
+    en: 'Simulations feed a local memory of hands and duels. Adaptive proposes evidence-led swaps, compares them on matched seeds and seats against three opponents and checks promising hypotheses against three others. The original deck is never overwritten.',
+  },
+  {
     title: 'Adaptive / Cyclic construction',
     route: '/adaptive-lab',
     image: null,

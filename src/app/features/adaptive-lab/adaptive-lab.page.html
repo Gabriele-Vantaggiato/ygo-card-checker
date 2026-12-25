@@ -2100,8 +2100,145 @@
             <p class="lab-kicker">EVOLUTION LAB</p>
             <h2>{{ t('Scopri la prossima variante', 'Find the next variant') }}</h2>
           </div>
+          @if (learningDiagnosis().games) {
+            <span class="badge badge-outline"
+              >{{ learningDiagnosis().games }} {{ t('duelli', 'duels') }}</span
+            >
+          }
         </summary>
         <div class="lab-disclosure-body">
+          <article class="lab-note" data-testid="learning-feedback">
+            <h3>{{ t('Impara dai duelli', 'Learn from duels') }}</h3>
+            <p>
+              {{
+                t(
+                  'Ogni duello CPU concluso alimenta la memoria locale. Adaptive osserva le tue carte, i turni senza mostri e la ricostruzione del campo. Le carte trattenute non sono automaticamente brick: una variante deve essere verificata in duello.',
+                  'Every completed CPU duel contributes to local memory. Adaptive observes your cards, turns without monsters and board recovery. Held cards are not automatically bricks: a variant must be tested in duels.'
+                )
+              }}
+            </p>
+            @if (learningDiagnosis(); as d) {
+              <p>
+                <b>{{ d.games }}</b> {{ t('duelli utili', 'usable duels') }} · {{ d.opponents }}
+                {{ t('avversari', 'opponents') }} · {{ d.wins }}W
+              </p>
+              @if (d.games) {
+                <p>
+                  {{ t('Turni conclusi senza mostri', 'Completed turns with no monsters') }}:
+                  {{ d.emptyOwnTurns }}/{{ d.ownTurns }} ·
+                  {{
+                    t(
+                      'Campo ricostruito dopo perdita nel turno avversario',
+                      'Board rebuilt after loss on opponent turn'
+                    )
+                  }}: {{ d.rebuilt }}/{{ d.lostBoard }}
+                </p>
+                <details>
+                  <summary>{{ t('Carte osservate', 'Observed cards') }}</summary>
+                  @for (c of d.cards; track c.id) {
+                    @if (c.seen) {
+                      <p>
+                        <b>{{ name(c.id) }}</b> · {{ t('in mano', 'in hand') }} {{ c.seen }} ·
+                        {{ t('trattenuta', 'retained') }} {{ c.retained }} ·
+                        {{ t('uscita dalla mano', 'left hand') }} {{ c.left }}
+                      </p>
+                    }
+                  }
+                </details>
+              }
+            }
+            @if (trainingLearningCount()) {
+              <p>
+                <small
+                  >{{ trainingLearningCount() }}
+                  {{
+                    t('scenari guidati conservati a parte', 'guided scenarios stored separately')
+                  }}</small
+                >
+              </p>
+            }
+            @if (handDiagnosis(); as h) {
+              <p>
+                {{ h.trials }} {{ t('mani campionate', 'sampled hands') }} ·
+                {{ t('senza marker', 'without marker') }} {{ pct(h.noMarker) }}
+                <small>{{
+                  t('Indicatore, non brick reale.', 'Proxy, not a measured brick rate.')
+                }}</small>
+              </p>
+            }
+            @if (!learning.persistent()) {
+              <p>
+                {{
+                  t(
+                    'Memoria solo temporanea: archivio locale non disponibile.',
+                    'Session memory only: local storage unavailable.'
+                  )
+                }}
+              </p>
+            }
+            @if (engineStatus() !== 'ready') {
+              <button class="btn btn-sm" [disabled]="duelBusy()" (click)="connect()">
+                {{ t('Collega motore locale', 'Connect local engine') }}
+              </button>
+            }
+            <div class="lab-inline">
+              <button
+                class="btn btn-primary btn-sm"
+                data-testid="learn-evolve"
+                [disabled]="
+                  duelBusy() ||
+                  errors().length > 0 ||
+                  engineStatus() !== 'ready' ||
+                  !selectedProfileAvailable()
+                "
+                (click)="learnAndEvolve()"
+              >
+                {{ t('Analizza ed evolvi', 'Analyze and evolve') }}
+              </button>
+              @if (learningProgress()) {
+                <button class="btn btn-sm" (click)="cancel()">
+                  {{ t('Interrompi', 'Cancel') }}
+                </button>
+              }
+            </div>
+            @if (learningProgress()) {
+              <p role="status">{{ learningProgress() }}</p>
+            }
+            @if (duelError()) {
+              <p role="status">{{ duelError() }}</p>
+            }
+            @if (learningResult(); as result) {
+              <p>
+                <b>{{ result.message }}</b>
+              </p>
+              @for (r of result.rounds; track r.swap.cut + ':' + r.swap.add) {
+                <p>
+                  {{ name(r.swap.cut) }} → {{ name(r.swap.add) }} ·
+                  {{ t('Ricerca', 'Exploration') }}: {{ pct(r.exploration.baseRate) }} →
+                  {{ pct(r.exploration.variantRate) }} ({{ r.exploration.count }}/{{
+                    r.exploration.expected
+                  }})
+                  @if (r.holdout) {
+                    · {{ t('Conferma', 'Holdout') }}: {{ pct(r.holdout.baseRate) }} →
+                    {{ pct(r.holdout.variantRate) }} ({{ r.holdout.count }}/{{
+                      r.holdout.expected
+                    }})
+                  }
+                </p>
+              }
+              @if (result.accepted) {
+                <button class="btn btn-primary btn-sm" (click)="adoptLearnedVariant()">
+                  {{ t('Adotta la variante', 'Adopt variant') }}
+                </button>
+              }
+            }
+            <small>{{
+              t(
+                'Fino a due ipotesi, tre avversari di ricerca e tre di conferma; seed e posti uguali per ogni coppia. Campioni CPU, non previsione di torneo. Scenari forzati e CPU orientate al boss separati.',
+                'Up to two hypotheses, three discovery opponents and three holdout opponents; identical seeds and seats per pair. CPU samples, not tournament predictions. Forced openings and boss-guided CPU are kept separate.'
+              )
+            }}</small>
+          </article>
           <p class="lab-muted">
             {{
               t(

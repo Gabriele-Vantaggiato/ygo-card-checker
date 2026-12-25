@@ -112,6 +112,10 @@ export function evaluateHands(
     nat = 0;
   const examples: HandRecord[] = [],
     withoutMarker: HandRecord[] = [];
+  const observations = new Map<
+    number,
+    { id: number; seen: number; noMarker: number; duplicates: number }
+  >();
   const two = pair.length === 2 && pair[0] !== pair[1];
   for (let trial = 0; trial < trials; trial++) {
     const cards = sampleOpening(d.main, seed, trial, n),
@@ -137,6 +141,13 @@ export function evaluateHands(
         const c = catalog.get(id)!;
         return c.attribute === 'EARTH' && c.level === 2 && !isTuner(c);
       }).length >= 2;
+    for (const [id, count] of opened) {
+      const x = observations.get(id) ?? { id, seen: 0, noMarker: 0, duplicates: 0 };
+      x.seen++;
+      if (markers.size && !opener) x.noMarker++;
+      if (count > 1) x.duplicates++;
+      observations.set(id, x);
+    }
     if (opener) op++;
     if (both) pairs++;
     if (mathLine) math++;
@@ -158,6 +169,7 @@ export function evaluateHands(
     mathRate: mathEnabled ? math / trials : null,
     obedienceRate: obeEnabled ? obe / trials : null,
     naturiaRate: natEnabled ? nat / trials : null,
+    cardObservations: [...observations.values()].sort((a, b) => a.id - b.id),
     examples,
     withoutMarker,
   };

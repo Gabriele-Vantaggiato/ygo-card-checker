@@ -1,3 +1,4 @@
+import { DuelLearningService } from '../../core/duel-lab/duel-learning.service';
 import { arenaScenarioParams, parseArenaScenario } from './arena-scenario';
 import { observedMonsterGoal } from '../../core/duel-lab/protocol-analysis';
 import { ArenaGestureDirective, type ArenaDrag } from './arena-gesture.directive';
@@ -554,20 +555,21 @@ export class ProtocolloPage {
     this.markers.update((m) => (m.includes(id) ? m.filter((v) => v !== id) : [...m, id]));
     this.report.set(null);
   }
+  private readonly learning = inject(DuelLearningService);
   analyze() {
     const data = this.data();
     if (!data || this.listErrors().length) return;
     try {
-      this.report.set(
-        buildProtocol(this.deck(), data, {
-          goalId: this.goal(),
-          source: 'adaptive',
-          markers: this.markers(),
-          seed: Number(this.seed()) >>> 0,
-          trials: 1500,
-          handSize: this.openingCount(),
-        }),
-      );
+      const snapshot = buildProtocol(this.deck(), data, {
+        goalId: this.goal(),
+        source: 'adaptive',
+        markers: this.markers(),
+        seed: Number(this.seed()) >>> 0,
+        trials: 1500,
+        handSize: this.openingCount(),
+      });
+      this.report.set(snapshot);
+      this.learning.recordHands(snapshot.deck, snapshot.markers, snapshot.report);
     } catch (e) {
       this.error.set(String((e as Error).message));
     }

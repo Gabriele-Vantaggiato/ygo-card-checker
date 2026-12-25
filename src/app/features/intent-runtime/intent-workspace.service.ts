@@ -1,3 +1,4 @@
+import { DuelLearningService } from '../../core/duel-lab/duel-learning.service';
 import { Injectable, computed, signal } from '@angular/core';
 import type { Decklist } from '../../models/decklist.model';
 import type { LabDeck } from '../../core/duel-lab/deck-engine';
@@ -36,6 +37,7 @@ function loadWorkspaces(): WorkspaceDefinition[] {
 export class IntentWorkspaceService {
   /** Developer-controlled capabilities; the UI cannot grant new permissions. */
   readonly capabilities = CAPABILITIES;
+  private readonly learning = inject(DuelLearningService);
   private readonly protocolEngine = inject(ProtocolCatalogService);
   readonly workspaces = signal<WorkspaceDefinition[]>(loadWorkspaces());
   readonly activeId = signal<string | null>(this.workspaces()[0]?.id ?? null);
@@ -87,6 +89,7 @@ export class IntentWorkspaceService {
           handSize,
         },
       );
+      this.learning.recordHands(protocol.deck, protocol.markers, protocol.report);
       config.panels.unshift({
         id: 'protocol',
         kind: 'protocol',
@@ -266,6 +269,7 @@ export class IntentWorkspaceService {
       trials: simulation.samples,
       handSize: simulation.handSize,
     });
+    this.learning.recordHands(next.deck, next.markers, next.report);
     return { ...next, matches: p.matches };
   }
 
