@@ -31,6 +31,7 @@ import {
 } from '../../services/ydke.service';
 import { type LabDeck, type ReferenceDeck, deckErrors } from '../../core/duel-lab/deck-engine';
 import { planAnchor } from '../../core/duel-lab/anchor-planner';
+import { cyclicPlan } from '../../core/duel-lab/cycle-construction';
 import { ProtocolCatalogService } from '../../core/duel-lab/protocol-catalog.service';
 import {
   type ProtocolSnapshot,
@@ -261,8 +262,9 @@ export class IntentWorkspacePage {
           'Carta obiettivo HAT non trovata o ambigua. Usa il nome italiano/inglese completo, il passcode o C5.',
         );
       goalId = goal.id;
-      const plan = planAnchor(goal, data.cards, data.profiles, data.opponents);
-      const blueprint = plan.deck;
+      const construction = cyclicPlan(goal, data.cards, data.profiles, data.opponents);
+      const plan = construction.reference;
+      const blueprint = construction.recommendation?.deck ?? plan.deck;
       if (!blueprint) {
         this.notice.set(
           this.tr(
@@ -284,11 +286,14 @@ export class IntentWorkspacePage {
       deck = deckFromSections(
         blueprint,
         data.cards,
-        goal.name + ' · Adaptive',
+        goal.name +
+          (construction.recommendation
+            ? ' / ' + construction.recommendation.title + ' (experimental)'
+            : ' · Adaptive'),
         'intent:' + crypto.randomUUID(),
       );
       source = 'blueprint';
-      markers = plan.markers;
+      markers = construction.recommendation?.markers ?? plan.markers;
       this.transferredDeck.set(deck);
       this.transferredGoal.set(goalId);
       this.transferredSections.set(blueprint);

@@ -228,6 +228,138 @@
             }
           </div>
         </div>
+        @if (cyclePlan(); as construction) {
+          <div class="lab-blueprint-notes" data-testid="cycle-construction">
+            <div class="lab-heading">
+              <div>
+                <p class="lab-kicker">{{ t('GENERATORE CICLICO', 'CYCLIC GENERATOR') }}</p>
+                <h3>{{ t('Costruisci intorno agli effetti', 'Build around effects') }}</h3>
+              </div>
+              <span class="badge badge-outline">{{ t('Sperimentale', 'Experimental') }}</span>
+            </div>
+            <p>
+              {{
+                t(
+                  'Confronto fra pacchetti scoperti nel pool HAT e motori di riferimento. Le connessioni sono ipotesi indicizzate, non combo eseguite o win rate.',
+                  'Compare packages discovered across HAT and reference engines. Connections are indexed hypotheses, not played combos or win rate.'
+                )
+              }}
+            </p>
+            @if (construction.baseline; as b) {
+              <div class="lab-metrics">
+                <div>
+                  <b>{{
+                    t('Riferimento: carte collegate al focus', 'Reference: cards linked to focus')
+                  }}</b
+                  ><strong>{{ b.anchorPartners }}</strong>
+                </div>
+                <div>
+                  <b>{{
+                    t('Nodi con alimentazione e recupero', 'Nodes with setup and recovery')
+                  }}</b
+                  ><strong>{{ b.recoveryPaths }}</strong>
+                </div>
+                <div>
+                  <b>{{
+                    t(
+                      'Mani con coppia collegata + corpo normale',
+                      'Hands with linked pair + normal body'
+                    )
+                  }}</b
+                  ><strong>{{ pct(b.openingSupport) }}</strong
+                  ><small
+                    >384
+                    {{ t('mani: proxy, non brick rate', 'hands: proxy, not brick rate') }}</small
+                  >
+                </div>
+              </div>
+              <button
+                class="btn btn-xs"
+                (click)="selectCycleVariant(null)"
+                [class.btn-primary]="cycleChoice() === null && ydkeCode() === referenceYdke()"
+              >
+                {{ t('Usa riferimento originale', 'Use original reference') }}
+              </button>
+            }
+            @for (v of construction.variants; track v.id) {
+              <div class="lab-panel" data-testid="cycle-variant">
+                <div class="lab-heading">
+                  <b>{{ v.title }}</b
+                  ><button
+                    class="btn btn-xs"
+                    [class.btn-primary]="cycleChoice() === v.id"
+                    (click)="selectCycleVariant(v)"
+                  >
+                    {{
+                      cycleChoice() === v.id
+                        ? t('Selezionata', 'Selected')
+                        : t('Prova variante', 'Try variant')
+                    }}
+                  </button>
+                </div>
+                <p>
+                  {{ v.deck.main.length }} Main / {{ v.deck.extra.length }} Extra · +{{
+                    v.added.length
+                  }}
+                  / -{{ v.removed.length }} {{ t('rispetto al riferimento', 'vs reference') }}
+                </p>
+                <p>
+                  {{ v.metrics.anchorPartners }} {{ t('partner del focus', 'focus partners') }} ·
+                  {{ v.metrics.recoveryPaths }} {{ t('nodi cooperanti', 'cooperating nodes') }} ·
+                  {{ pct(v.metrics.openingSupport) }}
+                  {{ t('mani con coppia collegata + corpo', 'hands with linked pair + body') }}
+                </p>
+                @if (v.validation; as validation) {
+                  <p>
+                    <b>{{
+                      t(
+                        'Duelli CPU reali, campione di sviluppo',
+                        'Real CPU duels, development cohort'
+                      )
+                    }}</b
+                    >: {{ pct(validation.baseScore) }} → {{ pct(validation.variantScore) }} ·
+                    {{ validation.paired }}/{{ validation.scheduled }}
+                    {{
+                      t(
+                        'coppie completate, nessun miglioramento dimostrato',
+                        'completed pairs, no demonstrated improvement'
+                      )
+                    }}
+                  </p>
+                  <p>
+                    {{
+                      t(
+                        'Boss osservato con CPU senza forzatura',
+                        'Boss observed with unforced CPU'
+                      )
+                    }}: {{ validation.baseGoal }} → {{ validation.variantGoal }}
+                  </p>
+                } @else {
+                  <p>
+                    {{ t('Ancora da confrontare in duelli CPU', 'Not yet compared in CPU duels') }}
+                  </p>
+                }
+                @for (e of v.metrics.connections; track e.card + ':' + e.partner + ':' + e.kind) {
+                  @if (e.card === goal.id || e.partner === goal.id) {
+                    <p>
+                      <b>{{ name(e.card) }}</b> → {{ cycleLabel(e.kind) }} →
+                      <b>{{ name(e.partner) }}</b>
+                    </p>
+                  }
+                }
+              </div>
+            } @empty {
+              <p>
+                {{
+                  t(
+                    'Nessun candidato supera i vincoli del riferimento.',
+                    'No candidate clears the reference constraints.'
+                  )
+                }}
+              </p>
+            }
+          </div>
+        }
         @if (goalRequirement()) {
           <p class="lab-muted">
             {{ t('Procedura nativa (LUA)', 'Native procedure (LUA)') }}: {{ materialLabel(goal) }}
@@ -297,6 +429,11 @@
             <strong>{{ goal.name }}</strong>
           </div>
           <div class="lab-blueprint-notes">
+            @if (cyclePlan()?.variants?.length) {
+              <p>
+                <b>{{ t('Note del prototipo di riferimento', 'Reference prototype notes') }}</b>
+              </p>
+            }
             @for (note of i18n.lang() === 'it' ? bp.notes : bp.englishNotes; track note) {
               <p>{{ note }}</p>
             }

@@ -114,7 +114,7 @@ async function scenario(browser, base, mobile) {
       .getByRole('heading', { name: 'Number C5: Chaos Chimera Dragon', exact: true })
       .waitFor();
     assert.ok((await p.locator('main').innerText()).includes('40 Main / 15 Extra / 0 Side'));
-    assert.match(await p.locator('main').innerText(), /33,07%/);
+    assert.match(await p.locator('main').innerText(), /experimental/i);
     await p.getByRole('alert').filter({ hasText: 'Bridge locale non disponibile' }).waitFor();
     if (!mobile && process.env.CAPTURE_RELEASE_PREVIEWS)
       await p
@@ -128,6 +128,11 @@ async function scenario(browser, base, mobile) {
     await p.getByRole('button', { name: /Continua in Adaptive/ }).click();
     await layout('Adaptive Deck Lab');
     await p.getByText('Controlli HAT OK', { exact: true }).waitFor();
+    const generated = p.getByTestId('cycle-construction');
+    await generated.waitFor();
+    assert.match(await generated.innerText(), /Heraldic Beast Leo/);
+    assert.ok((await generated.getByTestId('cycle-variant').count()) >= 2);
+    await generated.getByRole('button', { name: 'Usa riferimento originale' }).click();
 
     await p.getByTestId('lab-level-4').click();
     await p.getByTestId('lab-level-6').click();

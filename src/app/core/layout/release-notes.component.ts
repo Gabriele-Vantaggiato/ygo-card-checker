@@ -15,6 +15,13 @@ const RELEASE_ID = '2026.12.25.2';
 const SEEN_KEY = 'ygo.release-notes.seen';
 const sections = [
   {
+    title: 'Adaptive / Cyclic construction',
+    route: '/adaptive-lab',
+    image: null,
+    it: 'Nuove varianti di costruzione: partner dagli effetti, pacchetti del pool, riferimenti e recupero delle risorse, con confronto contro il prototipo originale. Le proposte sono sperimentali, non un aumento di win rate dimostrato.',
+    en: 'New construction variants: effect partners, full-pool packages, references and resource recovery, with comparison against the original prototype. Experimental proposals, not a proven win-rate increase.',
+  },
+  {
     title: 'Filtri multipli / Multi-select filters',
     route: '/search',
     image: null,

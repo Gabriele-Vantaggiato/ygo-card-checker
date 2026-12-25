@@ -32,6 +32,7 @@ import {
 } from '../../core/duel-lab/native-planner';
 import { darkMagicianDirectRate } from '../../core/duel-lab/anchor-diagnostics';
 import { planAnchor } from '../../core/duel-lab/anchor-planner';
+import { cyclicPlan, type CycleVariant } from '../../core/duel-lab/cycle-construction';
 import { normalizedSeedName, observedMonsterGoal } from '../../core/duel-lab/protocol-analysis';
 import { ProtocolCatalogService } from '../../core/duel-lab/protocol-catalog.service';
 import { duelBridgeUrl } from '../../core/duel-lab/bridge-endpoint';
@@ -175,6 +176,11 @@ export class AdaptiveLabPage {
   readonly savedChoice = signal('');
   readonly refChoice = signal('');
   readonly seedGoal = signal<number | null>(null);
+  readonly cyclePlan = signal<ReturnType<typeof cyclicPlan> | null>(null);
+  readonly cycleChoice = signal<string | null>(null);
+  readonly referenceYdke = computed(() =>
+    this.cyclePlan()?.reference.deck ? ydkeSectionsToUrl(this.cyclePlan()!.reference.deck!) : '',
+  );
   readonly bujinPlan = computed(() => bujinBlueprint(this.goalCard(), this.catalog()));
   readonly bujinReport = computed(() =>
     this.seedGoal() === BUJIN_YAMATO
@@ -665,6 +671,8 @@ export class AdaptiveLabPage {
   setBaseline(deck: LabDeck, name: string) {
     this.controller?.abort();
     this.seedGoal.set(null);
+    this.cyclePlan.set(null);
+    this.cycleChoice.set(null);
     this.base.set(cloneDeck(deck));
     this.draft.set(cloneDeck(deck));
     this.source.set(name);
@@ -703,16 +711,12 @@ export class AdaptiveLabPage {
   startSeed(card: LabCard) {
     this.savedChoice.set('');
     this.refChoice.set('');
-    const plan =
-        rank4Blueprint(card, this.catalog()) ??
-        directRank4Blueprint(card, this.catalog()) ??
-        nativeBlueprint(card, this.catalog()),
-      bujin = bujinBlueprint(card, this.catalog());
-    const generic =
-      !plan && !bujin ? planAnchor(card, this.catalog(), this.profiles(), this.corpus()) : null;
-    const d = plan?.deck ?? bujin ?? generic?.deck ?? EMPTY_DECK();
-    if (!plan && !bujin && !generic?.deck) d[card.isExtraDeck ? 'extra' : 'main'] = [card.id];
-    this.setBaseline(d, bujin ? 'Bujin · Cycle Lab' : card.name);
+    const result = cyclicPlan(card, this.catalog(), this.profiles(), this.corpus());
+    const ref = result.reference;
+    const d = ref.deck ?? EMPTY_DECK();
+    if (!ref.deck) d[card.isExtraDeck ? 'extra' : 'main'] = [card.id];
+    this.setBaseline(d, card.name);
+    this.cyclePlan.set(result);
     this.seedGoal.set(card.id);
     this.anchor.set(card.id);
     this.query.set('');
@@ -720,32 +724,66 @@ export class AdaptiveLabPage {
     this.poolMode.set('synergy');
     this.resetFilters();
     this.workspaceTab.set('build');
-    if (generic?.deck) {
-      this.manualMarkers.set(generic.markers.filter((id) => d.main.includes(id)));
-      this.feedback.set(
-        this.t(
-          `Prototipo ${d.main.length} carte, legalità HAT verificata; efficacia da testare.`,
-          `Prototype ${d.main.length} cards, HAT legality checked; effectiveness needs testing.`,
-        ),
-      );
-      this.sample();
-    } else if (plan || bujin) {
-      this.manualMarkers.set(
-        (bujin
-          ? BUJIN_MARKERS
-          : nativeMarkers(d).length
-            ? nativeMarkers(d)
-            : [65367484, 25259669, 18063928, 94656263, 423585, 45950291]
-        ).filter((id) => d.main.includes(id)),
-      );
-      this.feedback.set(
-        this.t(
-          'Prototipo da carta chiave generato: 40 carte, verifica HAT.',
-          'Seed prototype generated: 40 cards, HAT checked.',
-        ),
-      );
-      this.sample();
+    if (ref.deck) {
+      this.manualMarkers.set(ref.markers.filter((id) => d.main.includes(id)));
+      if (result.recommendation) this.selectCycleVariant(result.recommendation);
+      else {
+        this.feedback.set(
+          this.t(
+            'Nessuna variante ciclica sufficientemente supportata; mantengo il riferimento.',
+            'No sufficiently supported cyclic variant; keeping the reference.',
+          ),
+        );
+        this.sample();
+      }
     }
+  }
+  selectCycleVariant(variant: CycleVariant | null) {
+    const result = this.cyclePlan();
+    if (!result?.reference.deck) return;
+    const deck = variant?.deck ?? result.reference.deck;
+    this.commitDraft(cloneDeck(deck));
+    this.cycleChoice.set(variant?.id ?? null);
+    this.manualMarkers.set(
+      (variant?.markers ?? result.reference.markers).filter((id) => deck.main.includes(id)),
+    );
+    this.variantName.set(
+      variant
+        ? this.name(this.seedGoal()!) + ' / ' + variant.title
+        : this.name(this.seedGoal()!) + ' / ' + this.t('Riferimento', 'Reference'),
+    );
+    this.feedback.set(
+      variant
+        ? this.t(
+            'Variante ciclica sperimentale: riferimento conservato per il confronto.',
+            'Experimental cyclic candidate: reference retained for comparison.',
+          )
+        : this.t('Riferimento ripristinato.', 'Reference restored.'),
+    );
+    this.sample();
+  }
+  cycleLabel(kind: string) {
+    const labels: Record<string, [string, string]> = {
+      'rankup-detach': ['Materiale trasferito, trigger GY', 'Transferred material, GY trigger'],
+      'detach-trigger': ['Stacco, trigger GY', 'Detach, GY trigger'],
+      'material-reload': [
+        'Ricarica materiali (condizioni da rispettare)',
+        'Material refill (conditions apply)',
+      ],
+      'grave-return': ['Recupero dal GY', 'GY recovery'],
+      'grave-setup': ['Deck verso GY', 'Deck to GY'],
+      'banish-cycle': ['Recupero dei banditi', 'Banished recovery'],
+      'discard-effect': ['Scarto per effetto', 'Discard by effect'],
+      'discard-cost-trigger': [
+        'Scarto per costo, trigger compatibile',
+        'Discard cost, compatible trigger',
+      ],
+      'destroy-cycle': ['Distruzione e trigger', 'Destruction and trigger'],
+      resource: ['Risorsa compatibile', 'Compatible resource'],
+      named: ['Riferimento nominativo', 'Named reference'],
+    };
+    const l = labels[kind] ?? [kind, kind];
+    return this.t(l[0], l[1]);
   }
   compareBujinCompact() {
     const compact = bujinCompact(this.base(), this.catalog());
@@ -870,6 +908,10 @@ export class AdaptiveLabPage {
   commitDraft(d: LabDeck) {
     this.undoStack.update((s) => [...s.slice(-19), cloneDeck(this.draft())]);
     this.draft.set(d);
+    const matching = this.cyclePlan()?.variants.find(
+      (v) => ydkeSectionsToUrl(v.deck) === ydkeSectionsToUrl(d),
+    );
+    this.cycleChoice.set(matching?.id ?? null);
     this.invalidate();
   }
   undo() {
@@ -1259,6 +1301,20 @@ export class AdaptiveLabPage {
         if (goal && this.catalog().has(g) && [...parsed.main, ...parsed.extra].includes(g)) {
           this.seedGoal.set(g);
           this.anchor.set(g);
+          const construction = cyclicPlan(
+            this.catalog().get(g)!,
+            this.catalog(),
+            this.profiles(),
+            this.corpus(),
+          );
+          const selected = construction.variants.find(
+            (v) => ydkeSectionsToUrl(v.deck) === ydkeSectionsToUrl(parsed),
+          );
+          if (selected && construction.reference.deck) {
+            this.base.set(cloneDeck(construction.reference.deck));
+            this.cyclePlan.set(construction);
+            this.cycleChoice.set(selected.id);
+          }
         }
         const rawMarkers = p.get('markers');
         if (rawMarkers !== null && rawMarkers.length < 800) {
