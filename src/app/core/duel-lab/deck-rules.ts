@@ -1,3 +1,4 @@
+import { PERMANENT_NAMES } from './permanent-names.generated';
 import type { DeckSection } from '../../models/decklist.model';
 import type { BanlistSnapshot, BanlistStatus } from '../../models/ygo-format.model';
 import type { FormatLegalityIndex } from '../../models/card-knowledge.model';
@@ -13,6 +14,8 @@ export const cloneDeck = (d: LabDeck): LabDeck => ({
 const cap = (s?: BanlistStatus) =>
   s === 'Forbidden' ? 0 : s === 'Limited' ? 1 : s === 'Semi-Limited' ? 2 : 3;
 const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+export const deckCopyName = (c: Pick<LabCard, 'id' | 'name'>) =>
+  (PERMANENT_NAMES[c.id] ?? c.name).toLowerCase();
 const blockedType = /Pendulum|Link|Skill Card|Token/i;
 export function buildHatCatalog(
   gate: Omit<LabCard, 'max'>[],
@@ -34,6 +37,7 @@ export function buildHatCatalog(
     const max = Math.min(
       indexed.maxCopies[String(c.id)]?.['hat'] ?? 0,
       cap(list.cards[String(c.id)] ?? list.nameIndex[normalize(c.name)]),
+      cap(list.nameIndex[normalize(PERMANENT_NAMES[c.id] ?? c.name)]),
     );
     if (max > 0) out.set(c.id, { ...c, ...row, max });
   }
@@ -49,9 +53,10 @@ export function quantityByName(
   catalog: ReadonlyMap<number, LabCard>,
   card: LabCard,
 ): number {
-  return [...d.main, ...d.extra, ...d.side].filter(
-    (id) => catalog.get(id)?.name.toLowerCase() === card.name.toLowerCase(),
-  ).length;
+  return [...d.main, ...d.extra, ...d.side].filter((id) => {
+    const other = catalog.get(id);
+    return !!other && deckCopyName(other) === deckCopyName(card);
+  }).length;
 }
 export function deckErrors(d: LabDeck, catalog: ReadonlyMap<number, LabCard>): string[] {
   const errors: string[] = [];

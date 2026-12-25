@@ -581,9 +581,11 @@ function umiCore(
 ): AnchorPlan | null {
   const umi = 22702055,
     ocean = 295517,
+    lemuria = 34103656,
     known = [
       umi,
       ocean,
+      lemuria,
       43797906,
       65496056,
       3643300,
@@ -612,7 +614,8 @@ function umiCore(
     [24435369, 2],
     [93920745, 2],
     [10485110, 1],
-    [field, 3],
+    [field, goal.id === lemuria ? 2 : 3],
+    ...(goal.id === lemuria ? [[lemuria, 1] as [number, number]] : []),
     [73628505, 2],
     [18605135, 2],
     [51562916, 2],
@@ -629,16 +632,24 @@ function umiCore(
     ? base
     : insert(base, goal, catalog, new Map(), new Set([field, 65496056, 37721209, 43797906]), true);
   if (!d) return null;
+  if (goal.id === lemuria) {
+    const extra = [
+      31320433, 95992081, 78156759, 440556, 21044178, 48739166, 92661479, 15561463, 64554883,
+      74371660, 80117527, 22110647, 36076683, 10002346, 59170782,
+    ];
+    const variant = { ...d, extra: extra.filter((id) => catalog.get(id)?.isExtraDeck) };
+    if (!deckErrors(variant, catalog).length) d.extra = variant.extra;
+  }
   return result(
     d,
     goal,
     profiles,
     [
-      'Core Umi/Water indipendente: Codarus e Daedalus consumano Umi per rimozione; Tornado Wall e Fisherman richiedono Umi sul campo. A Legendary Ocean è sempre trattato come Umi: solo una delle due versioni per rispettare il limite fisico di tre.',
+      'Core Umi/Water indipendente: Codarus e Daedalus consumano Umi per rimozione; Tornado Wall e Fisherman richiedono Umi sul campo. A Legendary Ocean è sempre trattato come Umi: con Lemuria e Umi il limite totale è tre copie.',
       'Con Ocean, Warrior of Atlantis cerca il terreno e i WATER perdono un Livello; i Lv5 possono essere Evocati Normalmente senza Tributo mentre Ocean è attiva. Questo può cambiare i ranghi Xyz: verifica i materiali e gli altri effetti.',
     ],
     [
-      'Independent Umi/Water core: Codarus and Daedalus spend Umi for removal; Tornado Wall and Fisherman require Umi on field. A Legendary Ocean is always treated as Umi: only one of the two prints to preserve the physical three-copy limit.',
+      'Independent Umi/Water core: Codarus and Daedalus spend Umi for removal; Tornado Wall and Fisherman require Umi on field. A Legendary Ocean is always treated as Umi: Umi and Lemuria share the same total three-copy limit.',
       'With Ocean, Warrior of Atlantis searches the Field Spell and WATER monsters lose a Level; Level 5 WATER can be Normal Summoned without Tribute while active. This changes Xyz ranks: verify materials and effects.',
     ],
     [field, 65496056, 37721209, 18605135, 43797906],

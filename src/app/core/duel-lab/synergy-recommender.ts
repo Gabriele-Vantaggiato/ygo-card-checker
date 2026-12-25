@@ -1,6 +1,6 @@
 import type { LabDeck, LabCard, ReferenceDeck, Candidate } from './deck.models';
 import type { SemanticCardProfile } from '../../models/semantic-card.model';
-import { bag } from './deck-rules';
+import { bag, deckCopyName } from './deck-rules';
 import { rankUpRoutes } from './rank-up';
 import { SUPPORT_INDEX } from './support-index.generated';
 import {
@@ -300,7 +300,8 @@ export function recommend(
   const owned = bag([...d.main, ...d.extra, ...d.side]);
   const ownedNames = new Map<string, number>();
   for (const [id, n] of owned) {
-    const name = catalog.get(id)?.name.toLowerCase();
+    const card = catalog.get(id);
+    const name = card ? deckCopyName(card) : null;
     if (name) ownedNames.set(name, (ownedNames.get(name) ?? 0) + n);
   }
   const global = new Map<number, number>();
@@ -335,7 +336,7 @@ export function recommend(
   for (const c of catalog.values()) {
     if (
       (section === 'extra') !== !!c.isExtraDeck ||
-      (ownedNames.get(c.name.toLowerCase()) ?? 0) >= c.max
+      (ownedNames.get(deckCopyName(c)) ?? 0) >= c.max
     )
       continue;
     const pr = profiles.get(c.id),

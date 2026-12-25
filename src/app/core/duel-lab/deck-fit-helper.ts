@@ -348,6 +348,77 @@ function plausibleDeployment(card: LabCard, available: LabCard[], extra: LabCard
   return true;
 }
 
+/** Inventory feasibility for exploratory swaps, not an equivalence or guarantee.
+ * Unlike the advisory Deck Helper, preserve deck-level gates rather than identical individual effects. */
+export function explorationDeployment(
+  card: LabCard,
+  main: LabCard[],
+  extra: LabCard[],
+  knownRoute = false,
+) {
+  if (missingTarget(card, main, extra)) return false;
+  const sends = (cue(card)?.sends ?? []).filter((g) => !g.uncertain && selectiveFilter(g));
+  if (sends.length && !sends.some((g) => targetPresent(card, g, main, extra))) return false;
+  if (
+    (cue(card)?.gates ?? []).some(
+      (g) =>
+        !g.uncertain &&
+        selectiveFilter(g) &&
+        ['cost', 'condition'].includes(g.kind ?? '') &&
+        !targetPresent(card, g, main, extra),
+    )
+  )
+    return false;
+  return card.isExtraDeck
+    ? materialAvailable(card, main) === true
+    : knownRoute || plausibleDeployment(card, main, extra);
+}
+export function explorationInventoryGuard(
+  before: LabDeck,
+  after: LabDeck,
+  catalog: ReadonlyMap<number, LabCard>,
+  profiles: ReadonlyMap<number, SemanticCardProfile>,
+  cut: number,
+  add: number,
+  knownRoute = false,
+) {
+  if (deckErrors(after, catalog).length) return false;
+  const bm = cards(before.main, catalog),
+    be = cards(before.extra, catalog),
+    am = cards(after.main, catalog),
+    ae = cards(after.extra, catalog);
+  const added = catalog.get(add);
+  if (!added || !explorationDeployment(added, am, ae, knownRoute)) return false;
+  if (
+    be.some(
+      (c) =>
+        ae.some((e) => e.id === c.id) &&
+        materialAvailable(c, bm) === true &&
+        materialAvailable(c, am) !== true,
+    )
+  )
+    return false;
+  for (const owner of distinct([...bm, ...be])) {
+    if (![...am, ...ae].some((c) => c.id === owner.id)) continue;
+    if (
+      (cue(owner)?.gates ?? []).some(
+        (g) =>
+          positiveTarget(g) && targetPresent(owner, g, bm, be) && !targetPresent(owner, g, am, ae),
+      )
+    )
+      return false;
+  }
+  for (const role of strategicRoles) {
+    if (
+      bm.some((c) => roleHas(profiles, c.id, role)) &&
+      !am.some((c) => roleHas(profiles, c.id, role))
+    )
+      return false;
+  }
+  return ![...am, ...ae].some(
+    (c) => c.id === cut && missingTarget(c, am, ae) && !missingTarget(c, bm, be),
+  );
+}
 const roleHas = (profiles: ReadonlyMap<number, SemanticCardProfile>, card: number, role: string) =>
   profiles.get(card)?.roles.some((r) => r === role) ?? false;
 

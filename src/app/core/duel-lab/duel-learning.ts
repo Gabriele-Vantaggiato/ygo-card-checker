@@ -252,13 +252,27 @@ export function applyLearningSwap(
   swap: LearningSwap,
   catalog: ReadonlyMap<number, LabCard>,
 ) {
-  const next = editDeck(deck, 'main', swap.add, swap.cut, catalog);
+  const zone = swap.zone ?? 'main';
+  const next = editDeck(
+    deck,
+    zone,
+    swap.add,
+    swap.cut === 0 && zone === 'extra' ? null : swap.cut,
+    catalog,
+  );
   if (!next || deckErrors(next, catalog).length) return null;
-  next.main = [...deck.main];
-  next.main[next.main.lastIndexOf(swap.cut)] = swap.add;
+  if (swap.cut === 0 && zone === 'extra') return next;
+  next[zone] = [...deck[zone]];
+  next[zone][next[zone].lastIndexOf(swap.cut)] = swap.add;
   return next;
 }
-export type LearningSwap = { cut: number; add: number; kind: 'fit' | 'ratio' };
+export type LearningSwap = {
+  cut: number;
+  add: number;
+  kind: 'fit' | 'ratio' | 'explore';
+  zone?: 'main' | 'extra';
+  axis?: 'resource' | 'body' | 'synergy' | 'ratio' | 'interaction' | 'extra';
+};
 export function selectLearningSwaps(
   rows: readonly LearningRow[],
   deck: LabDeck,
@@ -342,7 +356,9 @@ export function rejectedLearningSwap(
   const count = matched.reduce((n, r) => n + r.count, 0);
   const delta = matched.reduce((n, r) => n + (r.delta ?? 0) * r.count, 0);
   return (
-    matched.length >= 3 && count >= 12 && (delta <= 0 || matched.some((r) => (r.delta ?? 0) < 0))
+    matched.length >= 3 &&
+    count >= 12 &&
+    (delta <= 0 || matched.some((r) => (r.delta ?? 0) <= -0.5))
   );
 }
 export function evaluateLearningComparison(

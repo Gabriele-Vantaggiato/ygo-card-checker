@@ -1,3 +1,4 @@
+import { evolutionResearch } from '../../core/duel-lab/evolution-exploration';
 import { DuelLearningService } from '../../core/duel-lab/duel-learning.service';
 import {
   deckIdentity,
@@ -6,7 +7,6 @@ import {
   rejectedLearningSwap,
   liveLearning,
   learningSummary,
-  selectLearningSwaps,
   evaluateLearningComparison,
   type LearningSwap,
 } from '../../core/duel-lab/duel-learning';
@@ -413,6 +413,10 @@ export class AdaptiveLabPage {
     }[];
     message: string;
     accepted: boolean;
+    searchedMain: number;
+    searchedExtra: number;
+    candidateCount: number;
+    hypotheses: LearningSwap[];
   } | null>(null);
   readonly evolutionDuelResult = signal<{
     opponent: string;
@@ -857,6 +861,7 @@ export class AdaptiveLabPage {
       'summon-resource': ['Risorsa per evocazione', 'Summon resource'],
       'summon-setup': ['Preparazione evocazione', 'Summon setup'],
       'alternate-summon': ['Via alternativa di evocazione', 'Alternative summon route'],
+      'effect-cost-resource': ['Risorsa per costo effetto', 'Effect cost resource'],
       'effect-lock': ['Effetti complementari', 'Complementary effects'],
       'lock-protection': ['Protezione del lock', 'Lock protection'],
       'rankup-detach': ['Materiale trasferito, trigger GY', 'Transferred material, GY trigger'],
@@ -1522,12 +1527,30 @@ export class AdaptiveLabPage {
       )[r] ?? r
     );
   }
+  learningCutName(s: LearningSwap) {
+    return s.cut === 0 ? this.t('Slot Extra libero', 'Free Extra slot') : this.name(s.cut);
+  }
   learningSwapReason(s: LearningSwap) {
     const cards = this.learningDiagnosis().cards;
     const cut = cards.find((c) => c.id === s.cut),
       add = cards.find((c) => c.id === s.add);
-    if (!cut) return '';
+    const axis = s.axis;
+    const axisLabel =
+      axis === 'resource'
+        ? this.t('Risorse per il boss', 'Boss resources')
+        : axis === 'body'
+          ? this.t('Più corpi giocabili', 'More playable bodies')
+          : axis === 'extra'
+            ? this.t('Materiali Extra compatibili', 'Compatible Extra materials')
+            : axis === 'interaction'
+              ? this.t('Interazione', 'Interaction')
+              : axis === 'ratio'
+                ? this.t('Proporzioni', 'Ratios')
+                : this.t('Sinergia dagli effetti', 'Effect synergy');
+    if (!cut) return axisLabel;
     return (
+      axisLabel +
+      ' · ' +
       this.t('Trattenuta in mano', 'Retained in hand') +
       ' ' +
       cut.retained +
@@ -1575,22 +1598,21 @@ export class AdaptiveLabPage {
         handSize: this.handSize(),
       },
     );
-    this.learningSuggestions.set(
-      selectLearningSwaps(
-        rows,
-        deck,
-        catalog,
-        this.profiles(),
-        protectedIds,
-        fit.swaps,
-        this.handDiagnosis(),
-      )
-        .filter((s) => {
-          const variant = applyLearningSwap(deck, s, catalog);
-          return variant && !rejectedLearningSwap(this.learning.rows(), deck, variant, profile);
-        })
-        .slice(0, 2),
+    const research = evolutionResearch(
+      rows,
+      deck,
+      catalog,
+      this.profiles(),
+      protectedIds,
+      fit.swaps,
+      this.handDiagnosis(),
+      this.goalCard(),
+      (s) => {
+        const variant = applyLearningSwap(deck, s, catalog);
+        return !variant || rejectedLearningSwap(this.learning.rows(), deck, variant, profile);
+      },
     );
+    this.learningSuggestions.set(research.swaps.slice(0, 6));
     this.learningNotice.set('batch');
   }
   openLearningFromNotice(test = false) {
@@ -1672,19 +1694,23 @@ export class AdaptiveLabPage {
     this.learningResult.set(null);
     this.duelError.set('');
     const timer = setTimeout(() => ctl.abort(), 900000);
-    const games = 4;
+    const games = 8;
+    const confirmGames = 12;
     let usedSeed = (Number(this.seed()) + 0x6a09e667) >>> 0;
     const historySeeds = new Set(this.learning.rows().map((r) => r.seed));
     const freshSeed = () => {
       do {
         usedSeed = (usedSeed + 0x85ebca6b) >>> 0;
-      } while (historySeeds.has(usedSeed) || historySeeds.has((usedSeed + 0x9e3779b9) >>> 0));
-      historySeeds.add(usedSeed);
-      historySeeds.add((usedSeed + 0x9e3779b9) >>> 0);
+      } while (
+        Array.from({ length: 6 }, (_, i) => (usedSeed + Math.imul(i, 0x9e3779b9)) >>> 0).some(
+          (seed) => historySeeds.has(seed),
+        )
+      );
+      for (let i = 0; i < 6; i++) historySeeds.add((usedSeed + Math.imul(i, 0x9e3779b9)) >>> 0);
       return usedSeed;
     };
     let signature: string | null = null;
-    const run = async (deck: LabDeck, foe: ReferenceDeck, seed: number) => {
+    const run = async (deck: LabDeck, foe: ReferenceDeck, seed: number, games = 8) => {
       const response = await fetch(LOOPBACK + '/simulate', {
         method: 'POST',
         credentials: 'omit',
@@ -1724,19 +1750,38 @@ export class AdaptiveLabPage {
       this.learning.record(deck, foe, body);
       return body as DuelReport;
     };
-    const compare = async (
+    const prepare = async (
       base: LabDeck,
-      variant: LabDeck,
       foes: ReferenceDeck[],
+      batchGames: number,
       label: string,
     ) => {
-      const pairs = [];
+      const prepared: Array<{ foe: ReferenceDeck; seed: number; report: DuelReport }> = [];
       for (const [i, foe] of foes.entries()) {
         this.learningProgress.set(label + ' ' + (i + 1) + '/' + foes.length + ' · ' + foe.name);
         const seed = freshSeed(),
-          a = await run(base, foe, seed),
-          b = await run(variant, foe, seed);
-        pairs.push({ base: a.results ?? [], variant: b.results ?? [], expected: games });
+          report = await run(base, foe, seed, batchGames);
+        prepared.push({ foe, seed, report });
+      }
+      return prepared;
+    };
+    const compare = async (
+      variant: LabDeck,
+      prepared: Awaited<ReturnType<typeof prepare>>,
+      batchGames: number,
+      label: string,
+    ) => {
+      const pairs = [];
+      for (const [i, item] of prepared.entries()) {
+        this.learningProgress.set(
+          label + ' ' + (i + 1) + '/' + prepared.length + ' · ' + item.foe.name,
+        );
+        const b = await run(variant, item.foe, item.seed, batchGames);
+        pairs.push({
+          base: item.report.results ?? [],
+          variant: b.results ?? [],
+          expected: batchGames,
+        });
       }
       return evaluateLearningComparison(pairs);
     };
@@ -1762,110 +1807,157 @@ export class AdaptiveLabPage {
         }
         rows = liveLearning(this.learning.rows(), best, profile);
       }
-      for (let round = 0; round < 2 && !ctl.signal.aborted; round++) {
-        const candidates = recommend(
+      // Diagnose the deck once, then score the full legal pool and run varied hypotheses
+      // against the same physical randomized openings. Holdout is reserved for the winner.
+      const candidates = recommend(
+        best,
+        this.anchor(),
+        catalog,
+        this.profiles(),
+        this.corpus(),
+        'main',
+        this.rogue(),
+        48,
+      );
+      const protectedIds = new Set([
+        ...this.marked(),
+        ...[this.anchor(), this.seedGoal()].filter((id): id is number => id !== null),
+      ]);
+      const fit = reviewDeckFit(best, candidates, catalog, this.profiles(), {
+        markers: protectedIds,
+        anchor: this.anchor(),
+        goal: this.goalCard(),
+        seed: freshSeed(),
+        handSize: this.handSize(),
+      });
+      let handEvidence = latestHandLearning(
+        this.learning.hands(),
+        best,
+        [...this.marked()],
+        this.handSize(),
+      );
+      if (!handEvidence) {
+        this.learning.recordHands(
           best,
-          this.anchor(),
-          catalog,
-          this.profiles(),
-          this.corpus(),
-          'main',
-          this.rogue(),
-          48,
+          [...this.marked()],
+          evaluateHands(best, catalog, this.marked(), [], freshSeed(), 1500, this.handSize()),
         );
-        const protectedIds = new Set([
-          ...this.marked(),
-          ...[this.anchor(), this.seedGoal()].filter((id): id is number => id !== null),
-        ]);
-        const fit = reviewDeckFit(best, candidates, catalog, this.profiles(), {
-          markers: protectedIds,
-          anchor: this.anchor(),
-          goal: this.goalCard(),
-          seed: freshSeed(),
-          handSize: this.handSize(),
-        });
-        const handEvidence = latestHandLearning(
+        handEvidence = latestHandLearning(
           this.learning.hands(),
           best,
           [...this.marked()],
           this.handSize(),
         );
-        if (!handEvidence)
-          this.learning.recordHands(
-            best,
-            [...this.marked()],
-            evaluateHands(best, catalog, this.marked(), [], freshSeed(), 1500, this.handSize()),
-          );
-        const swaps = selectLearningSwaps(
-          rows,
-          best,
-          catalog,
-          this.profiles(),
-          protectedIds,
-          fit.swaps,
-          handEvidence ??
-            latestHandLearning(this.learning.hands(), best, [...this.marked()], this.handSize()),
-        );
-        // Test the modeled access before picking a candidate, so a failed preflight
-        // does not prevent trying other legal, evidence-led hypotheses.
-        const goal = this.goalCard(),
-          samplerSeed = freshSeed();
-        const before = modeledGoalAccess(best, goal, catalog, samplerSeed, 384, this.handSize());
-        const viable = swaps.flatMap((s) => {
-          const candidate = applyLearningSwap(best, s, catalog);
-          if (
-            !candidate ||
-            rounds.some((r) => r.swap.cut === s.cut && r.swap.add === s.add) ||
-            rejectedLearningSwap(this.learning.rows(), best, candidate, profile)
-          )
-            return [];
-          const after = modeledGoalAccess(
-            candidate,
-            goal,
-            catalog,
-            samplerSeed,
-            384,
-            this.handSize(),
-            (i, n) => pairedSwapOpening(best.main, samplerSeed, i, n, s.cut, s.add),
-          );
-          return before !== null && (after === null || after < before)
-            ? []
-            : [{ swap: s, variant: candidate }];
-        });
-        if (!viable.length) break;
-        const { swap, variant } = viable[0];
-        const exploration = await compare(
-          best,
-          variant,
-          discovery,
-          this.t('Ricerca', 'Exploration') + ' ' + (round + 1),
-        );
-        const holdout = exploration.promising
-          ? await compare(
-              best,
-              variant,
-              holdoutFoes,
-              this.t('Conferma indipendente', 'Holdout') + ' ' + (round + 1),
-            )
-          : null;
-        rounds.push({ swap, exploration, holdout });
-        if (holdout?.promising) {
-          best = variant;
-          accepted = true;
-          message = this.t(
-            'Variante promettente nei due campioni CPU. L’originale resta intatto.',
-            'Promising variant in both CPU samples. Original unchanged.',
-          );
-          // Stop after the held-out evaluation: do not tune the next step on this holdout.
-          break;
-        }
-        message = this.t(
-          'Nessun vantaggio confermato: mantieni la lista corrente.',
-          'No confirmed advantage: keep the current list.',
-        );
-        // Try one further candidate without using the held-out outcomes to tune it.
-        if (holdout) break;
       }
+      const research = evolutionResearch(
+        rows,
+        best,
+        catalog,
+        this.profiles(),
+        protectedIds,
+        fit.swaps,
+        handEvidence,
+        this.goalCard(),
+        (s) => {
+          const variant = applyLearningSwap(best, s, catalog);
+          return !variant || rejectedLearningSwap(this.learning.rows(), best, variant, profile);
+        },
+      );
+      const goal = this.goalCard(),
+        samplerSeed = freshSeed();
+      const before = modeledGoalAccess(best, goal, catalog, samplerSeed, 384, this.handSize());
+      const viable = research.swaps.flatMap((s) => {
+        const candidate = applyLearningSwap(best, s, catalog);
+        if (!candidate) return [];
+        const after = modeledGoalAccess(
+          candidate,
+          goal,
+          catalog,
+          samplerSeed,
+          384,
+          this.handSize(),
+          s.zone === 'extra'
+            ? undefined
+            : (i, n) => pairedSwapOpening(best.main, samplerSeed, i, n, s.cut, s.add),
+        );
+        // Keep supported goal access, but do not require a modeled rate when there is no model.
+        return before !== null && (after === null || after < before)
+          ? []
+          : [{ swap: s, variant: candidate }];
+      });
+      const tested = viable.slice(0, 6);
+      if (tested.length) {
+        const baseline = await prepare(
+          best,
+          discovery,
+          games,
+          this.t('Riferimento comune', 'Shared baseline'),
+        );
+        for (const [i, h] of tested.entries()) {
+          const exploration = await compare(
+            h.variant,
+            baseline,
+            games,
+            this.t('Ipotesi', 'Hypothesis') +
+              ' ' +
+              (i + 1) +
+              '/' +
+              tested.length +
+              ' · ' +
+              this.name(h.swap.add),
+          );
+          rounds.push({ swap: h.swap, exploration, holdout: null });
+          if (ctl.signal.aborted) break;
+        }
+        const winner = rounds
+          .filter(
+            (r) =>
+              r.exploration.count === r.exploration.expected &&
+              r.exploration.count >= 24 &&
+              (r.exploration.delta ?? 0) > 0,
+          )
+          .sort((a, b) => (b.exploration.delta ?? 0) - (a.exploration.delta ?? 0))[0];
+        if (winner && !ctl.signal.aborted) {
+          const h = tested.find(
+            (h) =>
+              h.swap.cut === winner.swap.cut &&
+              h.swap.add === winner.swap.add &&
+              h.swap.zone === winner.swap.zone,
+          )!;
+          const holdBase = await prepare(
+            best,
+            holdoutFoes,
+            confirmGames,
+            this.t('Riferimento conferma', 'Holdout baseline'),
+          );
+          winner.holdout = await compare(
+            h.variant,
+            holdBase,
+            confirmGames,
+            this.t('Conferma indipendente', 'Independent holdout'),
+          );
+          if (winner.holdout.promising) {
+            best = h.variant;
+            accepted = true;
+            message = this.t(
+              'Miglioramento promettente nei due campioni CPU. L’originale resta intatto.',
+              'Promising improvement in both CPU samples. Original unchanged.',
+            );
+          }
+        }
+        if (!accepted)
+          message = this.t(
+            'Ipotesi testate, nessun vantaggio confermato. I risultati restano in memoria: il prossimo ciclo cercherà altre carte.',
+            'Hypotheses tested, no confirmed advantage. Results remain in memory: the next cycle searches for other cards.',
+          );
+      } else
+        message = this.t(
+          'Nessuna nuova ipotesi supera i controlli o tutte sono già state testate: esamina i vincoli e le debolezze.',
+          'No fresh hypothesis passed the checks or all have been tested: review constraints and weaknesses.',
+        );
+      this.learningSuggestions.set(
+        viable.map((v) => v.swap).slice(tested.length, tested.length + 6),
+      );
       if (!ctl.signal.aborted && deckIdentity(this.draft()) === deckIdentity(source)) {
         this.learningResult.set({
           source: deckIdentity(source),
@@ -1873,6 +1965,10 @@ export class AdaptiveLabPage {
           rounds,
           message,
           accepted,
+          searchedMain: research.searchedMain,
+          searchedExtra: research.searchedExtra,
+          candidateCount: research.candidateCount,
+          hypotheses: viable.map((v) => v.swap).slice(tested.length, tested.length + 6),
         });
         this.learningNotice.set('evolution');
       }

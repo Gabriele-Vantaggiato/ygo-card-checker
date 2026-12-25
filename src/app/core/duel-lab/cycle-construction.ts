@@ -15,7 +15,7 @@ import {
 } from './support-model';
 import { HIGH_HAND_FRICTION } from './deck-fit-friction.generated';
 import { planAnchor, type AnchorPlan } from './anchor-planner';
-import { resourceRoutePlans, resourceRelation } from './resource-route-planner';
+import { resourceRoutePlans, resourceRelation, namedGoalInventory } from './resource-route-planner';
 import { sampleOpening } from './opening-sampler';
 import { CYCLE_VALIDATION } from './cycle-validation.generated';
 import { OPPONENT_GATED_RECYCLERS, OWN_MATERIAL_REFILL } from './cycle-gates.generated';
@@ -54,6 +54,7 @@ const strength: Record<string, number> = {
   'summon-setup': 5,
   'alternate-summon': 7,
   'effect-lock': 7,
+  'effect-cost-resource': 5,
   'lock-protection': 4,
   named: 2,
   resource: 2,
@@ -411,7 +412,12 @@ export function generateCycleVariants(
   const seen = new Set([keys(base)]);
   const submit = (deck: LabDeck, source: string, title: string) => {
     const key = keys(deck);
-    if (seen.has(key) || deckErrors(deck, catalog).length) return;
+    if (
+      seen.has(key) ||
+      deckErrors(deck, catalog).length ||
+      !namedGoalInventory(goal, deck, catalog)
+    )
+      return;
     seen.add(key);
     if (!(goal.isExtraDeck ? deck.extra : deck.main).includes(goal.id)) return;
     const metrics = analyze(deck, goal, catalog, profiles, bridges);

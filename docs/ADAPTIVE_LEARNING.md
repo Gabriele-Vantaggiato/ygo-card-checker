@@ -128,3 +128,15 @@ A local bundle of the independent comparisons can be loaded by the UI's
 single JSON import. It is generated only after verifying the complete
 simulation fingerprint matches the corrected GUI report; no data from the
 failed runtime is combined with this stratum.
+
+## 2026-12-25 — full-pool exploration
+
+Evolution now diagnoses the current deck from completed observations, scores every legal card in the active HAT catalog (5,505 Main, 578 Extra), generates bounded structural hypotheses across resource setup, bodies, effect synergy, interaction, copy ratios and Extra materials, then runs up to six different candidates against a shared 24-duel discovery baseline. A positive discovery candidate receives an independent 36-duel holdout. Only a holdout with whole-deck improvement and no matchup regression may be presented for explicit adoption. A tie or loss does not stop the next search: tested rejections are kept in memory and alternatives remain visible. Static hypotheses are not claimed to be proven combos. Unknown or unsupported prerequisites are filtered conservatively; the system scans the entire pool, not all combinatorial decks.
+
+Full suite and production build passed. Observed the actual browser cycle on the existing Desert Twister / Koa'ki Meiru deck; after the successful cycle the applied draft exchanged one Core Compression for Mathematician and showed 29W/68 observed duels across six opponents. The user had adopted the change; the original was preserved as a separate saved list. This does not imply a tournament win rate or a causal estimate from unpaired historic games.
+
+Umi regression: Neo-Daedalus now requires a named Levia-Dragon - Daedalus tribute and a Umi field-cost source in generated variants. Exact permanent-name grouping is enforced in validation and the local bridge, including Umi/A Legendary Ocean/Lemuria (three combined) and Harpie Lady permanent aliases. Temporary field-only aliases such as Forgotten Temple are not subject to that shared cap. The exact named parser refuses to truncate a multi-name tribute condition. Learned swaps also preserve the named inventory where it was present.
+
+Umi exploratory CPU comparison (old simulation signature, local Rogue Duelist 0.2.68 opt-in chain compatibility, unforced rogue-goat on both sides, 24 duels per opponent): A Legendary Ocean baseline 46/71 paired wins (64.8%); mixed Atlantean/Mermail 41/71 (57.7%), one capped baseline excluded; 2 Ocean/1 Lemuria with Rank 2–7 Extra 46/71 (64.8%). No overall improvement proven. These are exploratory CPU comparisons, not historical tournament odds.
+
+Shark/Umi exploratory comparison (new legality signature): 40/15 V1 4/24 wins, Nimble/Diva V2 10/24 with matched seeds and all 24 pairs complete, Neo-Daedalus seen 0/24 vs 2/24. This is a small development cohort, not an independent holdout; retain as a playable test hypothesis.

@@ -39,6 +39,7 @@ export function policyFingerprint() {
     'card-knowledge/search-index.json',
     'card-knowledge/roster.json',
     'card-knowledge/format-legality.json',
+    'card-knowledge/hat-permanent-names.json',
     'banlists/hat-2014-04.json',
   ])
     files.push(['asset/' + n, asset(n)]);

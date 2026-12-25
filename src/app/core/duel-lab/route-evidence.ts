@@ -20,6 +20,9 @@ export type SummonRouteFacts = {
     family?: string;
   };
   tribute?: RelativeTributeRoute;
+  namedTribute?: { name: string; count: number };
+  namedFieldCost?: string;
+  fieldAlias?: string;
   normalSearch?: string[];
   deniesSet?: boolean;
   requiresSpellSet?: boolean;
@@ -270,8 +273,39 @@ export function identifySummonRoutes(
         e.operation?.calls?.includes('SendtoGrave') &&
         [e.target, e.operation].some((x) => x?.zones?.includes('LOCATION_DECK')),
     );
+  const named = d.match(
+    /(?:cannot be Special Summoned except by|Must (?:first )?be Special Summoned(?: \(from your hand\))? by) Tributing (\d+) "([^"]+)"(?=[.;]|$)/i,
+  );
+  const namedTribute =
+    named &&
+    effects.some(
+      (e) =>
+        hasEvent(e, 'EFFECT_SPSUMMON_PROC') &&
+        e.range?.includes('LOCATION_HAND') &&
+        e.operation?.calls?.includes('Release'),
+    )
+      ? { count: Number(named[1]), name: named[2] }
+      : undefined;
+  const fieldCost = d.match(
+    /(?:You can |^|[.:;]\s*)send (?:1 )?(?:face-up )?"([^"]+)" you control to (?:the |your )?GY/i,
+  );
+  const namedFieldCost =
+    fieldCost &&
+    effects.some(
+      (e) =>
+        e.cost?.calls?.includes('SendtoGrave') &&
+        e.cost?.zones?.some((z) =>
+          ['LOCATION_ONFIELD', 'LOCATION_FZONE', 'LOCATION_SZONE'].includes(z),
+        ),
+    )
+      ? fieldCost[1]
+      : undefined;
+  const alias = d.match(/^While this card is on the field, this card's name becomes "([^"]+)"\./i);
+  const fieldAlias = alias?.[1];
   const exclusiveSummon =
-    /Must be Special Summoned|can only be Special Summoned|must be Special Summoned by/i.test(d) &&
+    /Must be Special Summoned|can only be Special Summoned|cannot be Special Summoned except by|must be Special Summoned by/i.test(
+      d,
+    ) &&
     !/Must first be Special Summoned/i.test(d) &&
     effects.some((e) => hasEvent(e, 'EFFECT_SPSUMMON_PROC'));
   const protectsSpellTrap =
@@ -298,6 +332,9 @@ export function identifySummonRoutes(
     ...(self.length ? { self } : {}),
     ...(graveCount ? { graveCount } : {}),
     ...(tribute ? { tribute } : {}),
+    ...(namedTribute ? { namedTribute } : {}),
+    ...(namedFieldCost ? { namedFieldCost } : {}),
+    ...(fieldAlias ? { fieldAlias } : {}),
     ...(normalSearch.length ? { normalSearch } : {}),
     ...(deniesSet ? { deniesSet } : {}),
     ...(requiresSpellSet ? { requiresSpellSet } : {}),

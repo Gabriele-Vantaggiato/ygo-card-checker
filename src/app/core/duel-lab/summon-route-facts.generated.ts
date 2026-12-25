@@ -24,11 +24,14 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
   '4722253': { exclusiveSummon: true },
   '4779823': { mill: true },
   '5126490': { exclusiveSummon: true },
+  '5285665': { exclusiveSummon: true },
   '5851097': { noSpecial: true },
   '5861892': { exclusiveSummon: true },
   '6007213': { exclusiveSummon: true },
+  '6133894': { exclusiveSummon: true },
   '6351548': { deckSend: true },
   '7183277': { mill: true },
+  '8400623': { exclusiveSummon: true },
   '8967776': { graveCount: { count: 10, exact: false, distinct: false }, exclusiveSummon: true },
   '9596126': {
     self: [
@@ -43,6 +46,12 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
         procedure: 'summon',
       },
     ],
+  },
+  '9848939': { exclusiveSummon: true },
+  '10485110': {
+    namedTribute: { count: 1, name: 'Levia-Dragon - Daedalus' },
+    namedFieldCost: 'Umi',
+    exclusiveSummon: true,
   },
   '11366199': {
     self: [
@@ -69,6 +78,7 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
     ],
     deniesSet: true,
   },
+  '11458071': { exclusiveSummon: true },
   '11834972': { mill: true },
   '12435193': { forbidSpecial: ['LIGHT', 'DARK'] },
   '12800777': {
@@ -83,6 +93,7 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
     ],
     exclusiveSummon: true,
   },
+  '13250922': { exclusiveSummon: true },
   '13474291': { exclusiveSummon: true },
   '13522325': {
     self: [
@@ -105,10 +116,13 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
   '14291024': { exclusiveSummon: true },
   '14536035': { deckSend: true },
   '14771222': { deckSend: true },
+  '16886617': { exclusiveSummon: true },
   '17132130': { exclusiveSummon: true },
   '17266660': { handSendRace: 'fairy' },
+  '18378582': { exclusiveSummon: true },
   '18482591': { requiresSpellSet: true },
   '18631392': { exclusiveSummon: true },
+  '19441018': { exclusiveSummon: true },
   '19740112': { allowSpecial: ['EARTH'] },
   '21074344': { handSendRace: 'fairy' },
   '21502796': { mill: true },
@@ -155,6 +169,7 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
     ],
   },
   '35195612': { deckSend: true },
+  '35803249': { exclusiveSummon: true },
   '35842855': {
     graveCount: { count: 5, exact: true, distinct: false, attribute: 'FIRE' },
     exclusiveSummon: true,
@@ -162,6 +177,7 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
   '36521459': { exclusiveSummon: true },
   '36569343': { deckSend: true },
   '36916401': { mill: true },
+  '37721209': { namedFieldCost: 'Umi' },
   '38280762': { exclusiveSummon: true },
   '38737148': { exclusiveSummon: true },
   '38837163': { exclusiveSummon: true },
@@ -185,6 +201,7 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
   '42009836': { noSpecial: true },
   '42110434': { mill: true },
   '42256406': { mill: true },
+  '43889633': { fieldAlias: 'Umi' },
   '44178886': { mill: true },
   '45118716': { mill: true },
   '45439263': { graveCount: { count: 3, exact: false, distinct: true, family: 'laval' } },
@@ -201,6 +218,9 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
       },
     ],
   },
+  '48453776': { exclusiveSummon: true },
+  '48948935': { exclusiveSummon: true },
+  '49814180': { namedTribute: { count: 1, name: 'Monk Fighter' }, exclusiveSummon: true },
   '51047350': { exclusiveSummon: true },
   '51282878': { mill: true },
   '51808422': { exclusiveSummon: true },
@@ -210,9 +230,13 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
     graveCount: { count: 5, exact: true, distinct: false, attribute: 'WIND' },
     exclusiveSummon: true,
   },
-  '53347303': { exclusiveSummon: true },
+  '53347303': {
+    namedTribute: { count: 1, name: 'Blue-Eyes Ultimate Dragon' },
+    exclusiveSummon: true,
+  },
   '54161401': { mill: true },
   '55589254': { exclusiveSummon: true },
+  '55737443': { exclusiveSummon: true },
   '57774843': {
     graveCount: { count: 4, exact: false, distinct: true, family: 'lightsworn' },
     exclusiveSummon: true,
@@ -221,7 +245,7 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
   '58807980': { exclusiveSummon: true },
   '58921041': { requiresSpellSet: true },
   '59019082': { mill: true },
-  '59464593': { exclusiveSummon: true },
+  '59464593': { namedTribute: { count: 1, name: 'Armed Dragon LV7' }, exclusiveSummon: true },
   '59509952': {
     graveCount: { count: 4, exact: true, distinct: false, race: 'fairy' },
     noSpecial: true,
@@ -253,11 +277,13 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
     graveCount: { count: 3, exact: true, distinct: false, attribute: 'DARK' },
     exclusiveSummon: true,
   },
+  '65496056': { namedFieldCost: 'Umi' },
   '69831560': { exclusiveSummon: true },
   '69890967': { exclusiveSummon: true },
   '70861343': {
     tribute: { family: 'ninja', races: ['beast', 'winged beast', 'insect'], bonus: 3 },
   },
+  '71544954': { exclusiveSummon: true },
   '72989439': {
     self: [
       {
@@ -339,6 +365,7 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
   '79407975': { exclusiveSummon: true },
   '79850798': { exclusiveSummon: true },
   '79856792': { exclusiveSummon: true },
+  '81434470': { namedTribute: { count: 1, name: "Ocean's Keeper" }, exclusiveSummon: true },
   '81439173': { deckSend: true },
   '81977953': {
     self: [
@@ -355,6 +382,7 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
     ],
     exclusiveSummon: true,
   },
+  '82841979': { exclusiveSummon: true },
   '83965310': { exclusiveSummon: true },
   '84478195': { allowSpecial: ['DARK'] },
   '84968490': { mill: true },
@@ -378,6 +406,7 @@ export const SUMMON_ROUTE_FACTS: Readonly<Record<number, SummonRouteFacts>> = {
   '96561011': { exclusiveSummon: true },
   '96594609': { deckSend: true },
   '96914272': { exclusiveSummon: true },
+  '97697447': { namedFieldCost: 'Umi' },
   '99234526': {
     self: [
       {

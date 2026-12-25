@@ -89,12 +89,13 @@ export function getCatalog() {
       roster: read(asset('card-knowledge/roster.json')).roster,
       legality: read(asset('card-knowledge/format-legality.json')),
       ban: read(asset('banlists/hat-2014-04.json')),
+      permanentNames: read(asset('card-knowledge/hat-permanent-names.json')),
     };
   return catalog;
 }
 const extraType = (t) => /Fusion|Synchro|XYZ|Xyz|Link/i.test(t);
 export function validateJob(input) {
-  const { roster, legality, ban } = getCatalog();
+  const { roster, legality, ban, permanentNames } = getCatalog();
   function validateDeck(d, label) {
     if (
       !d ||
@@ -128,7 +129,7 @@ export function validateJob(input) {
         const c = roster[id];
         if ((zone === 'main' && extraType(c.type)) || (zone === 'extra' && !extraType(c.type)))
           throw new Error(label + ': wrong deck zone: ' + c.name);
-        const key = c.name.toLowerCase();
+        const key = (permanentNames[id] ?? c.name).toLowerCase();
         const n = (counts.get(key) || 0) + 1;
         counts.set(key, n);
         const banStatus =
@@ -136,6 +137,9 @@ export function validateJob(input) {
         const max = Math.min(
           legality.maxCopies[id]?.hat ?? 0,
           { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 }[banStatus] ?? 3,
+          { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 }[
+            ban.nameIndex[key.replace(/[^a-z0-9]/g, '')]
+          ] ?? 3,
         );
         if (n > max)
           throw new Error(label + ': exceeds HAT copy limit: ' + c.name + ' (' + max + ')');

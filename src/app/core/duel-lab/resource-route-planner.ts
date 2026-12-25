@@ -1,7 +1,7 @@
 import type { LabCard, LabDeck, ReferenceDeck } from './deck.models';
 import type { SemanticCardProfile } from '../../models/semantic-card.model';
 import type { AnchorPlan, AnchorCandidate } from './anchor-planner';
-import { cloneDeck, bag, deckErrors, editDeck } from './deck-rules';
+import { cloneDeck, bag, deckErrors, editDeck, deckCopyName } from './deck-rules';
 import { SUMMON_ROUTE_FACTS as FACTS } from './summon-route-facts.generated';
 import type { SelfResourceRoute, RelativeTributeRoute, SummonRouteFacts } from './route-evidence';
 import { SUPPORT_INDEX } from './support-index.generated';
@@ -48,6 +48,35 @@ const feed = (c: LabCard, targets: LabCard[]) =>
   hasTrait(cue(c.id), S.randomMill) ||
   targets.some((t) => sendTarget(c, t) || facts(c.id)?.handSendRace === nameKey(t.race ?? ''));
 /** Static restrictions apply to the printed attribute before field effects change it. */
+/** Named requirements differ from a generic shared attribute. Field-only aliases
+ * may pay an on-field cost but never count as a permanent deck name. */
+export function namedGoalInventory(
+  goal: LabCard,
+  deck: LabDeck,
+  catalog: ReadonlyMap<number, LabCard>,
+) {
+  const f = facts(goal.id);
+  if (!f?.namedTribute && !f?.namedFieldCost) return true;
+  const own = [...deck.main, ...deck.extra]
+    .flatMap((id) => (catalog.has(id) ? [catalog.get(id)!] : []))
+    .filter((c) => c.id !== goal.id);
+  if (
+    f.namedTribute &&
+    own.filter((c) => deckCopyName(c) === f.namedTribute!.name.toLowerCase()).length <
+      f.namedTribute.count
+  )
+    return false;
+  if (
+    f.namedFieldCost &&
+    !own.some(
+      (c) =>
+        deckCopyName(c) === f.namedFieldCost!.toLowerCase() ||
+        facts(c.id)?.fieldAlias?.toLowerCase() === f.namedFieldCost!.toLowerCase(),
+    )
+  )
+    return false;
+  return true;
+}
 export function conflictsWithSummon(card: LabCard, goal: LabCard) {
   const f = facts(card.id),
     a = goal.attribute?.toUpperCase() ?? '';
@@ -106,6 +135,14 @@ export function resourceRelation(goal: LabCard, partner: LabCard, main: LabCard[
     p = facts(partner.id);
   if (!f || partner.id === goal.id || conflictsWithSummon(partner, goal)) return null;
   const own = main.filter((c) => c.id !== goal.id);
+  if (f.namedTribute && deckCopyName(partner) === f.namedTribute.name.toLowerCase())
+    return 'alternate-summon';
+  if (
+    f.namedFieldCost &&
+    (deckCopyName(partner) === f.namedFieldCost!.toLowerCase() ||
+      p?.fieldAlias?.toLowerCase() === f.namedFieldCost!.toLowerCase())
+  )
+    return 'effect-cost-resource';
   if (f.deniesSet && p?.requiresSpellSet) return 'effect-lock';
   if (f.deniesSet && p?.protectsSpellTrap && own.some((c) => facts(c.id)?.requiresSpellSet))
     return 'lock-protection';

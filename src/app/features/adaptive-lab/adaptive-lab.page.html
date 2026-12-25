@@ -2259,13 +2259,18 @@
               <p>
                 <b>{{ result.message }}</b>
               </p>
+              <p class="lab-muted">
+                {{ t('Pool analizzato', 'Pool scanned') }}: {{ result.searchedMain }} Main +
+                {{ result.searchedExtra }} Extra · {{ result.candidateCount }}
+                {{ t('ipotesi strutturali', 'structural hypotheses') }}
+              </p>
               @for (r of result.rounds; track r.swap.cut + ':' + r.swap.add) {
                 <p>
-                  {{ name(r.swap.cut) }} → {{ name(r.swap.add) }} ·
-                  {{ t('Ricerca', 'Exploration') }}: {{ pct(r.exploration.baseRate) }} →
-                  {{ pct(r.exploration.variantRate) }} ({{ r.exploration.count }}/{{
-                    r.exploration.expected
-                  }})
+                  {{ learningCutName(r.swap) }} → {{ name(r.swap.add) }} ·
+                  {{ learningSwapReason(r.swap) }} · {{ t('Ricerca', 'Exploration') }}:
+                  {{ pct(r.exploration.baseRate) }} → {{ pct(r.exploration.variantRate) }} ({{
+                    r.exploration.count
+                  }}/{{ r.exploration.expected }})
                   @if (r.holdout) {
                     · {{ t('Conferma', 'Holdout') }}: {{ pct(r.holdout.baseRate) }} →
                     {{ pct(r.holdout.variantRate) }} ({{ r.holdout.count }}/{{
@@ -2273,6 +2278,18 @@
                     }})
                   }
                 </p>
+              }
+              @if (result.hypotheses.length) {
+                <details class="lab-mini-disclosure">
+                  <summary>
+                    {{ t('Altre ipotesi da testare (non verificate)', 'More untested hypotheses') }}
+                  </summary>
+                  @for (h of result.hypotheses; track h.cut + ':' + h.add) {
+                    <p>
+                      {{ learningCutName(h) }} → {{ name(h.add) }} · {{ learningSwapReason(h) }}
+                    </p>
+                  }
+                </details>
               }
               @if (result.accepted) {
                 <button class="btn btn-primary btn-sm" (click)="adoptLearnedVariant()">
@@ -2282,8 +2299,8 @@
             }
             <small>{{
               t(
-                'Fino a due ipotesi, tre avversari di ricerca e tre di conferma; seed e posti uguali per ogni coppia. Campioni CPU, non previsione di torneo. Scenari forzati e CPU orientate al boss separati.',
-                'Up to two hypotheses, three discovery opponents and three holdout opponents; identical seeds and seats per pair. CPU samples, not tournament predictions. Forced openings and boss-guided CPU are kept separate.'
+                'Scansione completa del pool legale, fino a sei ipotesi diverse; 24 duelli per ipotesi e 36 di conferma per la migliore, con semi e posti uguali. Campioni CPU, non previsione di torneo. Scenari forzati e CPU orientate al boss separati.',
+                'Full legal pool scan, up to six varied hypotheses; 24 duels per hypothesis and 36 holdout duels for the best, with identical seeds and seats. CPU samples, not tournament predictions. Forced openings and boss-guided CPU are kept separate.'
               )
             }}</small>
           </article>
@@ -2895,7 +2912,9 @@
           }
           @for (s of learningSuggestions(); track s.cut + ':' + s.add) {
             <div class="lab-learning-swap">
-              <img [src]="art(catalog().get(s.cut))" alt="" /><span>− {{ name(s.cut) }}</span>
+              <img [src]="art(catalog().get(s.cut))" alt="" /><span
+                >− {{ learningCutName(s) }}</span
+              >
               <img [src]="art(catalog().get(s.add))" alt="" /><span>+ {{ name(s.add) }}</span>
               <small class="lab-learning-reason">{{ learningSwapReason(s) }}</small>
             </div>
@@ -2925,7 +2944,7 @@
           @for (r of result.rounds; track r.swap.cut + ':' + r.swap.add) {
             <div class="lab-learning-swap">
               <img [src]="art(catalog().get(r.swap.cut))" alt="" /><span
-                >− {{ name(r.swap.cut) }}</span
+                >− {{ learningCutName(r.swap) }}</span
               ><img [src]="art(catalog().get(r.swap.add))" alt="" /><span
                 >+ {{ name(r.swap.add) }}</span
               >

@@ -1,4 +1,6 @@
-import { resourceRoutePlans } from './resource-route-planner';
+import { namedGoalInventory, resourceRoutePlans } from './resource-route-planner';
+import { SUMMON_ROUTE_FACTS } from './summon-route-facts.generated';
+import { PERMANENT_NAMES } from './permanent-names.generated';
 import type { LabCard, LabDeck, ReferenceDeck } from './deck.models';
 import type { SemanticCardProfile } from '../../models/semantic-card.model';
 import { bag, cloneDeck, deckErrors, EMPTY_DECK, editDeck } from './deck-rules';
@@ -1171,12 +1173,29 @@ export function planAnchor(
   }
   const resourcePlan = resourceRoutePlans(goal, catalog, profiles, references)[0];
   if (resourcePlan) return resourcePlan;
+  const ef = SUMMON_ROUTE_FACTS[goal.id];
+  const fieldIdentity =
+    /Spell Card/i.test(goal.type) &&
+    (PERMANENT_NAMES[goal.id] || Object.values(PERMANENT_NAMES).includes(goal.name));
+  if (ef?.namedFieldCost || ef?.namedTribute || fieldIdentity) {
+    const supported = independentAnchorFallback(goal, catalog, profiles);
+    if (
+      supported?.deck &&
+      namedGoalInventory(goal, supported.deck, catalog) &&
+      !deckErrors(supported.deck, catalog).length
+    )
+      return supported;
+  }
   const idx = indexed(catalog, profiles, references);
   const rel = uniqueRelations(directRelations(goal, idx, catalog, profiles)),
     candidates = candidatesFor(rel);
   const direct = (idx.byId.get(goal.id) ?? [])
     .map((i) => idx.refs[i])
-    .filter((r) => (goal.isExtraDeck ? r.ref.extra : r.ref.main).includes(goal.id))
+    .filter(
+      (r) =>
+        (goal.isExtraDeck ? r.ref.extra : r.ref.main).includes(goal.id) &&
+        namedGoalInventory(goal, r.ref, catalog),
+    )
     .sort(
       (a, b) =>
         (b.counts.get(goal.id) ?? 0) - (a.counts.get(goal.id) ?? 0) ||
@@ -1285,7 +1304,7 @@ export function planAnchor(
   for (const [i, s] of eligible) {
     const r = idx.refs[i];
     const changed = swapAnchor(goal, r, catalog, profiles, rel);
-    if (!changed) continue;
+    if (!changed || !namedGoalInventory(goal, changed.deck, catalog)) continue;
     const evidence =
       (!goal.isExtraDeck || !!s.extra) &&
       (s.named > 0 || s.family >= 2 || (s.target >= 2 && s.need >= 1));
@@ -1293,7 +1312,7 @@ export function planAnchor(
       attemptedCore = true;
       const core =
         familyCore(goal, idx, catalog, profiles, rel) ?? tributeCore(goal, catalog, profiles);
-      if (core) return core;
+      if (core?.deck && namedGoalInventory(goal, core.deck, catalog)) return core;
     }
     const label = changed.cut ? catalog.get(changed.cut)?.name : null;
     const links = [...rel.entries()]
@@ -1346,16 +1365,16 @@ export function planAnchor(
   if (!attemptedCore) {
     const core =
       familyCore(goal, idx, catalog, profiles, rel) ?? tributeCore(goal, catalog, profiles);
-    if (core) return core;
+    if (core?.deck && namedGoalInventory(goal, core.deck, catalog)) return core;
   }
   const independent = independentAnchorFallback(goal, catalog, profiles);
-  if (independent) return independent;
+  if (independent?.deck && namedGoalInventory(goal, independent.deck, catalog)) return independent;
   if (depth === 0) {
     const resolve = (c: LabCard) => planAnchor(c, catalog, profiles, references, 1);
     const named =
       namedAnchorFallback(goal, catalog, profiles, resolve) ??
       familyModule(goal, idx, catalog, profiles, resolve);
-    if (named) return named;
+    if (named?.deck && namedGoalInventory(goal, named.deck, catalog)) return named;
   }
   const facts = ANCHOR_FACTS[goal.id],
     req = summonRequirement(goal),
